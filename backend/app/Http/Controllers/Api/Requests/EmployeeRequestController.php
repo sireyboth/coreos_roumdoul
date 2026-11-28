@@ -52,7 +52,7 @@ class EmployeeRequestController extends Controller
 
         match ($scope) {
             'mine' => $query->whereHas('employee', fn (Builder $q) => $q->withoutGlobalScope('branch_access')->where('user_id', $user->id)),
-            'approvals' => $this->waitingOn($query, $user),
+            'approvals' => $this->requests->waitingOn($query, $user),
             'all' => $user->hasCompanyPermission(ApprovalChain::MANAGE) ? $query->whereHas('employee') : abort(403),
         };
 
@@ -74,7 +74,7 @@ class EmployeeRequestController extends Controller
     /** How many are waiting on me — for the menu badge. */
     public function waitingCount(Request $request)
     {
-        return ['count' => $this->waitingOn(EmployeeRequest::query(), $request->user())->count()];
+        return ['count' => $this->requests->waitingOn(EmployeeRequest::query(), $request->user())->count()];
     }
 
     public function show(Request $request, EmployeeRequest $employeeRequest)
@@ -223,22 +223,6 @@ class EmployeeRequestController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
         ], 'inline');
-    }
-
-    /** Pending requests I can decide: my reports' (as their line manager) and my branches' (requests.manage) — never my own. */
-    private function waitingOn(Builder $query, User $user): Builder
-    {
-        return $query->where('status', 'pending')
-            ->where(function (Builder $q) use ($user) {
-                $q->whereHas('approval.steps', fn (Builder $s) => $s->where('status', 'pending')->where('kind', 'manager')->where('approver_user_id', $user->id));
-
-                if ($user->hasCompanyPermission(ApprovalChain::MANAGE)) {
-                    // Through Employee, so the branch limit applies.
-                    $q->orWhereHas('employee');
-                }
-            })
-            ->whereHas('employee', fn (Builder $e) => $e->withoutGlobalScope('branch_access')
-                ->where(fn (Builder $x) => $x->whereNull('user_id')->orWhere('user_id', '!=', $user->id)));
     }
 
     /**

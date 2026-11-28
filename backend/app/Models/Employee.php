@@ -13,8 +13,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\URL;
 
+/**
+ * @property Carbon|null $date_of_birth
+ */
 class Employee extends Model
 {
     use Auditable, BelongsToCompany, HasFactory, RestrictedToAccessibleBranches;

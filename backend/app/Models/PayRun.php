@@ -7,12 +7,17 @@ use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * One pay group's pay for one period (period_start → period_end, which can
  * cross months); month is the month the period ends in. Recalculated freely
  * while draft or calculated; once approved its payslips never change, the
  * attendance it used is locked, and fixes go into a later period as adjustments.
+ *
+ * @property Carbon $period_start
+ * @property Carbon $period_end
+ * @property array<string, array<string, int|float>>|null $totals
  */
 class PayRun extends Model
 {
@@ -46,6 +51,7 @@ class PayRun extends Model
         return in_array($this->status, ['approved', 'paid'], true);
     }
 
+    /** @return BelongsTo<PayGroup, $this> */
     public function payGroup(): BelongsTo
     {
         return $this->belongsTo(PayGroup::class);

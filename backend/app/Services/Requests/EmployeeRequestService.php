@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Attendance\AttendanceRecorder;
 use App\Services\Attendance\ScheduleResolver;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -829,5 +830,21 @@ final class EmployeeRequestService
     private function today(Employee $employee): string
     {
         return CarbonImmutable::now($employee->company?->timezone ?: config('attendance.default_timezone'))->toDateString();
+    }
+
+    /** Pending requests I can decide: my reports' (as their line manager) and my branches' (requests.manage) — never my own. */
+    public function waitingOn(Builder $query, User $user): Builder
+    {
+        return $query->where('status', 'pending')
+            ->where(function (Builder $q) use ($user) {
+                $q->whereHas('approval.steps', fn (Builder $s) => $s->where('status', 'pending')->where('kind', 'manager')->where('approver_user_id', $user->id));
+
+                if ($user->hasCompanyPermission(ApprovalChain::MANAGE)) {
+                    // Through Employee, so the branch limit applies.
+                    $q->orWhereHas('employee');
+                }
+            })
+            ->whereHas('employee', fn (Builder $e) => $e->withoutGlobalScope('branch_access')
+                ->where(fn (Builder $x) => $x->whereNull('user_id')->orWhere('user_id', '!=', $user->id)));
     }
 }

@@ -150,6 +150,47 @@ export function ColumnChart({ data, valueLabel, color = SERIES[0], height = 220 
   );
 }
 
+/**
+ * Columns split into parts per bucket, e.g. each day's people on time, late
+ * and absent. Parts stack bottom-up in `series` order; the top part gets the
+ * rounded end. `highlight` marks the bucket the page is about (today).
+ */
+export function StackedColumnChart({
+  data,
+  xKey,
+  series,
+  height = 240,
+}: {
+  data: Record<string, string | number>[];
+  xKey: string;
+  series: (TrendSeries & { color: string })[];
+  height?: number;
+}) {
+  const config = Object.fromEntries(series.map((s) => [s.key, { label: s.label, color: s.color }])) satisfies ChartConfig;
+
+  return (
+    <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
+      <BarChart data={data} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} barCategoryGap="20%">
+        <CartesianGrid vertical={false} stroke="var(--border)" />
+        <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} minTickGap={8} fontSize={11} />
+        <YAxis tickLine={false} axisLine={false} width={32} allowDecimals={false} fontSize={11} />
+        <ChartTooltip cursor={{ fill: "var(--muted)", opacity: 0.6 }} content={tooltip((v) => String(v), config)} />
+        <ChartLegend content={<ChartLegendContent />} />
+        {series.map((s, i) => (
+          <Bar
+            key={s.key}
+            dataKey={s.key}
+            stackId="stack"
+            fill={`var(--color-${s.key})`}
+            maxBarSize={24}
+            radius={i === series.length - 1 ? [4, 4, 0, 0] : 0}
+          />
+        ))}
+      </BarChart>
+    </ChartContainer>
+  );
+}
+
 export type Share = { label: string; value: number; color: string };
 
 /**

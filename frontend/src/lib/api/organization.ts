@@ -4,6 +4,7 @@ import { currentLang } from "@/lib/i18n";
 import { API_URL, ApiError, getToken, request, requestAll } from "./client";
 import type { Paginated } from "./client";
 import type { AttendanceDayStatus, AttendanceException } from "./attendance";
+import type { PayRunStatus } from "./payroll";
 
 export type Branch = {
   id: number;
@@ -199,7 +200,81 @@ export type DashboardSummary = {
       employee: { id: number; name: string; photo_url: string | null };
     }[];
   } | null;
+  // ── Owner sections. Each is null when the viewer may not see that data. ──
+  // Today against everyone's schedule (attendance managers only).
+  today_board: {
+    // Have hours today: present + not_checked_in + not_started.
+    scheduled: number;
+    present: number;
+    late: number;
+    // Their shift has started and they haven't scanned.
+    not_checked_in: number;
+    // Their shift starts later today.
+    not_started: number;
+    // Includes half-day leave (those also count as scheduled).
+    on_leave: number;
+    off: number;
+    // No schedule covers today.
+    unscheduled: number;
+    // Up to 8 each: earliest shift first / most minutes late first.
+    not_checked_in_list: { employee: DashboardPerson; starts_at: string }[];
+    late_list: { employee: DashboardPerson; minutes: number; check_in: string | null }[];
+  } | null;
+  // Counts waiting on the viewer; null = not theirs to see.
+  attention: {
+    requests: number | null;
+    corrections: number | null;
+    overtime: number | null;
+    unscheduled: number | null;
+    probation_ending: number | null;
+    // The window probation_ending looks ahead (days).
+    probation_days: number | null;
+    birthdays: number | null;
+    payroll_to_approve: number | null;
+  };
+  // The month so far vs the same days of last month (attendance managers only).
+  month: {
+    from: string;
+    to: string;
+    days: { date: string; on_time: number; late: number; absent: number }[];
+    totals: DashboardTally;
+    previous: DashboardTally & { from: string; to: string };
+    leave_days: number;
+    top_late: { employee: DashboardPerson; days: number; minutes: number }[];
+  } | null;
+  people: {
+    active: number;
+    on_probation: number;
+    joined_this_month: number;
+    left_this_month: number;
+    // Largest first; branch null = no branch.
+    by_branch: { branch: { id: number; name: string } | null; total: number }[];
+  } | null;
+  payroll: {
+    // The latest month with a pay run, YYYY-MM.
+    month: string | null;
+    runs: { id: number; group: string | null; period_start: string; period_end: string; status: PayRunStatus }[];
+    // Per currency, all the month's runs added up.
+    totals: Record<string, DashboardPayTotals>;
+    previous_month: string | null;
+    previous_totals: Record<string, DashboardPayTotals> | null;
+    awaiting_approval: number;
+  } | null;
 };
+
+export type DashboardPerson = { id: number; name: string; photo_url: string | null };
+
+export type DashboardTally = {
+  present: number;
+  late: number;
+  absent: number;
+  late_minutes: number;
+  // Percentages; null when there was nothing to count.
+  attendance_rate: number | null;
+  on_time_rate: number | null;
+};
+
+export type DashboardPayTotals = { employees: number; gross: number; net: number; employer_cost: number };
 
 export type WorkLocation = {
   id: number;
