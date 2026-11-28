@@ -229,6 +229,29 @@ export type AttendancePeriod = { month: string; locked_at: string; locked_by: { 
 
 // ───────────── Leave and other requests ─────────────
 
+/** What a scan is: an IN or an OUT. */
+export type ScanType = "in" | "out";
+
+/**
+ * The corrected day as it would be with the request's scans added — every
+ * scan (on record and requested) with what the schedule counts it as.
+ */
+export type CorrectionPreview = {
+  kind: string;
+  schedule: string | null;
+  slots: { type: ScanType; at: string }[];
+  scans: {
+    at: string;
+    // true = asked for in this request; false = already on record.
+    requested: boolean;
+    // What the employee said it is (requested scans only).
+    type: ScanType | null;
+    // What the calculation will count it as; "extra" = it answers no slot.
+    counts_as: ScanType | "extra";
+    slot_at: string | null;
+  }[];
+};
+
 export type AttendanceCorrection = {
   id: number;
   date: string;
@@ -238,6 +261,8 @@ export type AttendanceCorrection = {
   requested_check_out: string | null;
   // Every scan the request asks to add, oldest first (ISO).
   requested_times: string[];
+  // The same scans with what the employee says each is. null = not said (older apps).
+  requested_scan_list: { at: string; type: ScanType | null }[];
   status: "pending" | "approved" | "rejected" | "cancelled";
   // The remark from whoever approved, rejected or cancelled it — the employee reads it.
   review_notes: string | null;
@@ -389,11 +414,14 @@ export const attendanceApi = {
       reason: string;
       // Scans to add, on the company's clock: "2026-10-05T12:00".
       scans: string[];
+      // What each of `scans` is, at the same position.
+      scan_types?: (ScanType | null)[];
     }) =>
       request<AttendanceCorrection>("/api/attendance/corrections", {
         method: "POST",
         body: JSON.stringify(data),
       }),
+    preview: (id: number) => request<CorrectionPreview>(`/api/attendance/corrections/${id}/preview`),
     approve: (id: number, remark?: string) =>
       request<AttendanceCorrection>(`/api/attendance/corrections/${id}/approve`, { method: "POST", body: JSON.stringify({ review_notes: remark || null }) }),
     // A rejection always needs a remark.
