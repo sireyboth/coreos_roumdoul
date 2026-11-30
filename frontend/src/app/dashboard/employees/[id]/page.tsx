@@ -272,7 +272,7 @@ export default function EmployeePage() {
       <div className="flex w-full flex-col gap-6">
         {back}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[320px_1fr]">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
           {/* Left: who they are */}
           <div className="flex flex-col gap-6 lg:sticky lg:top-4">
             <Card>
