@@ -1237,18 +1237,6 @@ parameters:
 			path: app/Http/Middleware/EnsureModuleEnabled.php
 
 		-
-			message: '#^Parameter \#1 \$array \(list\<Carbon\\Carbon\|non\-falsy\-string\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Models/AttendanceCorrection.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_map expects array, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Models/AttendanceCorrection.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$latitude\.$#'
 			identifier: property.notFound
 			count: 1

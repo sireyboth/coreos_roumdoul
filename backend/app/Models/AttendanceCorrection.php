@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property array<int, string>|null $requested_scans UTC times
+ * @property array<string, string>|null $requested_scan_types "in" | "out", keyed by a time in requested_scans
+ */
 class AttendanceCorrection extends Model
 {
     use Auditable, BelongsToCompany, HasFactory;
@@ -24,6 +28,7 @@ class AttendanceCorrection extends Model
         'requested_check_in',
         'requested_check_out',
         'requested_scans',
+        'requested_scan_types',
         'status',
         'reviewed_by',
         'reviewed_at',
@@ -38,6 +43,8 @@ class AttendanceCorrection extends Model
             'requested_check_out' => 'datetime',
             // UTC instants, like requested_check_in/out.
             'requested_scans' => 'array',
+            // { "<UTC time as in requested_scans>": "in" | "out" } — what the employee says each scan is.
+            'requested_scan_types' => 'array',
             'reviewed_at' => 'datetime',
         ];
     }
@@ -47,6 +54,21 @@ class AttendanceCorrection extends Model
         return $this->belongsTo(Employee::class);
     }
 
+    /** The same times as ISO strings, for the API (`requested_times`). */
+    public function getRequestedTimesAttribute(): array
+    {
+        return array_map(fn (Carbon $time) => $time->toIso8601String(), $this->requestedTimes());
+    }
+
+    /**
+     * Each scan with what the employee says it is, for the API
+     * (`requested_scan_list`): [{ at, type: "in" | "out" | null }].
+     */
+    public function getRequestedScanListAttribute(): array
+    {
+        return array_map(fn (array $scan) => ['at' => $scan['at']->toIso8601String(), 'type' => $scan['type']], $this->requestedScans());
+    }
+
     /**
      * Every scan time this correction asks to add, oldest first. Newer
      * requests list them in requested_scans; older ones only ever had a
@@ -54,21 +76,34 @@ class AttendanceCorrection extends Model
      *
      * @return array<int, Carbon>
      */
-    /** The same times as ISO strings, for the API (`requested_times`). */
-    public function getRequestedTimesAttribute(): array
-    {
-        return array_map(fn (Carbon $time) => $time->toIso8601String(), $this->requestedTimes());
-    }
-
     public function requestedTimes(): array
     {
-        $times = $this->requested_scans
-            ? array_map(fn (string $time) => Carbon::parse($time), $this->requested_scans)
-            : array_filter([$this->requested_check_in, $this->requested_check_out]);
+        return array_column($this->requestedScans(), 'at');
+    }
 
-        usort($times, fn (Carbon $a, Carbon $b) => $a->getTimestamp() <=> $b->getTimestamp());
+    /**
+     * The scans with what the employee says each one is — an IN, an OUT, or
+     * null when they didn't say (requests from older app versions). Only a
+     * label: the day's calculation still decides from the schedule.
+     *
+     * @return array<int, array{at: Carbon, type: ?string}>
+     */
+    public function requestedScans(): array
+    {
+        if ($this->requested_scans) {
+            $types = $this->requested_scan_types ?? [];
+            $scans = array_map(fn (string $time) => ['at' => Carbon::parse($time), 'type' => $types[$time] ?? null], $this->requested_scans);
+        } else {
+            // The old check-in / check-out pair says which is which by itself.
+            $scans = array_values(array_filter([
+                $this->requested_check_in ? ['at' => $this->requested_check_in, 'type' => 'in'] : null,
+                $this->requested_check_out ? ['at' => $this->requested_check_out, 'type' => 'out'] : null,
+            ]));
+        }
 
-        return array_values($times);
+        usort($scans, fn (array $a, array $b) => $a['at']->getTimestamp() <=> $b['at']->getTimestamp());
+
+        return $scans;
     }
 
     /**

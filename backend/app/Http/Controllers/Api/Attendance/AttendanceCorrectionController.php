@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Services\Attendance\AttendanceNotifier;
 use App\Services\Attendance\AttendanceRecorder;
 use App\Services\Attendance\AttendanceService;
+use App\Services\Attendance\CorrectionPreview;
 use App\Support\SelfApproval;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -15,6 +16,9 @@ use Illuminate\Validation\ValidationException;
 
 class AttendanceCorrectionController extends Controller
 {
+    /** Added to every correction the API returns: the times, and the times with their IN / OUT label. */
+    private const APPENDS = ['requested_times', 'requested_scan_list'];
+
     public function index(Request $request)
     {
         $request->validate([
@@ -39,7 +43,7 @@ class AttendanceCorrectionController extends Controller
             ->tap(fn ($q) => Employee::orderRowsByEmployee($q, 'attendance_corrections.employee_id'))
             ->orderBy('employee_id')->orderByDesc('date')->orderByDesc('created_at')
             ->paginate(min(max($request->integer('per_page', 50), 1), 500));
-        $corrections->getCollection()->each(fn (AttendanceCorrection $c) => $c->append('requested_times'));
+        $corrections->getCollection()->each(fn (AttendanceCorrection $c) => $c->append(self::APPENDS));
 
         return $corrections;
     }
@@ -57,11 +61,26 @@ class AttendanceCorrectionController extends Controller
             // pair is still accepted and simply becomes one or two scans.
             'scans' => ['nullable', 'array', 'max:12'],
             'scans.*' => ['required', 'date', 'distinct'],
+            // What each of `scans` is, at the same position: "in", "out" or null
+            // (not said). Optional — older app versions don't send it. Only a
+            // label for the reviewer; the schedule still decides the day.
+            'scan_types' => ['nullable', 'array'],
+            'scan_types.*' => ['nullable', 'in:in,out'],
             'requested_check_in' => ['nullable', 'date'],
             'requested_check_out' => ['nullable', 'date'],
         ]);
 
-        $times = array_values(array_filter([...($data['scans'] ?? []), $data['requested_check_in'] ?? null, $data['requested_check_out'] ?? null]));
+        // Each typed time with its label; the old pair labels itself.
+        $typed = [];
+        foreach (array_values($data['scans'] ?? []) as $i => $value) {
+            $typed[] = ['value' => $value, 'type' => $data['scan_types'][$i] ?? null];
+        }
+        foreach (['requested_check_in' => 'in', 'requested_check_out' => 'out'] as $field => $type) {
+            if (! empty($data[$field])) {
+                $typed[] = ['value' => $data[$field], 'type' => $type];
+            }
+        }
+        $times = array_column($typed, 'value');
 
         if ($times === []) {
             throw ValidationException::withMessages([
@@ -101,23 +120,25 @@ class AttendanceCorrectionController extends Controller
             $recorder->assertUnlocked($employee->company_id, $day, employeeId: $employee->id);
         }
 
-        $scans = collect($times)
-            ->map(fn (string $value) => Carbon::parse($value, $timezone)->setTimezone(config('app.timezone')))
-            ->sortBy(fn (Carbon $time) => $time->getTimestamp())
-            ->map(fn (Carbon $time) => $time->toIso8601String())
-            ->values()->all();
+        $scans = collect($typed)
+            ->map(fn (array $scan) => [...$scan, 'at' => Carbon::parse($scan['value'], $timezone)->setTimezone(config('app.timezone'))])
+            ->sortBy(fn (array $scan) => $scan['at']->getTimestamp())
+            ->map(fn (array $scan) => [...$scan, 'at' => $scan['at']->toIso8601String()])
+            ->values();
+        $types = $scans->filter(fn (array $scan) => $scan['type'] !== null)->pluck('type', 'at')->all();
 
         $correction = AttendanceCorrection::query()->create([
             'employee_id' => $employeeId,
             'date' => $data['date'],
             'requested_by' => $request->user()->id,
             'reason' => $data['reason'],
-            'requested_scans' => $scans,
+            'requested_scans' => $scans->pluck('at')->unique()->values()->all(),
+            'requested_scan_types' => $types ?: null,
         ]);
 
         $notifier->correctionRequested($correction, $request->user());
 
-        return response()->json($correction->load('employee')->append('requested_times'), 201);
+        return response()->json($correction->load('employee')->append(self::APPENDS), 201);
     }
 
     public function approve(Request $request, AttendanceCorrection $correction, AttendanceService $attendance, AttendanceNotifier $notifier)
@@ -135,7 +156,7 @@ class AttendanceCorrectionController extends Controller
         $attendance->approveCorrection($correction, $request->user()->id, $data['review_notes'] ?? null);
         $notifier->correctionDecided($correction, $request->user());
 
-        return $correction->fresh(['employee', 'reviewedBy'])->append('requested_times');
+        return $correction->fresh(['employee', 'reviewedBy'])->append(self::APPENDS);
     }
 
     public function reject(Request $request, AttendanceCorrection $correction, AttendanceNotifier $notifier)
@@ -156,7 +177,7 @@ class AttendanceCorrectionController extends Controller
 
         $notifier->correctionDecided($correction, $request->user());
 
-        return $correction->load(['employee', 'reviewedBy'])->append('requested_times');
+        return $correction->load(['employee', 'reviewedBy'])->append(self::APPENDS);
     }
 
     /**
@@ -183,7 +204,25 @@ class AttendanceCorrectionController extends Controller
 
         $notifier->correctionCancelled($correction, $user);
 
-        return $correction->load(['employee', 'reviewedBy'])->append('requested_times');
+        return $correction->load(['employee', 'reviewedBy'])->append(self::APPENDS);
+    }
+
+    /**
+     * How the day would look with this correction's scans added: every scan
+     * of the day (already on record and requested), each with the IN / OUT it
+     * would count as by the schedule — so a reviewer sees, before approving,
+     * whether a requested "OUT" really ends up as the OUT.
+     */
+    public function preview(Request $request, AttendanceCorrection $correction, CorrectionPreview $preview)
+    {
+        abort_unless($correction->company_id === $request->user()->company_id, 404);
+        $user = $request->user();
+        $own = $correction->requested_by === $user->id
+            || Employee::query()->withoutGlobalScope('branch_access')->whereKey($correction->employee_id)->value('user_id') === $user->id;
+        $manages = $user->hasCompanyPermission('attendance.manage') && Employee::query()->whereKey($correction->employee_id)->exists();
+        abort_unless($own || $manages, 404);
+
+        return response()->json($preview->for($correction));
     }
 
     /** Same company, and an employee the reviewer can see — a manager limited to some branches decides only theirs. */

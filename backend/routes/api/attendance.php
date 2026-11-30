@@ -24,6 +24,8 @@ Route::middleware('module:attendance')->group(function () {
         Route::post('/attendance/corrections', [AttendanceCorrectionController::class, 'store']);
         // The employee withdraws their own; a manager can cancel one with a remark.
         Route::post('/attendance/corrections/{correction}/cancel', [AttendanceCorrectionController::class, 'cancel']);
+        // The day as it would be with the correction's scans: what each one counts as (IN / OUT / extra).
+        Route::get('/attendance/corrections/{correction}/preview', [AttendanceCorrectionController::class, 'preview']);
         // Everyone gets their own row; managers get everyone's.
         Route::get('/attendance/summary', [AttendanceReviewController::class, 'summary']);
         // Top employees of the month: Top 10 + own rank for everyone, the full list for attendance.manage.

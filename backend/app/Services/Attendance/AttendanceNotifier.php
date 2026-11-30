@@ -35,7 +35,10 @@ class AttendanceNotifier
     {
         $employee = $correction->employee;
         $timezone = $this->timezone($employee);
-        $times = collect($correction->requestedTimes())->map(fn (Carbon $time) => $time->copy()->setTimezone($timezone)->format('H:i'))->join(', ');
+        // "08:00 IN, 17:00 OUT" — the label when the employee gave one.
+        $times = collect($correction->requestedScans())
+            ->map(fn (array $scan) => trim($scan['at']->copy()->setTimezone($timezone)->format('H:i').' '.strtoupper($scan['type'] ?? '')))
+            ->join(', ');
 
         $this->requestCreated(
             subject: $correction,
