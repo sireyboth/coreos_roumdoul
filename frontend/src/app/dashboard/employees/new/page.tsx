@@ -160,7 +160,8 @@ export default function NewEmployeePage() {
           </Alert>
         )}
 
-        <form onSubmit={handleSubmit} className="grid items-start gap-6 lg:grid-cols-[300px_1fr]">
+        {/* minmax(0,1fr) + min-w-0: the side-scrolling jump links must not stretch the page wider than the screen. */}
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
           <Card>
             <CardHeader>
               <CardTitle>{t("employees.newPage.photo")}</CardTitle>
@@ -177,7 +178,7 @@ export default function NewEmployeePage() {
             </CardContent>
           </Card>
 
-          <div className="flex flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-6">
             <EmployeeFormFields
               idPrefix="new"
               form={form}
@@ -269,7 +270,8 @@ export default function NewEmployeePage() {
 
             {error && <Alert variant="destructive">{error}</Alert>}
 
-            <div className="flex justify-end gap-2">
+            {/* Phones: full-width buttons, the main action on top. */}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" type="button" render={<Link href="/dashboard/employees" />} nativeButton={false}>
                 {t("common.action.cancel")}
               </Button>
