@@ -51,6 +51,7 @@ class PayRun extends Model
         return $this->belongsTo(PayGroup::class);
     }
 
+    /** @return HasMany<Payslip, $this> */
     public function payslips(): HasMany
     {
         return $this->hasMany(Payslip::class);

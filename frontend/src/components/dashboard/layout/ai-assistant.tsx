@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { RotateCcw, Send, X } from "lucide-react";
 import { AssistantRobot } from "./assistant-robot";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,111 @@ const QUESTIONS_PER_CHAT = 10;
 // Fired by the header's Help button on phones (AssistantLauncher); the panel
 // below listens for it, so the two need no shared state.
 const OPEN_EVENT = "ai-assistant:open";
+
+// Where the dragged desktop button is remembered (per browser, a convenience only).
+const POSITION_KEY = "ai-assistant:button-position";
+// Pointer travel (px) before a press counts as a drag rather than a click.
+const DRAG_THRESHOLD = 5;
+// Button size (size-16) and the gap kept from the window edges.
+const BUTTON_SIZE = 64;
+const EDGE_GAP = 8;
+
+/** Distance from the window's right and bottom edges, so the button stays in its corner on resize. */
+type Offset = { right: number; bottom: number };
+
+function clampOffset(o: Offset): Offset {
+  const maxRight = window.innerWidth - BUTTON_SIZE - EDGE_GAP;
+  const maxBottom = window.innerHeight - BUTTON_SIZE - EDGE_GAP;
+  return {
+    right: Math.min(Math.max(o.right, EDGE_GAP), Math.max(maxRight, EDGE_GAP)),
+    bottom: Math.min(Math.max(o.bottom, EDGE_GAP), Math.max(maxBottom, EDGE_GAP)),
+  };
+}
+
+/**
+ * Lets the floating button be dragged anywhere on screen.
+ * A short press still counts as a click; a press that moves past
+ * DRAG_THRESHOLD becomes a drag and the following click is swallowed.
+ */
+function useDraggableButton() {
+  // null = default corner from the CSS classes (right-4 / bottom-4).
+  // Read the saved spot up front. Safe from hydration mismatch: the button only
+  // renders after `me` loads on the client, never in the server HTML.
+  const [offset, setOffset] = useState<Offset | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const saved = localStorage.getItem(POSITION_KEY);
+      return saved ? clampOffset(JSON.parse(saved) as Offset) : null;
+    } catch {
+      return null; // Storage blocked or bad value: keep the default corner.
+    }
+  });
+  const drag = useRef<{ startX: number; startY: number; from: Offset; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+
+  // Keep the button on screen when the window shrinks.
+  useEffect(() => {
+    const onResize = () => setOffset((o) => (o ? clampOffset(o) : o));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  function onPointerDown(e: PointerEvent<HTMLButtonElement>) {
+    if (e.button !== 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    drag.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      from: { right: window.innerWidth - rect.right, bottom: window.innerHeight - rect.bottom },
+      moved: false,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLButtonElement>) {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.startX;
+    const dy = e.clientY - d.startY;
+    if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    d.moved = true;
+    // Moving the pointer right/down shrinks the distance to the right/bottom edge.
+    setOffset(clampOffset({ right: d.from.right - dx, bottom: d.from.bottom - dy }));
+  }
+
+  function onPointerUp(e: PointerEvent<HTMLButtonElement>) {
+    const d = drag.current;
+    drag.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (!d?.moved) return;
+    suppressClick.current = true;
+    setOffset((o) => {
+      try {
+        if (o) localStorage.setItem(POSITION_KEY, JSON.stringify(o));
+      } catch {
+        // Not saved; the button just returns to its corner next visit.
+      }
+      return o;
+    });
+  }
+
+  /** Returns true when this click ended a drag and should not open the panel. */
+  function consumeDragClick(): boolean {
+    const was = suppressClick.current;
+    suppressClick.current = false;
+    return was;
+  }
+
+  const style: CSSProperties | undefined = offset
+    ? { right: offset.right, bottom: offset.bottom }
+    : undefined;
+
+  return {
+    style,
+    handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp },
+    consumeDragClick,
+  };
+}
 
 /** Same rule as the server: a paying (active) company whose plan includes the module. Trials never see it. */
 function useAssistantAvailable(): boolean {
@@ -63,6 +168,7 @@ export function AiAssistant() {
   }, []);
 
   const available = useAssistantAvailable();
+  const draggable = useDraggableButton();
 
   async function send(text: string) {
     const question = text.trim();
@@ -113,12 +219,17 @@ export function AiAssistant() {
   if (!open) {
     // Desktop only: on phones the header's Help button (AssistantLauncher) opens the panel.
     // A round robot icon with no text; the name shows as a tooltip and is read by screen readers.
+    // Drag it to move it out of the way; a plain click opens the panel.
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          if (!draggable.consumeDragClick()) setOpen(true);
+        }}
+        {...draggable.handlers}
+        style={draggable.style}
         title={t("app.assistant.button")}
-        className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 hidden size-16 rounded-full shadow-lg shadow-primary/30 transition-transform duration-150 animate-in fade-in-0 zoom-in-90 hover:scale-110 hover:-rotate-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 motion-reduce:animate-none motion-reduce:transition-none md:block"
+        className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 hidden size-16 cursor-grab touch-none select-none rounded-full shadow-lg shadow-primary/30 transition-transform duration-150 animate-in fade-in-0 zoom-in-90 hover:scale-110 hover:-rotate-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 active:cursor-grabbing motion-reduce:animate-none motion-reduce:transition-none md:block"
         aria-label={t("app.assistant.open")}
       >
         <AssistantRobot className="size-16" />

@@ -12,6 +12,7 @@ use App\Models\EmployeeSalary;
 use App\Models\PayComponent;
 use App\Models\PayrollAdjustment;
 use App\Models\PayRun;
+use App\Models\PayslipLine;
 use App\Models\PayslipOverride;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -167,6 +168,41 @@ class PayrollTest extends TestCase
 
         $this->assertContains('pending_overtime', collect($slip['warnings'])->pluck('code'));
         $this->assertSame(['USD'], array_keys($run['totals']));
+    }
+
+    public function test_a_payslip_shows_where_pay_goes_and_the_days_each_deduction_came_from(): void
+    {
+        TaxExchangeRate::query()->create(['month' => '2026-09', 'rate' => 4100]);
+        $sokha = $this->employee('Sokha', ['bank_name' => 'ABA', 'bank_account_number' => '000 123 456']);
+        $this->salary($sokha, 520)->assertCreated();
+        $this->day($sokha, '2026-09-01', ['status' => 'absent', 'scan_count' => 0]);
+        $this->day($sokha, '2026-09-02', ['late_minutes' => 20]);
+        $this->day($sokha, '2026-09-03', ['late_minutes' => 25]);
+
+        $slip = $this->payslip($this->createRun()->json('payslips.0.id'));
+
+        $this->assertSame('bank', $slip['payment']['payment_method']);
+        $this->assertSame('ABA', $slip['payment']['bank_name']);
+        $this->assertSame('000 123 456', $slip['payment']['bank_account_number']);
+
+        // Each deduction lists its days and what each one cost.
+        $this->assertEquals([['date' => '2026-09-01', 'reason' => 'absent', 'amount' => 20]], $this->line($slip, 'ABSENCE')['details']['occurrences']);
+        $this->assertEquals(
+            [['date' => '2026-09-02', 'reason' => 'late', 'minutes' => 20, 'amount' => 0.83], ['date' => '2026-09-03', 'reason' => 'late', 'minutes' => 25, 'amount' => 1.04]],
+            $this->line($slip, 'LATE')['details']['occurrences'],
+        );
+        // The day lists explain lines; they are not stored as attendance totals.
+        $this->assertArrayNotHasKey('late_dates', $slip['inputs']['attendance']);
+
+        // A payslip calculated before lines kept their days (e.g. in a locked run) still shows them, worked out on read.
+        PayslipLine::query()->where('payslip_id', $slip['id'])->get()->each(function (PayslipLine $line) {
+            $line->update(['details' => collect($line->details)->except('occurrences')->all()]);
+        });
+        $old = $this->payslip($slip['id']);
+        $this->assertEquals([['date' => '2026-09-01', 'reason' => 'absent', 'amount' => 20]], $this->line($old, 'ABSENCE')['details']['occurrences']);
+        $this->assertCount(2, $this->line($old, 'LATE')['details']['occurrences']);
+        // Read only: nothing was saved back.
+        $this->assertArrayNotHasKey('occurrences', PayslipLine::query()->where('payslip_id', $slip['id'])->where('code', 'LATE')->first()->details);
     }
 
     public function test_approval_needs_no_blocking_problems_then_freezes_and_locks_only_those_days(): void

@@ -45,7 +45,7 @@ export const payroll = {
   before: {
     b1: "Your plan must include the <b>Payroll</b> module. Without it the payroll pages don't appear.",
     b2: "Employees and their attendance should already be in the system — payroll reads attendance, it doesn't replace it.",
-    b3: "Decide who does what. Five permissions control payroll:",
+    b3: "Decide who does what. Six permissions control payroll:",
     permHead: { permission: "Permission", allows: "Allows", givenTo: "Given to" },
     perm: {
       view: { allows: "See pay runs, payslips, adjustments and payroll settings.", givenTo: "Company admin" },
@@ -53,6 +53,10 @@ export const payroll = {
       approve: { allows: "Approve pay runs (sign them off). Nothing else.", givenTo: "Company admin" },
       salaryView: { allows: "See salaries and the Pay tab on employees.", givenTo: "Set per role" },
       salaryManage: { allows: "Change salaries, pay groups, tax details and allowances of employees.", givenTo: "Set per role" },
+      ownDetails: {
+        allows: "On their own payslip, see how each line was worked out, the days behind each deduction and their attendance. Without it: lines and amounts only.",
+        givenTo: "Every role (take it away per role)",
+      },
     },
     rolesText: "Permissions are given to roles under <path>Roles</path> (on the Payroll card: View, Manage, Approve).",
     exampleTitle: "Example: HR prepares, a manager approves",

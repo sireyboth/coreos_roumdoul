@@ -13,7 +13,7 @@ export type Level = "none" | "view" | "manage";
 /** Areas with plain words (name + what access means) in access.roleDialog.area. */
 export const AREAS = [
   "dashboard", "company", "audit", "branches", "departments", "teams", "employees", "users", "roles", "work_locations",
-  "work_schedules", "holidays", "schedules", "attendance", "requests", "leave_policies", "salary", "payroll",
+  "work_schedules", "holidays", "schedules", "attendance", "requests", "leave_policies", "salary", "payroll", "payslip_details",
 ] as const;
 type Area = (typeof AREAS)[number];
 
@@ -35,7 +35,7 @@ export const SECTIONS: { id: SectionId; resources: string[] }[] = [
   { id: "people", resources: ["employees", "branches", "departments", "teams", "users", "roles"] },
   { id: "time", resources: ["attendance", "schedules", "work_schedules", "work_locations", "holidays"] },
   { id: "requests", resources: ["requests", "leave_policies"] },
-  { id: "pay", resources: ["salary", "payroll"] },
+  { id: "pay", resources: ["salary", "payroll", "payslip_details"] },
 ];
 
 /** Areas in section order, plus any area the server knows that isn't listed yet. */

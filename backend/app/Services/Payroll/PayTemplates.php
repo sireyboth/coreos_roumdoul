@@ -40,7 +40,7 @@ final class PayTemplates
     /**
      * @param  array<string, mixed>  $params
      * @param  array<string, mixed>  $vars
-     * @return array{amount: float, explanation: string, formula: string, variables: array<string, float>, days?: list<array<string, mixed>>, legal_amount?: float}|null null when it doesn't apply
+     * @return array{amount: float, explanation: string, formula: string, variables: array<string, float>, days?: list<array<string, mixed>>, legal_amount?: float, occurrences?: list<array<string, mixed>>}|null null when it doesn't apply
      */
     public function run(string $template, array $params, array $vars, string $currency): ?array
     {
@@ -375,6 +375,7 @@ final class PayTemplates
             'absent_days * daily_rate * multiplier',
             ['absent_days' => $v['absent_days'], 'daily_rate' => $v['daily_rate'], 'multiplier' => $multiplier],
             $this->days($v['absent_days']).' × '.Money::rate($v['daily_rate'], $currency).($multiplier != 1 ? ' × '.Money::quantity($multiplier * 100).'%' : ''),
+            $this->occurrences('absent', $v['absent_dates'] ?? [], fn (array $d) => $v['daily_rate'] * $multiplier, $currency),
         ];
     }
 
@@ -388,6 +389,7 @@ final class PayTemplates
             'unpaid_leave_days * daily_rate',
             ['unpaid_leave_days' => $v['unpaid_leave_days'], 'daily_rate' => $v['daily_rate']],
             $this->days($v['unpaid_leave_days']).' × '.Money::rate($v['daily_rate'], $currency),
+            $this->occurrences('unpaid_leave', $v['unpaid_leave_dates'] ?? [], fn (array $d) => $d['days'] * $v['daily_rate'], $currency),
         ];
     }
 
@@ -401,6 +403,7 @@ final class PayTemplates
             'unpaid_excused_minutes * minute_rate',
             ['unpaid_excused_minutes' => $v['unpaid_excused_minutes'], 'minute_rate' => $v['minute_rate']],
             "{$v['unpaid_excused_minutes']} min × ".Money::rate($v['minute_rate'], $currency),
+            $this->occurrences('unpaid_permission', $v['unpaid_permission_dates'] ?? [], fn (array $d) => $d['minutes'] * $v['minute_rate'], $currency),
         ];
     }
 
@@ -408,6 +411,7 @@ final class PayTemplates
     private function lateness(array $p, array $v, string $what, string $currency): ?array
     {
         $byDay = $v["{$what}_by_day"];
+        $dates = $v["{$what}_dates"] ?? [];
         $count = count($byDay);
         $mode = $p['mode'] ?? 'none';
 
@@ -427,6 +431,7 @@ final class PayTemplates
                     'minutes_after_grace * minute_rate',
                     ['minutes_after_grace' => $minutes, 'minute_rate' => $v['minute_rate']],
                     "{$minutes} min × ".Money::rate($v['minute_rate'], $currency).($grace > 0 ? " (after {$grace} min grace a day)" : ''),
+                    $this->occurrences($what, $dates, fn (array $d) => max(0, $d['minutes'] - $grace) * $v['minute_rate'], $currency),
                 ];
 
             case 'per_time':
@@ -440,6 +445,8 @@ final class PayTemplates
                     'max(times - free_count, 0) * amount',
                     ['times' => $count, 'free_count' => $free, 'amount' => $amount],
                     ($free > 0 ? "({$count} times − {$free} free)" : "{$count} times").' × '.Money::format($amount, $currency),
+                    // The first free_count times in the period cost nothing.
+                    $this->occurrences($what, $dates, fn (array $d, int $i) => $i < $free ? 0.0 : $amount, $currency),
                 ];
 
             case 'count_based':
@@ -452,6 +459,8 @@ final class PayTemplates
                     'floor(times / every_n) * daily_rate',
                     ['times' => $count, 'every_n' => $everyN, 'daily_rate' => $v['daily_rate']],
                     "{$count} times ÷ {$everyN} = ".$this->days(floor($count / $everyN)).' × '.Money::rate($v['daily_rate'], $currency),
+                    // Charged per group of times, not per day: list the days without an amount each.
+                    $this->occurrences($what, $dates, null, $currency),
                 ];
 
             case 'tiers':
@@ -478,10 +487,44 @@ final class PayTemplates
                         $amount > 0 ? Money::format($amount, $currency) : null,
                         $dayFraction > 0 ? $this->days($dayFraction).' × '.Money::rate($v['daily_rate'], $currency) : null,
                     ])->filter()->join(' + '),
+                    $this->occurrences($what, $dates, function (array $d) use ($tiers, $v) {
+                        foreach ($tiers as $tier) {
+                            if ($tier['up_to_minutes'] === null || $d['minutes'] <= $tier['up_to_minutes']) {
+                                return (float) $tier['amount'] + (float) $tier['day_fraction'] * $v['daily_rate'];
+                            }
+                        }
+
+                        return 0.0;
+                    }, $currency),
                 ];
         }
 
         return null;
+    }
+
+    /**
+     * The days a deduction came from, as the 4th part of a compiled rule:
+     * each day as it came in ({date, minutes?, days?}) plus why (late,
+     * early_leave, absent, missing_scan, unpaid_leave, unpaid_permission) and what
+     * it cost. $cost gets (day, index) and is null when the rule charges by
+     * count rather than by day. Per-day amounts are rounded on their own, so
+     * they can differ from the line by a cent; the line's amount is what is paid.
+     *
+     * @param  list<array<string, mixed>>  $days
+     * @return array{occurrences: list<array<string, mixed>>}
+     */
+    private function occurrences(string $reason, array $days, ?callable $cost, string $currency): array
+    {
+        return ['occurrences' => array_map(
+            function (array $day, int $i) use ($reason, $cost, $currency) {
+                // A missing scan the company counts as absent says so.
+                $row = ['date' => $day['date'], 'reason' => ($day['missing_scan'] ?? false) ? 'missing_scan' : $reason, ...collect($day)->except(['date', 'missing_scan'])->all()];
+
+                return $cost === null ? $row : [...$row, 'amount' => Money::round(max(0.0, (float) $cost($day, $i)), $currency)];
+            },
+            $days,
+            array_keys($days),
+        )];
     }
 
     private function days(float $days): string

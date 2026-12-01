@@ -76,6 +76,8 @@ export const run = {
   colStatutory: "NSSF + tax",
   colNet: "Net pay",
   colCheck: "Check",
+  details: "View details",
+  detailsFor: "Open {name}'s payslip details",
   removedEmployee: "Removed employee",
   changed: "Changed",
   needsFixing: "Needs fixing",

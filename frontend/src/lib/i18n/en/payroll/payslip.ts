@@ -79,4 +79,33 @@ export const payslip = {
     fixed: "{worked} h, fixed amount",
     type: { workday: "Work day", day_off: "Day off", holiday: "Holiday" },
   },
+  detailsHidden: "Your company shows the amounts only. If a line looks wrong, ask HR to explain it.",
+  // ── Which days a deduction came from ──────────────────────────────
+  deductionDays: {
+    show: "Show {n} days",
+    hide: "Hide days",
+    title: "When",
+    free: "Free",
+    countedTogether: "Counted together",
+    reason: {
+      late: "Late {minutes} min",
+      early_leave: "Left early {minutes} min",
+      absent: "Absent",
+      missing_scan: "Missing scan, counted as absent",
+      unpaid_leave: "Unpaid leave · {days} day",
+      unpaid_permission: "Unpaid permission · {minutes} min",
+    },
+    roundingNote: "Each day is rounded on its own, so the days can differ from the line by a cent.",
+  },
+  // ── Where the pay goes ────────────────────────────────────────────
+  payment: {
+    title: "Paid to",
+    bank: "Bank",
+    account: "Account number",
+    holder: "Account name",
+    cash: "Paid in cash",
+    missing: "No bank account on file. Add it in the employee's profile before paying.",
+    frozen: "Saved when the run was approved",
+    current: "From the employee's profile",
+  },
 };

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * One employee's pay for one run. Not Auditable: it is rewritten on every
  * recalculation; the run's approval is what gets audited.
+ *
+ * @property array<string, mixed>|null $inputs what the pay was worked out from (attendance, rates, period, employed span)
  */
 class Payslip extends Model
 {
@@ -67,11 +69,13 @@ class Payslip extends Model
         return $this->belongsTo(PayRun::class);
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);
     }
 
+    /** @return HasMany<PayslipLine, $this> */
     public function lines(): HasMany
     {
         return $this->hasMany(PayslipLine::class)->orderBy('sort_order')->orderBy('id');
