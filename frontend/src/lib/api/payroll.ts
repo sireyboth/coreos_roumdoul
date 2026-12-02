@@ -180,6 +180,17 @@ export type PayslipLineOverride = {
 // On the employee's own payslip: what the rule deducted, how much the company forgave, and its message.
 export type PayslipLineWaiver = { original_amount: number; waived_amount: number; message: string | null };
 
+// One day a deduction came from, and why. amount: what that day cost (absent for rules that
+// charge per group of times, 0 for a free time). Per-day amounts are rounded on their own.
+export type DeductionDay = {
+  date: string;
+  reason: "late" | "early_leave" | "absent" | "missing_scan" | "unpaid_leave" | "unpaid_permission";
+  minutes?: number;
+  days?: number;
+  type?: string;
+  amount?: number;
+};
+
 export type PayslipLine = {
   id?: number;
   // The rule that made the line; null for adjustments, NSSF and tax (those can't be set by hand).
@@ -193,6 +204,16 @@ export type PayslipLine = {
   // Employee's own payslip only (HR sees details.override instead).
   waiver?: PayslipLineWaiver | null;
   adjusted?: boolean;
+  // Employee's own payslip: the days a deduction came from (HR finds them in details.occurrences).
+  occurrences?: DeductionDay[] | null;
+};
+
+// Where a payslip's money goes: copied at approval, the employee's current details before that.
+export type PayslipPayment = {
+  payment_method: "bank" | "cash";
+  bank_name: string | null;
+  bank_account_number: string | null;
+  bank_account_name: string | null;
 };
 
 export type PayslipInputs = {
@@ -232,10 +253,12 @@ export type PayslipBody = {
   period_label?: string;
 };
 
-export type Payslip = PayslipBody & { id: number; pay_run_id: number; month: string; status: PayRunStatus };
+export type Payslip = PayslipBody & { id: number; pay_run_id: number; month: string; status: PayRunStatus; payment?: PayslipPayment };
 
 // Your own pay (profile page): only payslips of approved or paid runs, without the company's cost or HR's warnings.
-export type MyPayslip = Omit<Payslip, "employer_cost"> & { paid_at: string | null };
+// details_hidden: the employee's role lacks payslip_details.view - lines and amounts only, so inputs,
+// rates, explanations and deduction days come back null.
+export type MyPayslip = Omit<Payslip, "employer_cost" | "inputs"> & { paid_at: string | null; inputs: PayslipInputs | null; details_hidden?: boolean };
 export type MyPayslipRow = Pick<MyPayslip, "id" | "currency" | "gross" | "nssf_employee" | "tax" | "net" | "month" | "status" | "paid_at" | "pay_group"> & {
   period_start: string;
   period_end: string;

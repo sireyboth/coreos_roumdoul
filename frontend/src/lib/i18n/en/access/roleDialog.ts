@@ -70,6 +70,10 @@ export const roleDialog = {
     leave_policies: { name: "Leave policy", hint: "Leave types and balances." },
     salary: { name: "Salaries", hint: "Each employee's pay, tax details and allowances." },
     payroll: { name: "Payroll", hint: "Manage: prepare pay runs, settings, adjustments. Approve: sign runs off." },
+    payslip_details: {
+      name: "Own payslip details",
+      hint: "On their own payslip: how each line was worked out, the days behind each deduction, and attendance. No access: lines and amounts only.",
+    },
   },
 
   // ── Footer ───────────────────────────────────────────────────────

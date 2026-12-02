@@ -308,6 +308,7 @@ class Employee extends Model
         return $this->hasMany(EmployeeSalary::class)->orderBy('effective_from')->orderBy('id');
     }
 
+    /** @return HasOne<EmployeePayProfile, $this> */
     public function payProfile(): HasOne
     {
         return $this->hasOne(EmployeePayProfile::class);

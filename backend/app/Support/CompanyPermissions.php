@@ -30,8 +30,13 @@ class CompanyPermissions
      * check their own schedule don't need it.
      * "audit.view" reads the activity log (who changed what, when, where),
      * limited like everything else to the branches the person can see.
+     * "payslip_details.view": on their OWN payslip (Profile > My pay), see how
+     * each line was worked out, the days behind each deduction and the
+     * attendance it came from. Without it they see only lines and amounts.
+     * Its own area, not a payroll extra: payroll extras switch on payroll.view,
+     * which would open everyone's pay runs.
      */
-    public const STANDALONE = ['company.manage', 'dashboard.view', 'audit.view'];
+    public const STANDALONE = ['company.manage', 'dashboard.view', 'audit.view', 'payslip_details.view'];
 
     /**
      * Extra permissions of a resource, beyond .view and .manage.
@@ -72,6 +77,7 @@ class CompanyPermissions
             ['resource' => 'dashboard', 'permissions' => ['dashboard.view']],
             ['resource' => 'company', 'permissions' => ['company.manage']],
             ['resource' => 'audit', 'permissions' => ['audit.view']],
+            ['resource' => 'payslip_details', 'permissions' => ['payslip_details.view']],
         ];
 
         foreach (self::RESOURCES as $resource) {
@@ -112,6 +118,7 @@ class CompanyPermissions
                 'attendance.manage',
                 'requests.view',
                 'requests.manage',
+                'payslip_details.view',
             ],
             'employee' => [
                 'employees.view',
@@ -119,6 +126,8 @@ class CompanyPermissions
                 'holidays.view',
                 'attendance.view',
                 'requests.view',
+                // Staff see why they were paid what they were; an owner can take it away per role.
+                'payslip_details.view',
             ],
             default => [],
         };

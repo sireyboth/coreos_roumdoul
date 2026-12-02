@@ -8,6 +8,7 @@ use App\Models\PayGroup;
 use App\Models\PayRun;
 use App\Models\Payslip;
 use App\Models\PayslipLine;
+use App\Services\Payroll\DeductionDays;
 use App\Services\Payroll\PayrollSetup;
 use App\Services\Payroll\PayRunService;
 use Illuminate\Http\Request;
@@ -115,10 +116,12 @@ class PayRunController extends Controller
         return response()->noContent();
     }
 
-    public function payslip(Request $request, Payslip $payslip)
+    public function payslip(Request $request, Payslip $payslip, DeductionDays $deductionDays)
     {
         abort_unless($this->onlyVisible($request, Payslip::query()->whereKey($payslip->id))->exists(), 404);
-        $payslip->load(['lines', 'employee' => fn ($q) => $q->withoutGlobalScope('branch_access'), 'payRun.payGroup:id,name']);
+        $payslip->load(['lines', 'employee' => fn ($q) => $q->withoutGlobalScope('branch_access')->with('payProfile'), 'payRun.payGroup:id,name']);
+        // Payslips calculated before deductions kept their days: work the days out now (nothing is saved).
+        $deductionDays->fill($payslip);
         $run = $payslip->payRun;
 
         return [
@@ -130,6 +133,8 @@ class PayRunController extends Controller
             'pay_group' => $run->payGroup?->only(['id', 'name']),
             'status' => $run->status,
             'employee' => $this->employee($payslip),
+            // Where the money goes: the copy taken at approval, or the employee's current details before that.
+            'payment' => $payslip->paymentDetails(),
             // pay_component_id: which rule made the line (null for adjustments, NSSF and tax) — the one an amount can be set for.
             'lines' => $payslip->lines->map->only(['id', 'pay_component_id', 'code', 'name', 'kind', 'amount', 'explanation', 'details']),
         ];

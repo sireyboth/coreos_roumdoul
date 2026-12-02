@@ -649,36 +649,6 @@ parameters:
 			path: app/Http/Controllers/Api/Payroll/PayGroupController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$branch\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$department\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$employee_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$job_title\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$month\.$#'
 			identifier: property.notFound
 			count: 1
@@ -687,7 +657,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/Api/Payroll/PayRunController.php
 
 		-
@@ -709,12 +679,6 @@ parameters:
 			path: app/Http/Controllers/Api/Payroll/PayRunController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sort_order\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
 			identifier: property.notFound
 			count: 1
@@ -724,30 +688,6 @@ parameters:
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasBranchRestriction\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{code\: string, name\: string, kind\: string, amount\: float, is_base\: bool\}, Closure\(App\\Models\\PayslipLine\)\: array\{code\: string, name\: string, kind\: string, amount\: float, is_base\: bool\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, currency\: string, pay_type\: string, base_salary\: float, gross\: float, nssf_employee\: float, tax\: float, net\: float, employer_cost\: float, warnings\: string\|null, employee\: non\-empty\-array\|null, lines\: Illuminate\\Support\\Collection\<int, array\{code\: string, name\: string, kind\: string, amount\: float, is_base\: bool\}\>\}, Closure\(App\\Models\\Payslip\)\: array\{id\: int\<0, max\>, currency\: string, pay_type\: string, base_salary\: float, gross\: float, nssf_employee\: float, tax\: float, net\: float, employer_cost\: float, warnings\: string\|null, employee\: non\-empty\-array\|null, lines\: Illuminate\\Support\\Collection\<int, array\{code\: string, name\: string, kind\: string, amount\: float, is_base\: bool\}\>\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, currency\: string, pay_type\: string, base_salary\: float, gross\: float, nssf_employee\: float, tax\: float, net\: float, employer_cost\: float, warnings\: string\|null, is_stale\: bool, employee\: array\|null\}, Closure\(App\\Models\\Payslip\)\: array\{id\: int\<0, max\>, currency\: string, pay_type\: string, base_salary\: float, gross\: float, nssf_employee\: float, tax\: float, net\: float, employer_cost\: float, warnings\: string\|null, is_stale\: bool, employee\: array\|null\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:sortBy\(\) expects array\<array\{string, string\}\|\(callable\(Illuminate\\Database\\Eloquent\\Model, Illuminate\\Database\\Eloquent\\Model\)\: mixed\)\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed\)\|string\>\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed\)\|string, Closure\(App\\Models\\Payslip\)\: array\{mixed, mixed\} given\.$#'
-			identifier: argument.type
-			count: 2
 			path: app/Http/Controllers/Api/Payroll/PayRunController.php
 
 		-
@@ -1381,24 +1321,6 @@ parameters:
 			path: app/Models/EmployeeRequestDay.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$bank_account_number\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Payslip.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$bank_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Models/Payslip.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payProfile\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Models/Payslip.php
-
-		-
 			message: '#^Method App\\Models\\Payslip\:\:paymentDetails\(\) should return array\{payment_method\: string, bank_name\: string\|null, bank_account_number\: string\|null, bank_account_name\: string\|null\} but returns string\.$#'
 			identifier: return.type
 			count: 1
@@ -1957,18 +1879,6 @@ parameters:
 			path: app/Services/Payroll/PayGroupService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$employee_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:paymentDetails\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
 			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
@@ -2013,18 +1923,6 @@ parameters:
 		-
 			message: '#^Offset ''skipped_employee_ids'' on string\|null on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{currency\: string, gross\: float, nssf_employee\: float, tax\: float, net\: float, employer_cost\: float\}, Closure\(App\\Models\\Payslip\)\: array\{currency\: string, gross\: float, nssf_employee\: float, tax\: float, net\: float, employer_cost\: float\} given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Payslip\)\: bool given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Services/Payroll/PayRunService.php
 

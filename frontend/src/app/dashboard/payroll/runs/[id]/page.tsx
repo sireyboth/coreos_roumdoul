@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AlertTriangle, ArrowLeft, BadgeCheck, Banknote, Building2, ChartColumnBig, ChevronDown, Download, FileText, Landmark, RefreshCw, Sheet, Trash2, Undo2, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BadgeCheck, Banknote, Building2, ChartColumnBig, ChevronDown, Download, Eye, FileText, Landmark, RefreshCw, Sheet, Trash2, Undo2, Wallet } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -244,6 +244,27 @@ export default function PayRunPage() {
           <Badge variant="success">{t("payroll.run.ok")}</Badge>
         ),
       sortValue: (p) => (p.is_stale ? -1 : p.warnings?.some((w) => w.blocking) ? 0 : p.warnings?.length ? 1 : 2),
+    },
+    {
+      // The whole row opens the payslip too; this makes it visible: earnings, deductions, why and on which days.
+      id: "details",
+      header: t("payroll.run.details"),
+      cell: (p) => (
+        // Soft primary tint: easy to spot on every row without a wall of solid colour.
+        <Button
+          size="sm"
+          variant="outline"
+          className="border-primary/30 bg-primary/10 font-medium text-primary hover:bg-primary/15 hover:text-primary dark:border-primary/30 dark:bg-primary/10 dark:hover:bg-primary/20"
+          aria-label={t("payroll.run.detailsFor", { name: p.employee?.name ?? t("payroll.run.someone") })}
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpenSlip(p.id);
+          }}
+        >
+          <Eye className="size-4" />
+          {t("payroll.run.details")}
+        </Button>
+      ),
     },
   ];
 

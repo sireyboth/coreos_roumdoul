@@ -78,6 +78,8 @@ export const run: Dictionary["payroll"]["run"] = {
   colStatutory: "ប.ស.ស. + ពន្ធ",
   colNet: "ប្រាក់ត្រូវទទួលសុទ្ធ",
   colCheck: "ពិនិត្យ",
+  details: "មើលលម្អិត",
+  detailsFor: "បើកព័ត៌មានលម្អិតប័ណ្ណបើកប្រាក់បៀវត្សរ៍របស់ {name}",
   removedEmployee: "បុគ្គលិកដែលបានលុប",
   changed: "បានផ្លាស់ប្តូរ",
   needsFixing: "ត្រូវកែ",

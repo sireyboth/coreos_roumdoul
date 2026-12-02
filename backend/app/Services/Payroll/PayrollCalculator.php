@@ -38,6 +38,9 @@ use Illuminate\Support\Collection;
  */
 class PayrollCalculator
 {
+    /** Per-day lists used only to explain deduction lines; kept out of the payslip's stored totals. */
+    private const DATE_LISTS = ['late_dates', 'early_leave_dates', 'absent_dates', 'unpaid_leave_dates', 'unpaid_permission_dates'];
+
     public function __construct(
         private readonly PayTemplates $templates,
         private readonly StatutoryCalculator $statutory,
@@ -243,6 +246,8 @@ class PayrollCalculator
             'ot_holiday_hours' => round($attendance['overtime_holiday_minutes'] / 60, 2),
             'ot_by_day' => $attendance['overtime_by_day'] ?? [],
             'enforce_overtime_minimums' => (bool) ($policy->enforce_overtime_minimums ?? true),
+            // The days behind each deduction, so its line can list when they happened.
+            ...DeductionDays::vars($attendance, $policy->missing_scan_policy === 'absent'),
         ];
 
         // ── Lines ──
@@ -354,8 +359,8 @@ class PayrollCalculator
             'employer_cost' => Money::round($gross + array_sum($statutory['employer']), $currency),
             'warnings' => $warnings,
             'inputs' => [
-                'attendance' => collect($attendance)->except(['late_by_day', 'early_leave_by_day', 'overtime_by_day'])->all(),
-                'variables' => collect($vars)->except(['late_by_day', 'early_leave_by_day', 'ot_by_day'])->all(),
+                'attendance' => collect($attendance)->except(['late_by_day', 'early_leave_by_day', 'overtime_by_day', ...self::DATE_LISTS, 'incomplete_dates'])->all(),
+                'variables' => collect($vars)->except(['late_by_day', 'early_leave_by_day', 'ot_by_day', ...self::DATE_LISTS])->all(),
                 'rate_basis' => ['method' => $policy->rate_basis, 'days' => $basis, 'hours_per_day' => $policy->hours_per_day],
                 'missing_scan_policy' => $policy->missing_scan_policy,
                 'period' => ['start' => $ctx['start']->toDateString(), 'end' => $ctx['end']->toDateString(), 'days' => $ctx['days_in_period'], 'salary_share' => $ctx['salary_share']],
@@ -459,6 +464,8 @@ class PayrollCalculator
                 'template' => $component->template, 'params' => $component->params, 'formula' => $result['formula'], 'variables' => $result['variables'],
                 ...(isset($result['days']) ? ['days' => $result['days']] : []),
                 ...(isset($result['legal_amount']) ? ['legal_amount' => $result['legal_amount']] : []),
+                // Deductions: the days they came from, each with what it cost where that can be told apart.
+                ...(isset($result['occurrences']) ? ['occurrences' => $result['occurrences']] : []),
             ],
         ];
     }

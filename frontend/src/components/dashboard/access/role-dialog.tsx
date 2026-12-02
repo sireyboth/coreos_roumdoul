@@ -23,13 +23,13 @@ import { useT } from "@/lib/i18n";
 
 /** One-click starting points; only permissions that exist are applied. */
 const TEMPLATES: { id: "employee" | "supervisor" | "hrOffice" | "payrollApprover"; permissions: string[] }[] = [
-  { id: "employee", permissions: ["employees.view", "schedules.view", "holidays.view", "attendance.view", "requests.view"] },
+  { id: "employee", permissions: ["employees.view", "schedules.view", "holidays.view", "attendance.view", "requests.view", "payslip_details.view"] },
   {
     id: "supervisor",
     permissions: [
       "dashboard.view", "branches.view", "departments.view", "teams.view", "teams.manage", "employees.view", "employees.manage", "work_locations.view",
       "work_schedules.view", "work_schedules.manage", "holidays.view", "holidays.manage", "schedules.view", "schedules.manage", "attendance.view", "attendance.manage",
-      "requests.view", "requests.manage",
+      "requests.view", "requests.manage", "payslip_details.view",
     ],
   },
   {
@@ -37,10 +37,10 @@ const TEMPLATES: { id: "employee" | "supervisor" | "hrOffice" | "payrollApprover
     permissions: [
       "dashboard.view", "branches.view", "departments.view", "teams.view", "employees.view", "employees.manage", "work_locations.view", "work_schedules.view",
       "holidays.view", "schedules.view", "schedules.manage", "attendance.view", "attendance.manage", "requests.view", "requests.manage", "requests.set_pay", "leave_policies.view",
-      "leave_policies.manage", "salary.view", "salary.manage", "payroll.view", "payroll.manage",
+      "leave_policies.manage", "salary.view", "salary.manage", "payroll.view", "payroll.manage", "payslip_details.view",
     ],
   },
-  { id: "payrollApprover", permissions: ["dashboard.view", "employees.view", "salary.view", "payroll.view", "payroll.approve"] },
+  { id: "payrollApprover", permissions: ["dashboard.view", "employees.view", "salary.view", "payroll.view", "payroll.approve", "payslip_details.view"] },
 ];
 
 function LevelSwitch({ group, level, onChange }: { group: PermissionGroup; level: Level; onChange: (l: Level) => void }) {

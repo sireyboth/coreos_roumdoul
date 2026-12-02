@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\PayRun;
 use App\Models\Payslip;
 use App\Models\PayslipLine;
+use App\Services\Payroll\DeductionDays;
 use App\Services\Payroll\EmployeeSalaryService;
 use App\Services\Payroll\PayRunService;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,20 +47,30 @@ class MyPayController extends Controller
         ];
     }
 
-    public function payslip(Request $request, int $payslip)
+    public function payslip(Request $request, int $payslip, DeductionDays $deductionDays)
     {
         $slip = $this->released($this->ownEmployee($request))
-            ->with(['employee', 'payRun.payGroup:id,name'])
+            ->with(['employee', 'payRun.payGroup:id,name', 'lines'])
             ->findOrFail($payslip);
+        // The owner decides per role whether staff see the breakdown, or only lines and amounts.
+        $details = $request->user()->hasCompanyPermission('payslip_details.view');
+        if ($details) {
+            // Older payslips: the days behind each deduction, worked out now.
+            $deductionDays->fill($slip);
+        }
 
         // Same shape as HR's payslip, less what is the company's business: its own cost and HR's warnings.
+        // Without details: no calculation, days or inputs (rates, attendance counts) — inputs is null.
         return [
-            ...$slip->only(['id', 'pay_run_id', 'currency', 'pay_type', 'base_salary', 'daily_rate', 'hourly_rate', 'exchange_rate', 'gross', 'nssf_employee', 'tax', 'net', 'inputs']),
+            ...$slip->only(['id', 'pay_run_id', 'currency', 'pay_type', 'base_salary', 'gross', 'nssf_employee', 'tax', 'net']),
+            ...($details
+                ? $slip->only(['daily_rate', 'hourly_rate', 'exchange_rate', 'inputs'])
+                : ['daily_rate' => null, 'hourly_rate' => null, 'exchange_rate' => null, 'inputs' => null]),
             ...$this->period($slip),
+            'details_hidden' => ! $details,
             'warnings' => null,
             'employee' => $slip->employee?->only(['id', 'name', 'employee_code']),
-            'lines' => PayslipLine::query()->where('payslip_id', $slip->id)->orderBy('sort_order')->orderBy('id')->get()
-                ->map(fn (PayslipLine $line) => $this->line($line)),
+            'lines' => $slip->lines->map(fn (PayslipLine $line) => $this->line($line, $details)),
         ];
     }
 
@@ -68,15 +79,17 @@ class MyPayController extends Controller
      * is never sent: a waiver shows what the rule worked out and the company's
      * message to the employee; any other hand-set amount just says it was adjusted.
      */
-    private function line(PayslipLine $line): array
+    private function line(PayslipLine $line, bool $details): array
     {
         $override = $line->details['override'] ?? null;
         $waived = $override !== null && ($override['is_waiver'] ?? false);
 
         return [
             ...$line->only(['id', 'code', 'name', 'kind', 'amount']),
-            'explanation' => $override === null || $waived ? $line->explanation : null,
+            'explanation' => $details && ($override === null || $waived) ? $line->explanation : null,
             'adjusted' => $override !== null && ! $waived,
+            // The days a deduction came from (their own attendance). details itself stays HR's only.
+            'occurrences' => $details ? ($line->details['occurrences'] ?? null) : null,
             'waiver' => $waived ? [
                 'original_amount' => (float) $override['calculated'],
                 'waived_amount' => round((float) $override['calculated'] - (float) $line->amount, 2),

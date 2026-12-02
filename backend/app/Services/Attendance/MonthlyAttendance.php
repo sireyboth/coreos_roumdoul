@@ -46,6 +46,9 @@ class MonthlyAttendance
             // paid_share/unpaid_share weigh each day by its pay_percent (a 50% day is half of each).
             $leave = ['paid' => 0.0, 'unpaid' => 0.0, 'paid_share' => 0.0, 'unpaid_share' => 0.0, 'by_type' => []];
             $excused = ['all' => 0, 'unpaid' => 0];
+            // The days behind the unpaid totals, so a payslip can say when a deduction came from.
+            $unpaidLeaveDates = [];
+            $unpaidPermissionDates = [];
 
             for ($day = $start; $day->lte($end); $day = $day->addDay()) {
                 $expected = $resolver->resolve($employee->id, $day->toDateString());
@@ -58,17 +61,27 @@ class MonthlyAttendance
                     $leave['paid_share'] += $portion * $percent / 100;
                     $leave['unpaid_share'] += $portion * (100 - $percent) / 100;
                     $leave['by_type'][$expected->leave['type']] = ($leave['by_type'][$expected->leave['type']] ?? 0) + $portion;
+                    if ($percent < 100) {
+                        $unpaidLeaveDates[] = ['date' => $day->toDateString(), 'days' => $portion * (100 - $percent) / 100, 'type' => $expected->leave['type']];
+                    }
                 }
                 // Approved late arrival / early leave: minutes excused, paid or not.
                 foreach ($expected->permission ?? [] as $permit) {
                     $excused['all'] += $permit['minutes'];
                     $excused['unpaid'] += $permit['pay_percent'] > 0 ? 0 : $permit['minutes'];
+                    if ($permit['pay_percent'] <= 0 && $permit['minutes'] > 0) {
+                        $unpaidPermissionDates[] = ['date' => $day->toDateString(), 'minutes' => (int) $permit['minutes']];
+                    }
                 }
             }
 
             $mine = $days->get($employee->id, collect());
             $worked = $mine->filter(fn (AttendanceDay $d) => $d->scan_count > 0);
             // Approved overtime counts what was approved, which can be less than was worked.
+            $dateOf = fn (AttendanceDay $d) => CarbonImmutable::parse($d->date)->toDateString();
+            // Same days and order as *_by_day, with the date: [{date, minutes}].
+            $minutesByDate = fn (string $column) => $mine->where($column, '>', 0)
+                ->map(fn (AttendanceDay $d) => ['date' => $dateOf($d), 'minutes' => (int) $d->{$column}])->values()->all();
             $approvedOt = fn (string $type) => (int) $mine->where('overtime_type', $type)->sum(fn (AttendanceDay $d) => $d->payableOvertimeMinutes());
 
             return [$employee->id => [
@@ -85,6 +98,13 @@ class MonthlyAttendance
                 'early_leave_days' => $mine->where('early_leave_minutes', '>', 0)->count(),
                 'early_leave_minutes' => (int) $mine->sum('early_leave_minutes'),
                 'early_leave_by_day' => $mine->where('early_leave_minutes', '>', 0)->pluck('early_leave_minutes')->map(fn ($m) => (int) $m)->values()->all(),
+                // Which days the deductions come from, for the payslip's "when" list.
+                'late_dates' => $minutesByDate('late_minutes'),
+                'early_leave_dates' => $minutesByDate('early_leave_minutes'),
+                'absent_dates' => $mine->where('status', 'absent')->map($dateOf)->values()->all(),
+                'incomplete_dates' => $mine->where('status', 'incomplete')->map($dateOf)->values()->all(),
+                'unpaid_leave_dates' => $unpaidLeaveDates,
+                'unpaid_permission_dates' => $unpaidPermissionDates,
                 'scheduled_minutes' => (int) $mine->sum('scheduled_minutes'),
                 'worked_minutes' => (int) $mine->sum('worked_minutes'),
                 'night_minutes' => (int) $mine->sum('night_minutes'),

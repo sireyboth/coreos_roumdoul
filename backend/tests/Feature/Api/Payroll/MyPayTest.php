@@ -4,6 +4,8 @@ namespace Tests\Feature\Api\Payroll;
 
 use App\Models\AttendanceDay;
 use App\Models\Company;
+use App\Models\CompanyPermission;
+use App\Models\CompanyRole;
 use App\Models\Employee;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -158,6 +160,8 @@ class MyPayTest extends TestCase
         $this->assertEquals($absence['amount'], $waived['waiver']['waived_amount']);
         $this->assertSame('Thank you for your hard work.', $waived['waiver']['message']);
         $this->assertFalse($waived['adjusted']);
+        // They see which day the deduction came from.
+        $this->assertSame('2026-09-01', $waived['occurrences'][0]['date']);
 
         // Set by hand but not a waiver: the employee only learns it was adjusted.
         $adjusted = $lines->firstWhere('code', 'BASE');
@@ -169,6 +173,39 @@ class MyPayTest extends TestCase
         // HR's internal notes and who set them never reach the employee.
         $this->assertStringNotContainsString('Internal:', $response->getContent());
         $this->assertArrayNotHasKey('details', $waived);
+    }
+
+    public function test_the_owner_decides_per_role_whether_staff_see_their_payslip_details(): void
+    {
+        AttendanceDay::query()->create([
+            'company_id' => $this->company->id, 'employee_id' => $this->own->id, 'date' => '2026-09-01',
+            'kind' => 'work', 'status' => 'absent', 'scan_count' => 0, 'is_closed' => true,
+            'slots' => [], 'scans' => [], 'extra_scans' => [], 'exceptions' => [],
+        ]);
+        $slipId = $this->slipOf($this->payRun('2026-09', 'approved'), $this->own);
+        $url = "/api/v1/profile/payslips/{$slipId}";
+
+        // The default staff role sees the breakdown.
+        $shown = $this->actingAs($this->staff)->getJson($url)->assertOk();
+        $this->assertFalse($shown->json('details_hidden'));
+        $this->assertNotNull($shown->json('inputs'));
+        $absence = collect($shown->json('lines'))->firstWhere('code', 'ABSENCE');
+        $this->assertNotNull($absence['explanation']);
+        $this->assertSame('2026-09-01', $absence['occurrences'][0]['date']);
+
+        // The owner takes it away from the role: lines and amounts only.
+        $permission = CompanyPermission::query()->where('code', 'payslip_details.view')->firstOrFail();
+        CompanyRole::query()->where('company_id', $this->company->id)->where('code', 'employee')->firstOrFail()->permissions()->detach($permission->id);
+
+        $hidden = $this->actingAs($this->staff->fresh())->getJson($url)->assertOk();
+        $this->assertTrue($hidden->json('details_hidden'));
+        $this->assertNull($hidden->json('inputs'));
+        $this->assertNull($hidden->json('daily_rate'));
+        $absence = collect($hidden->json('lines'))->firstWhere('code', 'ABSENCE');
+        $this->assertGreaterThan(0, $absence['amount']);
+        $this->assertNull($absence['explanation']);
+        $this->assertNull($absence['occurrences']);
+        $this->assertEquals($shown->json('net'), $hidden->json('net'));
     }
 
     public function test_someone_without_an_employee_record_or_without_the_module_gets_no_pay(): void

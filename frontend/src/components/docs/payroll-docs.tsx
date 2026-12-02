@@ -87,6 +87,7 @@ export function PayrollDocs() {
                   ["payroll.approve", p.before.perm.approve],
                   ["salary.view", p.before.perm.salaryView],
                   ["salary.manage", p.before.perm.salaryManage],
+                  ["payslip_details.view", p.before.perm.ownDetails],
                 ] as const
               ).map(([code, row]) => [<b key={code}>{code}</b>, row.allows, row.givenTo])}
             />
