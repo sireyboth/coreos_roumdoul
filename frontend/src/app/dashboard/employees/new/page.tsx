@@ -136,8 +136,8 @@ export default function NewEmployeePage() {
   }
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8">
-      <div className="flex w-full flex-col gap-6">
+    <div className="px-4 pt-3 pb-4 sm:p-6 lg:p-8">
+      <div className="flex w-full flex-col gap-5 sm:gap-6">
         <Link href="/dashboard/employees" className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" />
           {t("employees.shared.backToList")}
@@ -161,9 +161,10 @@ export default function NewEmployeePage() {
         )}
 
         {/* minmax(0,1fr) + min-w-0: the side-scrolling jump links must not stretch the page wider than the screen. */}
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <Card>
-            <CardHeader>
+        <form onSubmit={handleSubmit} className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+          {/* Phones: just the photo, centred, like a profile screen in the app; the title is for wider screens. */}
+          <Card className="max-sm:rounded-2xl max-sm:py-5">
+            <CardHeader className="max-sm:sr-only">
               <CardTitle>{t("employees.newPage.photo")}</CardTitle>
               <CardDescription>{t("employees.newPage.photoHint")}</CardDescription>
             </CardHeader>
@@ -178,7 +179,7 @@ export default function NewEmployeePage() {
             </CardContent>
           </Card>
 
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
             <EmployeeFormFields
               idPrefix="new"
               form={form}
@@ -194,7 +195,7 @@ export default function NewEmployeePage() {
             />
 
             {payGroups.length > 1 && (
-              <Card>
+              <Card className="max-sm:rounded-2xl">
                 <CardHeader>
                   <CardTitle>{t("employees.newPage.payGroup")}</CardTitle>
                   <CardDescription>{t("employees.newPage.payGroupHint")}</CardDescription>
@@ -204,7 +205,7 @@ export default function NewEmployeePage() {
                     <Label htmlFor="new-pay-group">{t("employees.newPage.payGroup")}</Label>
                     <select
                       id="new-pay-group"
-                      className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none"
+                      className="h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none sm:h-9 sm:rounded-md sm:text-sm"
                       value={payGroupId}
                       onChange={(e) => setPayGroupId(e.target.value)}
                     >
@@ -220,7 +221,7 @@ export default function NewEmployeePage() {
               </Card>
             )}
 
-            <Card>
+            <Card className="max-sm:rounded-2xl">
               <CardHeader>
                 <CardTitle>{t("employees.shared.signIn")}</CardTitle>
                 <CardDescription>
@@ -239,6 +240,7 @@ export default function NewEmployeePage() {
                     type="password"
                     minLength={8}
                     autoComplete="new-password"
+                    className="max-sm:h-11"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                   />
@@ -270,12 +272,17 @@ export default function NewEmployeePage() {
 
             {error && <Alert variant="destructive">{error}</Alert>}
 
-            {/* Phones: full-width buttons, the main action on top. */}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button variant="outline" type="button" render={<Link href="/dashboard/employees" />} nativeButton={false}>
+            {/* Phones: one big button in a glass bar that stays just above the tab bar while
+                scrolling, like the app's Save. (Cancel = the back link at the top.) */}
+            <div className="flex gap-2 max-sm:sticky max-sm:bottom-[calc(5.75rem+env(safe-area-inset-bottom))] max-sm:z-20 max-sm:rounded-2xl max-sm:p-2 max-sm:glass-surface sm:justify-end">
+              <Button variant="outline" type="button" render={<Link href="/dashboard/employees" />} nativeButton={false} className="max-sm:hidden">
                 {t("common.action.cancel")}
               </Button>
-              <Button type="submit" disabled={saving || atEmployeeLimit || !form.branch_id || !form.name.trim()}>
+              <Button
+                type="submit"
+                className="max-sm:h-12 max-sm:flex-1 max-sm:rounded-xl max-sm:text-base"
+                disabled={saving || atEmployeeLimit || !form.branch_id || !form.name.trim()}
+              >
                 {saving ? t("common.message.adding") : t("employees.shared.addEmployee")}
               </Button>
             </div>
