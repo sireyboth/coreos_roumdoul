@@ -109,6 +109,7 @@ class Company extends Model
         return $this->hasMany(CompanyRole::class);
     }
 
+    /** @return HasManyThrough<User, CompanyMembership, $this> */
     public function users(): HasManyThrough
     {
         return $this->hasManyThrough(

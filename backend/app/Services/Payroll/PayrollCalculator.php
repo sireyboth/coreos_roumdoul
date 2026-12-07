@@ -134,7 +134,7 @@ class PayrollCalculator
      * access (payroll is company-wide).
      *
      * @param  array<string, mixed>  $ctx  from context()
-     * @return Collection<int, Employee>        
+     * @return Collection<int, Employee>
      */
     public function employees(array $ctx): Collection
     {

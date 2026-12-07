@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * One employee's day: what was expected (a frozen snapshot of the schedule)
@@ -15,6 +16,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * edited by hand: to change a day, change its inputs (a scan, a correction,
  * an override) and it is recalculated. Not Auditable on purpose — it is
  * rewritten after every scan; the actions that cause changes are audited.
+ *
+ * @property Carbon $date
+ * @property Carbon|null $first_scan_at
+ * @property Carbon|null $last_scan_at
  */
 class AttendanceDay extends Model
 {
@@ -64,6 +69,7 @@ class AttendanceDay extends Model
         ];
     }
 
+    /** @return BelongsTo<Employee, $this> */
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class);

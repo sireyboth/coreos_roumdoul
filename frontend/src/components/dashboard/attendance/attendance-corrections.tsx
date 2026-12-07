@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarCheck, CalendarX, CheckCircle2, Clock, FileEdit, MessageSquareText, Plus, X, XCircle, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CalendarCheck, CalendarX, CheckCircle2, Clock, FileEdit, LogIn, LogOut, MessageSquareText, Plus, X, XCircle, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { displayOrderColumn } from "@/components/dashboard/shared/display-order";
 import { PHONE_SHEET, SheetHandle } from "@/components/dashboard/shared/phone-sheet";
 import { monthBounds, MonthBar } from "@/components/dashboard/schedules/calendar-shared";
-import { api, ApiError, AttendanceCorrection } from "@/lib/api";
+import { api, ApiError, type AttendanceCorrection, type CorrectionPreview, type ScanType } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 import { attendanceImport, exportCorrections } from "@/lib/excel/specs/time";
 import { dateOnly } from "@/lib/date";
@@ -215,12 +215,15 @@ function CorrectionReviewDialog({
                   <span className="tabular-nums">{formatMoment(c.created_at, lang)}</span>
                 </DetailRow>
                 <DetailRow icon={Clock} label={t("attendance.corrections.colScans")}>
-                  <ScanChips times={c.requested_times} lang={lang} />
+                  <ScanChips scans={scanList(c)} lang={lang} />
                 </DetailRow>
                 <DetailRow icon={MessageSquareText} label={t("common.field.reason")}>
                   <span className="font-normal leading-relaxed">{c.reason}</span>
                 </DetailRow>
               </div>
+
+              {/* Before deciding: the whole day with these scans, and what each counts as. */}
+              {pending && <DayPreview correctionId={c.id} lang={lang} />}
 
               {/* What happened, in order. */}
               <div className="flex flex-col gap-3">
@@ -307,16 +310,128 @@ function CorrectionReviewDialog({
   );
 }
 
-/** The scan times as small clock chips: "08:00" "17:30". */
-function ScanChips({ times, lang }: { times: string[]; lang: Lang }) {
-  if (times.length === 0) return <span className="text-muted-foreground">—</span>;
+/** The scans with their IN / OUT label (older requests may not say): newest API field, else just the times. */
+function scanList(c: AttendanceCorrection): { at: string; type: ScanType | null }[] {
+  return c.requested_scan_list ?? c.requested_times.map((at) => ({ at, type: null }));
+}
+
+/** Check in (green, arrow in) or Check out (amber, arrow out). */
+const SCAN_TYPE = {
+  in: { icon: LogIn, label: "attendance.corrections.checkIn", tone: "text-success" },
+  out: { icon: LogOut, label: "attendance.corrections.checkOut", tone: "text-warning" },
+} as const;
+
+/** The scans as small chips: "Check in 08:00" "Check out 17:30" (just the time when not said). */
+function ScanChips({ scans, lang }: { scans: { at: string; type: ScanType | null }[]; lang: Lang }) {
+  const t = useT();
+  if (scans.length === 0) return <span className="text-muted-foreground">—</span>;
   return (
     <div className="flex flex-wrap gap-1.5">
-      {times.map((time) => (
-        <span key={time} className="inline-flex items-center rounded-md bg-background px-2 py-0.5 text-xs font-medium tabular-nums ring-1 ring-border">
-          {formatTime(time, lang)}
-        </span>
-      ))}
+      {scans.map((scan) => {
+        const kind = scan.type ? SCAN_TYPE[scan.type] : null;
+        return (
+          <span key={scan.at} className="inline-flex items-center gap-1 rounded-md bg-background px-2 py-0.5 text-xs font-medium tabular-nums ring-1 ring-border">
+            {kind && (
+              <>
+                <kind.icon className={cn("size-3", kind.tone)} />
+                <span className={kind.tone}>{t(kind.label)}</span>
+              </>
+            )}
+            {formatTime(scan.at, lang)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * The corrected day as it would be after approving: every scan (already on
+ * record, and the new ones) with what the schedule counts it as — and a
+ * warning when a new scan won't count, or counts as the opposite of what the
+ * employee said (e.g. a "Check out" at 06:53 on a 06:00–14:00 shift).
+ */
+function DayPreview({ correctionId, lang }: { correctionId: number; lang: Lang }) {
+  const t = useT();
+  // Kept with the request it answers; another id means it is still loading.
+  const [result, setResult] = useState<{ id: number; data: CorrectionPreview | null } | null>(null);
+  const preview = result?.id === correctionId ? result.data : undefined;
+
+  useEffect(() => {
+    let live = true;
+    api.attendanceCorrections
+      .preview(correctionId)
+      .then((data) => live && setResult({ id: correctionId, data }))
+      .catch(() => live && setResult({ id: correctionId, data: null }));
+    return () => {
+      live = false;
+    };
+  }, [correctionId]);
+
+  if (preview === undefined) return <div className="h-24 animate-pulse rounded-2xl bg-muted/40" />;
+  if (preview === null) return null;
+
+  const typeLabel = (type: ScanType) => t(SCAN_TYPE[type].label);
+  const warnings = preview.scans
+    .filter((scan) => scan.requested)
+    .flatMap((scan) => {
+      const time = formatTime(scan.at, lang);
+      if (scan.counts_as === "extra") return [t("attendance.corrections.noMatch", { time })];
+      if (scan.type && scan.type !== scan.counts_as) {
+        return [`${time}: ${t("attendance.corrections.mismatch", { said: typeLabel(scan.type), actual: typeLabel(scan.counts_as) })}`];
+      }
+      return [];
+    });
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{t("attendance.corrections.dayPreview")}</h3>
+        <p className="text-xs text-muted-foreground">
+          {preview.slots.length > 0
+            ? t("attendance.corrections.dayPreviewSchedule", {
+                slots: preview.slots.map((slot) => `${typeLabel(slot.type)} ${formatTime(slot.at, lang)}`).join(" · "),
+              })
+            : t("attendance.corrections.dayPreviewNoSchedule")}
+        </p>
+      </div>
+
+      {warnings.length > 0 && (
+        <Alert variant="warning" title={t("attendance.corrections.checkFirst")}>
+          <ul className="flex flex-col gap-1">
+            {warnings.map((warning) => (
+              <li key={warning}>{warning}</li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+
+      <ul className="divide-y overflow-hidden rounded-2xl border bg-muted/30">
+        {preview.scans.map((scan) => {
+          const counts = scan.counts_as === "extra" ? null : SCAN_TYPE[scan.counts_as];
+          return (
+            <li key={`${scan.at}-${scan.requested}`} className={cn("flex items-center gap-3 px-4 py-2.5", scan.requested && "bg-primary/5")}>
+              <span className="w-16 shrink-0 text-sm font-medium tabular-nums">{formatTime(scan.at, lang)}</span>
+              <Badge variant={scan.requested ? "default" : "secondary"} className="shrink-0">
+                {scan.requested ? t("attendance.corrections.newScan") : t("attendance.corrections.onRecord")}
+              </Badge>
+              <span className={cn("ml-auto inline-flex items-center gap-1 text-xs", counts ? counts.tone : "text-destructive")}>
+                {counts ? (
+                  <>
+                    <counts.icon className="size-3.5" />
+                    {t("attendance.corrections.countsAs", { type: t(counts.label) })}
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle className="size-3.5" />
+                    {t("attendance.corrections.countsAsNothing")}
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -387,8 +502,9 @@ export function AttendanceCorrections({
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
-  // The scans to add, as HH:MM on the chosen date (a time earlier than the one before is the next morning).
-  const [times, setTimes] = useState<string[]>([""]);
+  // The scans to add, as HH:MM on the chosen date (a time earlier than the one before is
+  // the next morning), each with whether it was a check-in or a check-out.
+  const [times, setTimes] = useState<{ time: string; type: ScanType | null }[]>([{ time: "", type: null }]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -412,14 +528,24 @@ export function AttendanceCorrections({
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const entries = times.filter((entry) => entry.time);
+    if (entries.some((entry) => !entry.type)) {
+      setError(t("attendance.corrections.typeMissing"));
+      return;
+    }
     setSaving(true);
 
     try {
-      await api.attendanceCorrections.create({ date, reason, scans: scansFor(date, times) });
+      await api.attendanceCorrections.create({
+        date,
+        reason,
+        scans: scansFor(date, entries.map((entry) => entry.time)),
+        scan_types: entries.map((entry) => entry.type),
+      });
       notifySuccess(t("attendance.corrections.requested"), t("attendance.corrections.requestedHint"));
       setDate("");
       setReason("");
-      setTimes([""]);
+      setTimes([{ time: "", type: null }]);
       setOpen(false);
       reload();
     } catch (err) {
@@ -488,7 +614,7 @@ export function AttendanceCorrections({
     {
       id: "scans",
       header: t("attendance.corrections.colScans"),
-      cell: (c) => <ScanChips times={c.requested_times} lang={lang} />,
+      cell: (c) => <ScanChips scans={scanList(c)} lang={lang} />,
       sortValue: (c) => c.requested_times[0],
       sortLabels: [t("attendance.corrections.sortEarliest"), t("attendance.corrections.sortLatest")],
     },
@@ -559,16 +685,42 @@ export function AttendanceCorrections({
                   <div className="flex flex-col gap-2">
                     <Label>{t("attendance.corrections.missedScans")}</Label>
                     <p className="-mt-1 text-xs text-muted-foreground">{t("attendance.corrections.missedScansHint")}</p>
-                    {times.map((time, i) => (
-                      <div key={i} className="flex items-center gap-2">
+                    {times.map((entry, i) => (
+                      <div key={i} className="flex flex-wrap items-center gap-2">
                         <Input
                           type="time"
                           required
                           aria-label={t("attendance.corrections.scanN", { n: i + 1 })}
-                          value={time}
-                          onChange={(e) => setTimes((all) => all.map((v, j) => (j === i ? e.target.value : v)))}
+                          value={entry.time}
+                          onChange={(e) => setTimes((all) => all.map((v, j) => (j === i ? { ...v, time: e.target.value } : v)))}
                           className="w-32"
                         />
+                        {/* Check in or check out: what the employee says this scan was. */}
+                        <div role="radiogroup" aria-label={t("attendance.corrections.scanN", { n: i + 1 })} className="inline-flex rounded-lg border p-0.5">
+                          {(["in", "out"] as const).map((type) => {
+                            const kind = SCAN_TYPE[type];
+                            const selected = entry.type === type;
+                            return (
+                              <button
+                                key={type}
+                                type="button"
+                                role="radio"
+                                aria-checked={selected}
+                                onClick={() => {
+                                  setTimes((all) => all.map((v, j) => (j === i ? { ...v, type } : v)));
+                                  setError(null);
+                                }}
+                                className={cn(
+                                  "inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors",
+                                  selected ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted",
+                                )}
+                              >
+                                <kind.icon className="size-3.5" />
+                                {t(kind.label)}
+                              </button>
+                            );
+                          })}
+                        </div>
                         {times.length > 1 && (
                           <Button
                             type="button"
@@ -583,7 +735,7 @@ export function AttendanceCorrections({
                       </div>
                     ))}
                     {times.length < 8 && (
-                      <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setTimes((all) => [...all, ""])}>
+                      <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setTimes((all) => [...all, { time: "", type: null }])}>
                         <Plus className="size-3.5" />
                         {t("attendance.corrections.addTime")}
                       </Button>

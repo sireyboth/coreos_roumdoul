@@ -3,7 +3,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: app/Filament/Resources/AuditLogResource.php
 
 		-
@@ -169,12 +169,6 @@ parameters:
 			path: app/Http/Controllers/Api/Account/AuthController.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:createToken\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Account/AuthController.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:employeeCount\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -241,25 +235,7 @@ parameters:
 			path: app/Http/Controllers/Api/Account/ProfileController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$branch\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$employee_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$job_title\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
@@ -267,19 +243,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 7
-			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$photo_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sort_order\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 6
 			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
 
 		-
@@ -297,7 +261,7 @@ parameters:
 		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 11
+			count: 4
 			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
 
 		-
@@ -379,12 +343,6 @@ parameters:
 			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
 
 		-
-			message: '#^Parameter \#2 \$employee of static method App\\Support\\SelfApproval\:\:assertNotSelf\(\) expects App\\Models\\Employee\|int\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Api/Attendance/AttendanceController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -397,33 +355,15 @@ parameters:
 			path: app/Http/Controllers/Api/Attendance/AttendanceCorrectionController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Attendance/AttendanceCorrectionController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$employee_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Attendance/AttendanceReviewController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 6
+			count: 5
 			path: app/Http/Controllers/Api/Attendance/AttendanceReviewController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Api/Attendance/AttendanceReviewController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sort_order\.$#'
-			identifier: property.notFound
-			count: 1
+			count: 3
 			path: app/Http/Controllers/Api/Attendance/AttendanceReviewController.php
 
 		-
@@ -433,15 +373,9 @@ parameters:
 			path: app/Http/Controllers/Api/Attendance/AttendanceReviewController.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: app/Http/Controllers/Api/Attendance/AttendanceReviewController.php
-
-		-
 			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 4
+			count: 3
 			path: app/Http/Controllers/Api/Attendance/AttendanceReviewController.php
 
 		-
@@ -481,18 +415,6 @@ parameters:
 			path: app/Http/Controllers/Api/Organization/BirthdayController.php
 
 		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: app/Http/Controllers/Api/Organization/BirthdayController.php
-
-		-
-			message: '#^Parameter \#1 \$dateOfBirth of method App\\Http\\Controllers\\Api\\Organization\\BirthdayController\:\:nextBirthday\(\) expects DateTimeInterface, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/Organization/BirthdayController.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$require_location\.$#'
 			identifier: property.notFound
 			count: 1
@@ -515,60 +437,6 @@ parameters:
 			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Api/Organization/BranchController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\AttendanceDay\:\:\$day\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$photo_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasModule\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Cannot call method setTimezone\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AttendanceDay\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/Organization/DashboardController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$department_id\.$#'
@@ -759,7 +627,7 @@ parameters:
 		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 4
+			count: 2
 			path: app/Http/Controllers/Api/Payroll/PayGroupController.php
 
 		-
@@ -789,7 +657,7 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
-			count: 3
+			count: 2
 			path: app/Http/Controllers/Api/Payroll/PayRunController.php
 
 		-
@@ -820,12 +688,6 @@ parameters:
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasBranchRestriction\(\)\.$#'
 			identifier: method.notFound
 			count: 1
-			path: app/Http/Controllers/Api/Payroll/PayRunController.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 5
 			path: app/Http/Controllers/Api/Payroll/PayRunController.php
 
 		-
@@ -1063,12 +925,6 @@ parameters:
 			path: app/Http/Controllers/Api/Requests/LeaveController.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Requests/LeaveController.php
-
-		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -1107,7 +963,7 @@ parameters:
 		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 5
+			count: 4
 			path: app/Http/Controllers/Api/Schedules/CalendarController.php
 
 		-
@@ -1119,12 +975,6 @@ parameters:
 		-
 			message: '#^Offset ''type'' does not exist on \(int\|string\)\.$#'
 			identifier: offsetAccess.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Schedules/CalendarController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AttendanceDay\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/Api/Schedules/CalendarController.php
 
@@ -1149,7 +999,7 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$dates of method App\\Http\\Controllers\\Api\\Schedules\\CalendarController\:\:runs\(\) expects Illuminate\\Support\\Collection\<int, array\{employee_id\: int, date\: string, label\: string\}\>, Illuminate\\Support\\Collection\<int, array\{employee_id\: int, date\: mixed, label\: string\}\> given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Api/Schedules/CalendarController.php
 
 		-
@@ -1175,12 +1025,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Api/Schedules/CalendarController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/Schedules/DayOffController.php
 
 		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
@@ -1246,12 +1090,6 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 4
-			path: app/Http/Controllers/Api/Schedules/ScheduleController.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
 			path: app/Http/Controllers/Api/Schedules/ScheduleController.php
 
 		-
@@ -1339,18 +1177,6 @@ parameters:
 			path: app/Http/Middleware/EnsureModuleEnabled.php
 
 		-
-			message: '#^Parameter \#1 \$array \(list\<Carbon\\Carbon\|non\-falsy\-string\>\) of array_values is already a list, call has no effect\.$#'
-			identifier: arrayValues.list
-			count: 1
-			path: app/Models/AttendanceCorrection.php
-
-		-
-			message: '#^Parameter \#2 \$array of function array_map expects array, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Models/AttendanceCorrection.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$latitude\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1411,12 +1237,6 @@ parameters:
 			path: app/Models/CompanyModuleEntitlement.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:users\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Models/CompanyModuleEntitlement.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$job_title\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1435,20 +1255,8 @@ parameters:
 			path: app/Models/Employee.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:employeeCount\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Models/Employee.php
-
-		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 1
-			path: app/Models/Employee.php
-
-		-
-			message: '#^Parameter \#1 \$company of static method App\\Services\\Company\\UsageRecorder\:\:record\(\) expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Models/Employee.php
 
@@ -1591,12 +1399,6 @@ parameters:
 			path: app/Services/Attendance/AttendanceNotifier.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Attendance/AttendanceNotifier.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1621,12 +1423,6 @@ parameters:
 			path: app/Services/Attendance/AttendanceNotifier.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Attendance/AttendanceRecorder.php
-
-		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 3
@@ -1647,18 +1443,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AttendanceLock\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 1
-			path: app/Services/Attendance/AttendanceRecorder.php
-
-		-
-			message: '#^Parameter \#1 \$company of class App\\Services\\Attendance\\ScheduleResolver constructor expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Attendance/AttendanceRecorder.php
-
-		-
-			message: '#^Parameter \#1 \$company of static method App\\Services\\Attendance\\ScheduleResolver\:\:around\(\) expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Services/Attendance/AttendanceRecorder.php
 
@@ -1687,21 +1471,15 @@ parameters:
 			path: app/Services/Attendance/AttendanceService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/Attendance/AttendanceService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_id\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 1
 			path: app/Services/Attendance/AttendanceService.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 1
 			path: app/Services/Attendance/AttendanceService.php
 
 		-
@@ -1717,12 +1495,6 @@ parameters:
 			path: app/Services/Attendance/AttendanceService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Attendance/AttendanceService.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:distanceInMetersTo\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1732,12 +1504,6 @@ parameters:
 			message: '#^Cannot call method setTimezone\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 1
-			path: app/Services/Attendance/AttendanceService.php
-
-		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 3
 			path: app/Services/Attendance/AttendanceService.php
 
 		-
@@ -1777,31 +1543,7 @@ parameters:
 			path: app/Services/Attendance/AttendanceService.php
 
 		-
-			message: '#^Parameter \#1 \$company of static method App\\Services\\Attendance\\ScheduleResolver\:\:around\(\) expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Services/Attendance/AttendanceService.php
-
-		-
-			message: '#^Parameter \#1 \$employee of method App\\Services\\Attendance\\AttendanceRecorder\:\:recalculate\(\) expects App\\Models\\Employee, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Services/Attendance/AttendanceService.php
-
-		-
 			message: '#^Parameter \#1 \$employee of method App\\Services\\Attendance\\AttendanceRecorder\:\:recalculateRange\(\) expects App\\Models\\Employee, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Attendance/AttendanceService.php
-
-		-
-			message: '#^Parameter \#1 \$employee of method App\\Services\\Attendance\\AttendanceRecorder\:\:workDateFor\(\) expects App\\Models\\Employee, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Attendance/AttendanceService.php
-
-		-
-			message: '#^Parameter \#1 \$employee of method App\\Services\\Attendance\\AttendanceService\:\:adjustDay\(\) expects App\\Models\\Employee, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Services/Attendance/AttendanceService.php
@@ -1993,12 +1735,6 @@ parameters:
 			path: app/Services/Employees/BirthdayNotifier.php
 
 		-
-			message: '#^Parameter \#1 \$dateOfBirth of method App\\Services\\Employees\\BirthdayNotifier\:\:isBirthday\(\) expects DateTimeInterface, string\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Employees/BirthdayNotifier.php
-
-		-
 			message: '#^Parameter \#1 \$employee of method App\\Services\\Employees\\BirthdayNotifier\:\:activeUser\(\) expects App\\Models\\Employee, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2089,12 +1825,6 @@ parameters:
 			path: app/Services/NotificationService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Payroll/EmployeeSalaryService.php
-
-		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 9
@@ -2149,18 +1879,6 @@ parameters:
 			path: app/Services/Payroll/PayGroupService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasModule\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
 			message: '#^Call to function is_array\(\) with null will always evaluate to false\.$#'
 			identifier: function.impossibleType
 			count: 1
@@ -2169,7 +1887,7 @@ parameters:
 		-
 			message: '#^Cannot call method toDateString\(\) on string\.$#'
 			identifier: method.nonObject
-			count: 11
+			count: 1
 			path: app/Services/Payroll/PayRunService.php
 
 		-
@@ -2209,39 +1927,9 @@ parameters:
 			path: app/Services/Payroll/PayRunService.php
 
 		-
-			message: '#^Parameter \#1 \$company of method App\\Services\\Payroll\\PayRunService\:\:create\(\) expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Parameter \#1 \$company of method App\\Services\\Payroll\\PayRunService\:\:today\(\) expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Parameter \#1 \$company of method App\\Services\\Payroll\\PayRunService\:\:today\(\) expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Parameter \#1 \$company of method App\\Services\\Payroll\\PayrollCalculator\:\:context\(\) expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Payroll/PayRunService.php
-
-		-
 			message: '#^Parameter \#1 \$value of function collect expects Illuminate\\Contracts\\Support\\Arrayable\<\(int\|string\), mixed\>\|iterable\<\(int\|string\), mixed\>\|null, string\|null given\.$#'
 			identifier: argument.type
 			count: 2
-			path: app/Services/Payroll/PayRunService.php
-
-		-
-			message: '#^Parameter \#2 \$group of method App\\Services\\Payroll\\PayrollCalculator\:\:context\(\) expects App\\Models\\PayGroup, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
 			path: app/Services/Payroll/PayRunService.php
 
 		-
@@ -2425,12 +2113,6 @@ parameters:
 			path: app/Services/Requests/EmployeeRequestService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Requests/EmployeeRequestService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$type\.$#'
 			identifier: property.notFound
 			count: 3
@@ -2480,12 +2162,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\EmployeeRequestDay\)\: bool given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Requests/EmployeeRequestService.php
-
-		-
-			message: '#^Parameter \#1 \$company of class App\\Services\\Attendance\\ScheduleResolver constructor expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: app/Services/Requests/EmployeeRequestService.php
@@ -2561,18 +2237,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 2
 			path: app/Services/Requests/EmployeeRequestService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/Requests/LeaveBalance.php
-
-		-
-			message: '#^Parameter \#1 \$company of class App\\Services\\Attendance\\ScheduleResolver constructor expects App\\Models\\Company, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/Requests/LeaveDayCounter.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
@@ -2660,12 +2324,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/Schedules/ScheduleAssignmentService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timezone\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Services/Schedules/ScheduleAssignmentService.php

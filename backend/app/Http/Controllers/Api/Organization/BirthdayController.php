@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Organization;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
+use App\Support\Birthdays;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -29,7 +30,7 @@ class BirthdayController extends Controller
             ->get();
 
         $rows = $employees->map(function (Employee $employee) use ($today) {
-            $next = $this->nextBirthday($employee->date_of_birth, $today);
+            $next = Birthdays::next($employee->date_of_birth, $today);
 
             return [
                 'employee' => [
@@ -49,23 +50,5 @@ class BirthdayController extends Controller
         })->sortBy([['days_until', 'asc'], ['employee.name', 'asc']])->values();
 
         return response()->json(['today' => $today->toDateString(), 'data' => $rows]);
-    }
-
-    /** Today or later. Feb 29 birthdays fall on Feb 28 in other years, as the alerts do. */
-    private function nextBirthday(\DateTimeInterface $dateOfBirth, CarbonImmutable $today): CarbonImmutable
-    {
-        $month = (int) $dateOfBirth->format('n');
-        $day = (int) $dateOfBirth->format('j');
-
-        // setDate keeps $today's timezone, so the comparison below is like for like.
-        $on = function (int $year) use ($today, $month, $day) {
-            $leapDay = $month === 2 && $day === 29 && ! $today->setDate($year, 1, 1)->isLeapYear();
-
-            return $today->setDate($year, $month, $leapDay ? 28 : $day);
-        };
-
-        $next = $on($today->year);
-
-        return $next->lessThan($today) ? $on($today->year + 1) : $next;
     }
 }

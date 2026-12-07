@@ -1257,7 +1257,8 @@ export async function exportCorrections(): Promise<string> {
       { header: "Employee ID", value: (c) => c.employee?.employee_code },
       { header: "Employee", value: (c) => c.employee?.name },
       { header: "Missed day", value: (c) => dateOnly(c.date), type: "date" },
-      { header: "Scans to add", value: (c) => c.requested_times.map(localTime).join(", ") },
+      // "08:00 IN, 17:30 OUT" — the label when the employee gave one.
+      { header: "Scans to add", value: (c) => (c.requested_scan_list ?? c.requested_times.map((at) => ({ at, type: null }))).map((s) => [localTime(s.at), s.type?.toUpperCase()].filter(Boolean).join(" ")).join(", ") },
       { header: "Reason", value: (c) => c.reason, width: 40 },
       { header: "Status", value: (c) => c.status.charAt(0).toUpperCase() + c.status.slice(1) },
       { header: "Requested by", value: (c) => c.requested_by?.name },

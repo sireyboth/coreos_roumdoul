@@ -266,9 +266,12 @@ export function toPayload(form: EmployeeForm, options: { org: boolean; salary?: 
   };
 }
 
-const SELECT_CLASS = "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none";
+// Phones: taller, thumb-sized boxes (like the mobile app) and 16px text, so iOS doesn't zoom in on tap.
+const SELECT_CLASS =
+  "h-11 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 sm:rounded-md sm:text-sm";
 const TEXTAREA_CLASS =
-  "rounded-md border border-input bg-transparent px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "rounded-lg border border-input bg-transparent px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:rounded-md sm:text-sm";
+const PICKER_CLASS = "h-11 w-full rounded-lg sm:h-9 sm:rounded-md";
 
 type SectionKey = "name" | "contact" | "job" | "personal" | "documents" | "pay" | "other";
 
@@ -318,8 +321,8 @@ function Section({
   const look = SECTION_LOOK[section];
 
   return (
-    <Card id={id} className="scroll-mt-20">
-      <CardHeader className="flex flex-row items-start gap-3">
+    <Card id={id} className="scroll-mt-20 max-sm:gap-4 max-sm:rounded-2xl max-sm:py-4">
+      <CardHeader className="flex flex-row items-start gap-3 max-sm:px-4">
         <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg ring-1", look.tile)}>
           <look.icon className="size-4" />
         </span>
@@ -329,8 +332,9 @@ function Section({
         </div>
         <Progress missing={missing} total={total} />
       </CardHeader>
-      <CardContent>
-        <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+      <CardContent className="max-sm:px-4">
+        {/* Phones: one column of tall text boxes, like the mobile app's forms. */}
+        <div className="grid gap-4 sm:grid-cols-2 max-sm:[&_[data-slot=input]]:h-11">{children}</div>
       </CardContent>
     </Card>
   );
@@ -495,7 +499,7 @@ export function EmployeeFormFields({
       {/* Jump links: one per section, with what's still missing. Stays in view on wide screens. */}
       <nav
         aria-label={t("employees.form.jumpTo")}
-        className="z-10 -mx-1 flex gap-1.5 overflow-x-auto rounded-xl border bg-card/90 p-1.5 shadow-xs backdrop-blur md:sticky md:top-3"
+        className="z-10 flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:-mx-1 sm:rounded-xl sm:border sm:bg-card/90 sm:p-1.5 sm:shadow-xs sm:backdrop-blur md:sticky md:top-3"
       >
         {sections.map((key) => {
           const look = SECTION_LOOK[key];
@@ -505,7 +509,7 @@ export function EmployeeFormFields({
               key={key}
               type="button"
               onClick={() => jump(key)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-2 text-sm font-medium text-muted-foreground ring-1 ring-border transition-colors hover:bg-muted hover:text-foreground sm:rounded-lg sm:bg-transparent sm:px-2.5 sm:py-1.5 sm:ring-0"
             >
               <look.icon className="size-3.5" />
               {t(`employees.form.section.${key}.title`)}
@@ -610,7 +614,7 @@ export function EmployeeFormFields({
               value={form.manager_employee_id}
               onChange={(value) => onChange({ manager_employee_id: value })}
               placeholder={t("employees.form.noManager")}
-              className="h-9 w-full rounded-md"
+              className={PICKER_CLASS}
             />
           </Field>
         )}
@@ -639,7 +643,7 @@ export function EmployeeFormFields({
             value={form.employment_status}
             onChange={(value) => changeProbationBasis({ employment_status: value })}
             clearable={false}
-            className="h-9 w-full rounded-md"
+            className={PICKER_CLASS}
           />
         </Field>
         {form.employment_status === "probation" && (
