@@ -461,11 +461,12 @@ final class EmployeeRequestService
             $start = $request->start_date->toDateString();
             $end = $request->end_date->toDateString();
 
-            if (! $request->leaveType || $request->leaveType->countsCalendarDays() || $this->lockedMonth($request->employee, $start, $end)) {
+            $type = $request->leaveType;
+            if (! $type || $type->countsCalendarDays() || $this->lockedMonth($request->employee, $start, $end)) {
                 continue;
             }
 
-            DB::transaction(function () use ($request, $start, $end) {
+            DB::transaction(function () use ($request, $type, $start, $end) {
                 // Dates another request took meanwhile stay with that one.
                 $heldElsewhere = EmployeeRequestDay::query()
                     ->where('employee_id', $request->employee_id)
@@ -475,7 +476,7 @@ final class EmployeeRequestService
                     ->pluck('date')->map(fn ($d) => $d->toDateString())->all();
 
                 $days = array_values(array_filter(
-                    $this->counter->count($request->employee, $request->leaveType, $start, $end, $request->day_part),
+                    $this->counter->count($request->employee, $type, $start, $end, $request->day_part),
                     fn (array $day) => ! in_array($day['date'], $heldElsewhere, true),
                 ));
 

@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CalendarRange, Download, Eye, IdCard, KeyRound, Trash2, User, UserX, Wallet } from "lucide-react";
-import { Alert } from "@/components/ui/alert";
+import { ArrowLeft, CalendarRange, Download, Eye, IdCard, KeyRound, Pencil, Trash2, User, UserX, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,16 +14,9 @@ import { AttendanceExportDialog } from "@/components/dashboard/attendance/attend
 import { CardPreviewDialog } from "@/components/dashboard/employees/card-preview-dialog";
 import { CreateLoginDialog } from "@/components/dashboard/employees/create-login-dialog";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
-import {
-  EmployeeFormFields,
-  formFromEmployee,
-  type SalaryAccess,
-  formatSalary,
-  labelIn,
-  statusVariant,
-  toPayload,
-  type EmployeeForm,
-} from "@/components/dashboard/employees/employee-form";
+import { formatSalary, labelIn, statusVariant, type SalaryAccess, type SectionKey } from "@/components/dashboard/employees/employee-form";
+import { EmployeeEditDialog } from "@/components/dashboard/employees/employee-edit-dialog";
+import { EmployeeProfileSections } from "@/components/dashboard/employees/employee-profile-sections";
 import { PhotoPicker } from "@/components/dashboard/employees/photo-picker";
 import { ProbationCard } from "@/components/dashboard/employees/probation-card";
 import { ResetPasswordPanel } from "@/components/dashboard/employees/reset-password-panel";
@@ -32,7 +24,7 @@ import { EmployeeScheduleAssignments } from "@/components/dashboard/schedules/em
 import { EmployeePayPanel } from "@/components/dashboard/payroll/employee-pay-panel";
 import { RosterView } from "@/components/dashboard/schedules/roster-view";
 import { useMe } from "@/contexts/me-context";
-import { api, ApiError, Branch, Department, Employee, photoSrc, Team } from "@/lib/api";
+import { api, Branch, Department, Employee, photoSrc, Team } from "@/lib/api";
 import { withBusy } from "@/lib/busy";
 import { saveBlob } from "@/lib/export/download";
 import { dateLocale, useLang, useT, type Lang } from "@/lib/i18n";
@@ -80,7 +72,6 @@ export default function EmployeePage() {
 
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [missing, setMissing] = useState(false);
-  const [form, setForm] = useState<EmployeeForm | null>(null);
   const [branches, setBranches] = useState<Branch[]>([]);
   // Empty when the role can't see them (the pickers then don't show at all).
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -90,8 +81,17 @@ export default function EmployeePage() {
   const [tab, setTab] = useState<Tab>(() =>
     typeof window !== "undefined" ? ((["schedule", "pay", "password"] as const).find((t) => t === new URLSearchParams(window.location.search).get("tab")) ?? "profile") : "profile",
   );
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Which section the edit modal is open on; null = closed.
+  const [editSection, setEditSection] = useState<SectionKey | null>(null);
+  // Bumped on every open, so the modal starts from the saved values each time
+  // (but stays mounted while it closes, so it can animate out).
+  const [editOpens, setEditOpens] = useState(0);
+
+  function openEdit(section: SectionKey) {
+    setTab("profile");
+    setEditOpens((n) => n + 1);
+    setEditSection(section);
+  }
   const [photoBusy, setPhotoBusy] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -118,9 +118,7 @@ export default function EmployeePage() {
     api.employees
       .get(id)
       .then((e) => {
-        if (cancelled) return;
-        setEmployee(e);
-        setForm(formFromEmployee(e));
+        if (!cancelled) setEmployee(e);
       })
       .catch(() => !cancelled && setMissing(true));
 
@@ -139,37 +137,8 @@ export default function EmployeePage() {
   function reload() {
     api.employees
       .get(id)
-      .then((e) => {
-        setEmployee(e);
-        setForm(formFromEmployee(e));
-      })
+      .then(setEmployee)
       .catch(() => {});
-  }
-
-  async function handleSave(e: React.FormEvent) {
-    e.preventDefault();
-    if (!employee || !form) return;
-    setError(null);
-    setSaving(true);
-
-    try {
-      const payload = toPayload(form, { org: departments.length > 0 || teams.length > 0, manager: managers !== null, salary: salaryAccess === "edit" });
-      // With an email login the email is their sign-in — it's changed from Users, not here.
-      // (For an employee-ID login the email is only a contact detail, so it stays editable.)
-      if (emailIsSignIn) delete payload.email;
-      // Same for the ID they sign in with.
-      if (idIsSignIn) delete payload.employee_code;
-
-      const updated = await api.employees.update(employee.id, payload);
-      setEmployee(updated);
-      setForm(formFromEmployee(updated));
-      notifySuccess(t("employees.profilePage.updated"));
-    } catch (err) {
-      notifyError(err);
-      setError(err instanceof ApiError ? err.message : t("common.message.somethingWrong"));
-    } finally {
-      setSaving(false);
-    }
   }
 
   async function handlePhoto(blob: Blob) {
@@ -238,7 +207,7 @@ export default function EmployeePage() {
     );
   }
 
-  if (!employee || !form) {
+  if (!employee) {
     return (
       <div className="flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
         {back}
@@ -250,11 +219,6 @@ export default function EmployeePage() {
     );
   }
 
-  // Anything typed that differs from what's saved: the save bar then sticks to the bottom.
-  const dirty = JSON.stringify(form) !== JSON.stringify(formFromEmployee(employee));
-  const idIsSignIn = employee.login?.method === "employee_id";
-  // has_login without details means an older response — assume the safe case (email).
-  const emailIsSignIn = employee.has_login && !idIsSignIn;
   // Only for someone with a login, and never your own — that's changed from Profile.
   const canResetPassword = canManage && employee.has_login && me?.employee?.id !== employee.id;
 
@@ -299,6 +263,13 @@ export default function EmployeePage() {
                   <Badge variant={statusVariant(employee.employment_status)}>{labelIn(lang, "status", employee.employment_status)}</Badge>
                 </div>
 
+                {canManage && (
+                  <Button className="w-full" onClick={() => openEdit("name")}>
+                    <Pencil className="size-4" />
+                    {t("employees.editDialog.editProfile")}
+                  </Button>
+                )}
+
                 <dl className="w-full divide-y divide-border border-t border-border pt-1">
                   <Fact label={t("common.field.branch")}>{employee.branch?.name ?? "—"}</Fact>
                   {employee.department && <Fact label={t("common.field.department")}>{employee.department.name}</Fact>}
@@ -318,10 +289,7 @@ export default function EmployeePage() {
               <ProbationCard
                 employee={employee}
                 canManage={canManage}
-                onChanged={(updated) => {
-                  setEmployee(updated);
-                  setForm(formFromEmployee(updated));
-                }}
+                onChanged={setEmployee}
               />
             )}
 
@@ -431,48 +399,14 @@ export default function EmployeePage() {
               </div>
             )}
 
+            {/* Saved details, one card per section; Edit opens the modal on that section. */}
             {activeTab === "profile" && canManage && (
-              <form onSubmit={handleSave} className="flex flex-col gap-4">
-                <EmployeeFormFields
-                  idPrefix="edit"
-                  form={form}
-                  onChange={(patch) => setForm((f) => (f ? { ...f, ...patch } : f))}
-                  branches={branches}
-                  departments={departments}
-                  teams={teams}
-                  managers={managers ?? undefined}
-                  selfId={employee?.id}
-                  currentManager={employee?.manager}
-                  emailDisabled={emailIsSignIn}
-                  emailHint={emailIsSignIn ? t("employees.profilePage.emailIsSignIn") : undefined}
-                  codeDisabled={idIsSignIn}
-                  codeHint={idIsSignIn ? t("employees.profilePage.idIsSignIn") : undefined}
-                  salary={salaryAccess}
-                />
-                <p className="text-xs text-muted-foreground">{t("employees.profilePage.branchMoveHint")}</p>
-                {error && <Alert variant="destructive">{error}</Alert>}
-
-                {/* The save bar: sticks to the bottom of the screen while there are unsaved changes. */}
-                <div
-                  className={cn(
-                    "z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 transition-shadow",
-                    dirty ? "sticky bottom-3 border-primary/30 bg-card/95 shadow-lg backdrop-blur" : "bg-card",
-                  )}
-                >
-                  <p className={cn("flex items-center gap-2 text-sm", dirty ? "font-medium" : "text-muted-foreground")}>
-                    {dirty && <span className="size-2 rounded-full bg-amber-500" />}
-                    {dirty ? t("employees.form.unsaved") : t("employees.form.upToDate")}
-                  </p>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" onClick={() => setForm(formFromEmployee(employee))} disabled={saving || !dirty}>
-                      {t("employees.form.undo")}
-                    </Button>
-                    <Button type="submit" disabled={saving || !dirty || !form.name.trim()}>
-                      {saving ? t("common.message.saving") : t("common.action.saveChanges")}
-                    </Button>
-                  </div>
-                </div>
-              </form>
+              <EmployeeProfileSections
+                employee={employee}
+                salaryAccess={salaryAccess}
+                hasDepartments={departments.length > 0}
+                onEdit={openEdit}
+              />
             )}
 
             {activeTab === "profile" && !canManage && (
@@ -525,6 +459,20 @@ export default function EmployeePage() {
         onOpenChange={setLoginOpen}
         onSaved={reload}
       />
+      {canManage && (
+        <EmployeeEditDialog
+          key={`${employee.id}-${editOpens}`}
+          employee={employee}
+          section={editSection}
+          onClose={() => setEditSection(null)}
+          onSaved={setEmployee}
+          branches={branches}
+          departments={departments}
+          teams={teams}
+          managers={managers}
+          salaryAccess={salaryAccess}
+        />
+      )}
       <CardPreviewDialog
         employee={employee}
         canDownload={canManage}

@@ -73,7 +73,8 @@ class AuthController extends Controller
         $user = $byId ? $this->userByEmployeeId($data['company'], $data['employee_id']) : User::query()->where('email', $data['email'])->first();
 
         if (! $user) {
-            password_verify($data['password'], self::DUMMY_HASH);
+            // Result ignored on purpose: only the time it takes matters (see DUMMY_HASH).
+            Hash::check($data['password'], self::DUMMY_HASH);
         }
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {

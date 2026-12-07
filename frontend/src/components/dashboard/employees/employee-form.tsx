@@ -273,10 +273,10 @@ const TEXTAREA_CLASS =
   "rounded-lg border border-input bg-transparent px-3 py-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:rounded-md sm:text-sm";
 const PICKER_CLASS = "h-11 w-full rounded-lg sm:h-9 sm:rounded-md";
 
-type SectionKey = "name" | "contact" | "job" | "personal" | "documents" | "pay" | "other";
+export type SectionKey = "name" | "contact" | "job" | "personal" | "documents" | "pay" | "other";
 
 /** One soft-tinted icon per section (soft tints: the tiles repeat down the page). */
-const SECTION_LOOK: Record<SectionKey, { icon: LucideIcon; tile: string }> = {
+export const SECTION_LOOK: Record<SectionKey, { icon: LucideIcon; tile: string }> = {
   name: { icon: UserRound, tile: "bg-violet-500/10 text-violet-600 ring-violet-500/20 dark:text-violet-400" },
   contact: { icon: Phone, tile: "bg-sky-500/10 text-sky-600 ring-sky-500/20 dark:text-sky-400" },
   job: { icon: BriefcaseBusiness, tile: "bg-indigo-500/10 text-indigo-600 ring-indigo-500/20 dark:text-indigo-400" },
@@ -287,7 +287,7 @@ const SECTION_LOOK: Record<SectionKey, { icon: LucideIcon; tile: string }> = {
 };
 
 /** "3 missing" / "Complete" — how many of a section's counted fields are still empty. */
-function Progress({ missing, total }: { missing: number; total: number }) {
+export function Progress({ missing, total }: { missing: number; total: number }) {
   const t = useT();
   if (total === 0) return null;
 
@@ -309,16 +309,23 @@ function Section({
   section,
   missing,
   total,
+  bare,
   children,
 }: {
   id: string;
   section: SectionKey;
   missing: number;
   total: number;
+  // Just the fields, no card around them (the edit modal draws its own header).
+  bare?: boolean;
   children: React.ReactNode;
 }) {
   const t = useT();
   const look = SECTION_LOOK[section];
+
+  if (bare) {
+    return <div id={id} className="grid gap-4 sm:grid-cols-2 max-sm:[&_[data-slot=input]]:h-11">{children}</div>;
+  }
 
   return (
     <Card id={id} className="scroll-mt-20 max-sm:gap-4 max-sm:rounded-2xl max-sm:py-4">
@@ -363,7 +370,35 @@ function Field({
 }
 
 /** How many of these values are still empty. */
-const countMissing = (values: string[]) => values.filter((v) => v.trim() === "").length;
+export const countMissing = (values: string[]) => values.filter((v) => v.trim() === "").length;
+
+/** The sections shown, in order; Pay only for people who may see pay. */
+export const formSections = (salary: SalaryAccess): SectionKey[] => [
+  "name",
+  "contact",
+  "job",
+  "personal",
+  "documents",
+  ...(salary !== "none" ? (["pay"] as const) : []),
+  "other",
+];
+
+/**
+ * The main fields of each section, counted for "3 missing". Optional extras
+ * (nickname, team, manager, notes, display order) don't count.
+ */
+export function countedFields(form: EmployeeForm, options: { hasDepartments: boolean; salary: SalaryAccess }): Record<SectionKey, string[]> {
+  return {
+    name: [form.name, form.first_name, form.last_name, form.name_km],
+    contact: [form.phone, form.email],
+    job: [form.employee_code, form.branch_id, ...(options.hasDepartments ? [form.department_id] : []), form.job_title, form.employment_type, form.hire_date],
+    personal: [form.gender, form.date_of_birth, form.nationality, form.address],
+    // A national ID or a passport — either one is enough.
+    documents: [form.national_id_number || form.passport_number, form.nssf_number, form.tax_id],
+    pay: options.salary === "none" ? [] : [form.base_salary, form.bank_name, form.bank_account_number],
+    other: [],
+  };
+}
 
 /**
  * Every field of an employee, grouped into section cards (Name, Contact, Job,
@@ -389,6 +424,7 @@ export function EmployeeFormFields({
   codeDisabled,
   codeHint,
   salary = "none",
+  only,
 }: {
   idPrefix: string;
   form: EmployeeForm;
@@ -410,6 +446,8 @@ export function EmployeeFormFields({
   codeDisabled?: boolean;
   codeHint?: string;
   salary?: SalaryAccess;
+  // Show just this one section, without the jump links (used by the edit modal).
+  only?: SectionKey;
 }) {
   const id = (name: string) => `${idPrefix}-${name}`;
   const sectionId = (section: SectionKey) => `${idPrefix}-section-${section}`;
@@ -475,20 +513,17 @@ export function EmployeeFormFields({
     onChange({ department_id: departmentId, ...(keepTeam ? {} : { team_id: "" }) });
   }
 
-  // The main fields of each section, counted for "3 missing". Optional extras
-  // (nickname, team, manager, notes, display order) don't count.
-  const counted: Record<SectionKey, string[]> = {
-    name: [form.name, form.first_name, form.last_name, form.name_km],
-    contact: [form.phone, form.email],
-    job: [form.employee_code, form.branch_id, ...(departments.length > 0 ? [form.department_id] : []), form.job_title, form.employment_type, form.hire_date],
-    personal: [form.gender, form.date_of_birth, form.nationality, form.address],
-    // A national ID or a passport — either one is enough.
-    documents: [form.national_id_number || form.passport_number, form.nssf_number, form.tax_id],
-    pay: salary === "none" ? [] : [form.base_salary, form.bank_name, form.bank_account_number],
-    other: [],
-  };
-  const sections: SectionKey[] = ["name", "contact", "job", "personal", "documents", ...(salary !== "none" ? (["pay"] as const) : []), "other"];
-  const section = (key: SectionKey) => ({ id: sectionId(key), section: key, missing: countMissing(counted[key]), total: counted[key].length });
+  const counted = countedFields(form, { hasDepartments: departments.length > 0, salary });
+  const sections = formSections(salary);
+  const section = (key: SectionKey) => ({
+    id: sectionId(key),
+    section: key,
+    missing: countMissing(counted[key]),
+    total: counted[key].length,
+    bare: only !== undefined,
+  });
+  // With `only`, every other section is skipped.
+  const show = (key: SectionKey) => only === undefined || only === key;
 
   function jump(key: SectionKey) {
     document.getElementById(sectionId(key))?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -497,6 +532,7 @@ export function EmployeeFormFields({
   return (
     <div className="flex flex-col gap-4">
       {/* Jump links: one per section, with what's still missing. Stays in view on wide screens. */}
+      {!only && (
       <nav
         aria-label={t("employees.form.jumpTo")}
         className="z-10 flex gap-1.5 overflow-x-auto [scrollbar-width:none] sm:-mx-1 sm:rounded-xl sm:border sm:bg-card/90 sm:p-1.5 sm:shadow-xs sm:backdrop-blur md:sticky md:top-3"
@@ -518,7 +554,9 @@ export function EmployeeFormFields({
           );
         })}
       </nav>
+      )}
 
+      {show("name") && (
       <Section {...section("name")}>
         <Field label={t("employees.form.firstName")} htmlFor={id("first")}>
           <Input id={id("first")} autoComplete="given-name" value={form.first_name} onChange={(e) => changeNamePart({ first_name: e.target.value })} />
@@ -536,7 +574,9 @@ export function EmployeeFormFields({
           <Input id={id("nickname")} maxLength={100} value={form.nickname} onChange={(e) => onChange({ nickname: e.target.value })} />
         </Field>
       </Section>
+      )}
 
+      {show("contact") && (
       <Section {...section("contact")}>
         <Field label={t("employees.form.phone")} htmlFor={id("phone")}>
           <Input id={id("phone")} type="tel" autoComplete="tel" value={form.phone} onChange={(e) => onChange({ phone: e.target.value })} />
@@ -553,7 +593,9 @@ export function EmployeeFormFields({
           />
         </Field>
       </Section>
+      )}
 
+      {show("job") && (
       <Section {...section("job")}>
         <Field label={codeRequired ? t("employees.form.employeeId") : t("employees.form.employeeCode")} htmlFor={id("code")} hint={codeHint}>
           <Input
@@ -667,7 +709,9 @@ export function EmployeeFormFields({
           </Field>
         )}
       </Section>
+      )}
 
+      {show("personal") && (
       <Section {...section("personal")}>
         <Field label={t("employees.form.gender")} htmlFor={id("gender")}>
           <select id={id("gender")} value={form.gender} onChange={(e) => onChange({ gender: e.target.value })} className={SELECT_CLASS}>
@@ -694,7 +738,9 @@ export function EmployeeFormFields({
           <textarea id={id("address")} rows={2} value={form.address} onChange={(e) => onChange({ address: e.target.value })} className={TEXTAREA_CLASS} />
         </Field>
       </Section>
+      )}
 
+      {show("documents") && (
       <Section {...section("documents")}>
         <Field label={t("employees.form.nationalId")} htmlFor={id("national-id")}>
           <Input id={id("national-id")} value={form.national_id_number} onChange={(e) => onChange({ national_id_number: e.target.value })} />
@@ -709,8 +755,9 @@ export function EmployeeFormFields({
           <Input id={id("tax")} value={form.tax_id} onChange={(e) => onChange({ tax_id: e.target.value })} />
         </Field>
       </Section>
+      )}
 
-      {salary !== "none" && (
+      {salary !== "none" && show("pay") && (
         <Section {...section("pay")}>
           <Field
             label={t("employees.form.baseSalary")}
@@ -770,6 +817,7 @@ export function EmployeeFormFields({
         </Section>
       )}
 
+      {show("other") && (
       <Section {...section("other")}>
         <Field label={t("common.field.notes")} htmlFor={id("notes")} hint={t("employees.form.notesHint")} wide>
           <textarea id={id("notes")} rows={2} value={form.notes} onChange={(e) => onChange({ notes: e.target.value })} className={TEXTAREA_CLASS} />
@@ -788,6 +836,7 @@ export function EmployeeFormFields({
           />
         </Field>
       </Section>
+      )}
     </div>
   );
 }

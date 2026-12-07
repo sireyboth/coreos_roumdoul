@@ -277,6 +277,8 @@ function PayGroupDialog({ employeeId, pay, onOpenChange, onSaved }: { employeeId
   const [from, setFrom] = useState(() => (earliest && earliest > today() ? earliest : today()));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Loaded, but every group is the one they're already in: nothing to switch to.
+  const noOtherGroup = groups !== null && !groups.some((g) => g.id !== pay.pay_group?.id);
 
   useEffect(() => {
     api.payroll
@@ -320,7 +322,11 @@ function PayGroupDialog({ employeeId, pay, onOpenChange, onSaved }: { employeeId
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pg-group">{t("payrollSetup.employeePay.groupDialog.group")}</Label>
-            <select id="pg-group" className={SELECT_CLASS} value={groupId} onChange={(e) => setGroupId(e.target.value)} disabled={groups === null}>
+            <select id="pg-group" className={SELECT_CLASS} value={groupId} onChange={(e) => setGroupId(e.target.value)} disabled={groups === null || noOtherGroup}>
+              {/* Placeholder so the box never looks blank (e.g. the only group is their current one). */}
+              <option value="" disabled>
+                {t(noOtherGroup ? "payrollSetup.employeePay.groupDialog.noOtherOption" : "payrollSetup.employeePay.groupDialog.choose")}
+              </option>
               {groups?.map((g) => (
                 <option key={g.id} value={g.id} disabled={g.id === pay.pay_group?.id}>
                   {g.name} — {t(`payroll.shared.schedule.${g.schedule}`)}
@@ -328,6 +334,14 @@ function PayGroupDialog({ employeeId, pay, onOpenChange, onSaved }: { employeeId
                 </option>
               ))}
             </select>
+            {noOtherGroup && (
+              <p className="text-xs text-muted-foreground">
+                {t("payrollSetup.employeePay.groupDialog.noOther")}{" "}
+                <Link href="/dashboard/payroll/settings" className="text-primary underline-offset-4 hover:underline">
+                  {t("payrollSetup.employeePay.groupDialog.createLink")}
+                </Link>
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pg-from">{t("common.field.from")}</Label>

@@ -12,5 +12,6 @@ import { photo } from "./photo";
 import { qrCode } from "./qrCode";
 import { celebration } from "./celebration";
 import { probation } from "./probation";
+import { editDialog } from "./editDialog";
 
-export const employees = { options, shared, listPage, profilePage, newPage, form, idCards, birthdays, photo, qrCode, celebration, probation };
+export const employees = { options, shared, listPage, profilePage, newPage, form, idCards, birthdays, photo, qrCode, celebration, probation, editDialog };
