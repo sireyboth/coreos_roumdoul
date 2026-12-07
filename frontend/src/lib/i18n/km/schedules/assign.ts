@@ -18,6 +18,8 @@ export const assign: Dictionary["schedules"]["assign"] = {
   search: "ស្វែងរកឈ្មោះ អត្តលេខ សាខា ឬនាយកដ្ឋាន…",
   noMatch: "រកមិនឃើញបុគ្គលិកទេ។",
   selectAllShown: "ជ្រើសរើសទាំងអស់ដែលបង្ហាញ",
+  alreadyOn: "មានកាលវិភាគនេះហើយ",
+  alreadyCount: "មាន {n} នាក់រួចហើយ",
 
   // ── Dates ─────────────────────────────────────────────────────────
   startsOn: "ចាប់ផ្តើមនៅ",

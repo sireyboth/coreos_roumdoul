@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -78,6 +79,9 @@ function AssignForm({
   const [scheduleId, setScheduleId] = useState(fixedSchedule ? String(fixedSchedule.id) : "");
   const [employees, setEmployees] = useState<Employee[] | null>(employee ? [] : null);
   const [picked, setPicked] = useState<Set<number>>(new Set(employee ? [employee.id] : []));
+  // People already on this schedule (today or starting later): shown ticked and
+  // locked. Re-sending them would only split their assignment for no reason.
+  const [onSchedule, setOnSchedule] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState(todayLocal);
   const [temporary, setTemporary] = useState(false);
@@ -101,6 +105,16 @@ function AssignForm({
       .then((all) => setEmployees(all.filter((e) => !hasLeft(e.employment_status)).sort((a, b) => a.name.localeCompare(b.name))))
       .catch(() => setEmployees([]));
   }, [employee]);
+
+  useEffect(() => {
+    if (!fixedSchedule || employee) return;
+    api.scheduleAssignments
+      .list({ workScheduleId: fixedSchedule.id })
+      .then((all) =>
+        setOnSchedule(new Set(all.filter((a) => a.state === "current" || a.state === "upcoming").map((a) => a.employee_id))),
+      )
+      .catch(() => setOnSchedule(new Set()));
+  }, [fixedSchedule, employee]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -208,7 +222,10 @@ function AssignForm({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <Label>{t("schedules.assign.employees")}</Label>
-              <span className="text-xs text-muted-foreground">{t("common.table.selected", { n: picked.size })}</span>
+              <span className="text-xs text-muted-foreground">
+                {onSchedule.size > 0 && <>{t("schedules.assign.alreadyCount", { n: onSchedule.size })} · </>}
+                {t("common.table.selected", { n: picked.size })}
+              </span>
             </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -225,25 +242,40 @@ function AssignForm({
                 <p className="p-6 text-center text-sm text-muted-foreground">{t("schedules.assign.noMatch")}</p>
               ) : (
                 <ul className="divide-y divide-border">
-                  {visible.map((e) => (
-                    <li key={e.id}>
-                      <label className="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted/50">
-                        <input type="checkbox" checked={picked.has(e.id)} onChange={() => toggle(e.id)} className="size-4 rounded border-input" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium">{e.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {[e.employee_code, e.branch?.name, e.department?.name].filter(Boolean).join(" · ") || "—"}
+                  {visible.map((e) => {
+                    const already = onSchedule.has(e.id);
+                    return (
+                      <li key={e.id}>
+                        <label
+                          className={cn(
+                            "flex items-center gap-3 px-3 py-2",
+                            already ? "cursor-default bg-muted/30" : "cursor-pointer hover:bg-muted/50",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={already || picked.has(e.id)}
+                            disabled={already}
+                            onChange={() => toggle(e.id)}
+                            className="size-4 rounded border-input disabled:opacity-60"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium">{e.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {[e.employee_code, e.branch?.name, e.department?.name].filter(Boolean).join(" · ") || "—"}
+                            </span>
                           </span>
-                        </span>
-                      </label>
-                    </li>
-                  ))}
+                          {already && <Badge variant="secondary">{t("schedules.assign.alreadyOn")}</Badge>}
+                        </label>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
             {visible.length > 0 && (
               <div className="flex gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setPicked(new Set([...picked, ...visible.map((e) => e.id)]))}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setPicked(new Set([...picked, ...visible.filter((e) => !onSchedule.has(e.id)).map((e) => e.id)]))}>
                   {t("schedules.assign.selectAllShown")}
                 </Button>
                 {picked.size > 0 && (

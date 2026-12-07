@@ -16,6 +16,8 @@ export const assign = {
   search: "Search name, ID, branch or department…",
   noMatch: "No one matches.",
   selectAllShown: "Select all shown",
+  alreadyOn: "On this schedule",
+  alreadyCount: "{n} already on it",
 
   // ── Dates ─────────────────────────────────────────────────────────
   startsOn: "Starts on",
