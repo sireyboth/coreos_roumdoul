@@ -13,7 +13,8 @@ import { CreateLoginDialog } from "@/components/dashboard/employees/create-login
 import { ExcelActions } from "@/components/dashboard/excel/excel-actions";
 import { EmployeeAvatar } from "@/components/dashboard/employees/employee-avatar";
 import { EmployeeCardGrid } from "@/components/dashboard/employees/employee-card-grid";
-import { EMPLOYMENT_STATUSES, EMPLOYMENT_TYPES, labelIn, optionsIn, statusVariant } from "@/components/dashboard/employees/employee-form";
+import { EMPLOYMENT_STATUSES, EMPLOYMENT_TYPES, labelIn, optionsIn, statusVariant, type SalaryAccess, type SectionKey } from "@/components/dashboard/employees/employee-form";
+import { EmployeeQuickView } from "@/components/dashboard/employees/employee-quick-view";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { PlanLimitAlert } from "@/components/dashboard/layout/plan-limit-alert";
 import { probationDateLabel, useProbationCountdown } from "@/components/dashboard/employees/probation-card";
@@ -68,6 +69,9 @@ function EmployeesPageContent() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loginFor, setLoginFor] = useState<Employee | null>(null);
+  // The preview / edit modal: who, and (from the pencil) which section to edit straight away.
+  const [quick, setQuick] = useState<{ employee: Employee; section?: SectionKey; opens: number } | null>(null);
+  const salaryAccess: SalaryAccess = canEditSalary ? "edit" : canSeeSalary ? "view" : "none";
   const [probationRulesOpen, setProbationRulesOpen] = useState(false);
   const countdown = useProbationCountdown();
 
@@ -137,7 +141,10 @@ function EmployeesPageContent() {
   }
 
   const atEmployeeLimit = me?.plan?.max_employees != null && (me.usage?.employees ?? 0) >= me.plan.max_employees;
-  const open = (employee: Employee) => router.push(`/dashboard/employees/${employee.id}`);
+  // People who manage employees get the preview modal; others go to the (read-only) profile page.
+  const open = (employee: Employee) =>
+    canManage ? setQuick((q) => ({ employee, opens: (q?.opens ?? 0) + 1 })) : router.push(`/dashboard/employees/${employee.id}`);
+  const edit = (employee: Employee) => setQuick((q) => ({ employee, section: "name", opens: (q?.opens ?? 0) + 1 }));
 
   const columns: DataTableColumn<Employee>[] = [
     {
@@ -463,6 +470,7 @@ function EmployeesPageContent() {
                   anySelected={anySelected}
                   canManage={canManage}
                   onOpen={open}
+                  onEdit={canManage ? edit : undefined}
                   onDelete={handleDelete}
                   onCreateLogin={setLoginFor}
                 />
@@ -490,6 +498,20 @@ function EmployeesPageContent() {
       </div>
 
       {probationRulesOpen && <ProbationSettingsDialog open onOpenChange={setProbationRulesOpen} />}
+
+      {quick && (
+        <EmployeeQuickView
+          key={`${quick.employee.id}-${quick.opens}`}
+          employee={quick.employee}
+          startSection={quick.section}
+          onClose={() => setQuick(null)}
+          onChanged={load}
+          branches={branches}
+          departments={departments}
+          teams={teams}
+          salaryAccess={salaryAccess}
+        />
+      )}
 
       <CreateLoginDialog
         key={loginFor?.id ?? "none"}

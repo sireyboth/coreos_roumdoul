@@ -21,6 +21,8 @@ type Props = {
   anySelected: boolean;
   canManage: boolean;
   onOpen: (employee: Employee) => void;
+  /** The pencil: straight to the edit modal. Falls back to onOpen. */
+  onEdit?: (employee: Employee) => void;
   onDelete: (employee: Employee) => void;
   onCreateLogin: (employee: Employee) => void;
 };
@@ -39,7 +41,7 @@ const TONE = {
  * the rows arrive in (so the chosen sort — display order by default — still
  * decides who comes first), and people without a branch go last.
  */
-export function EmployeeCardGrid({ employees, checkbox, isSelected, allEmployees, anySelected, canManage, onOpen, onDelete, onCreateLogin }: Props) {
+export function EmployeeCardGrid({ employees, checkbox, isSelected, allEmployees, anySelected, canManage, onOpen, onEdit, onDelete, onCreateLogin }: Props) {
   const t = useT();
 
   // Branch totals across every page, so "Branch A" says 60 even when this page shows 24 of them.
@@ -80,6 +82,7 @@ export function EmployeeCardGrid({ employees, checkbox, isSelected, allEmployees
                 showControls={anySelected}
                 canManage={canManage}
                 onOpen={onOpen}
+                onEdit={onEdit}
                 onDelete={onDelete}
                 onCreateLogin={onCreateLogin}
               />
@@ -98,6 +101,7 @@ function EmployeeCard({
   showControls,
   canManage,
   onOpen,
+  onEdit,
   onDelete,
   onCreateLogin,
 }: {
@@ -107,6 +111,8 @@ function EmployeeCard({
   showControls: boolean;
   canManage: boolean;
   onOpen: (employee: Employee) => void;
+  /** The pencil: straight to the edit modal. Falls back to onOpen. */
+  onEdit?: (employee: Employee) => void;
   onDelete: (employee: Employee) => void;
   onCreateLogin: (employee: Employee) => void;
 }) {
@@ -154,7 +160,7 @@ function EmployeeCard({
             <KeyRound className="size-3.5" />
           </Button>
         )}
-        <Button variant="ghost" size="icon-xs" title={canManage ? t("common.action.edit") : t("common.action.view")} aria-label={canManage ? t("common.action.edit") : t("common.action.view")} onClick={() => onOpen(employee)}>
+        <Button variant="ghost" size="icon-xs" title={canManage ? t("common.action.edit") : t("common.action.view")} aria-label={canManage ? t("common.action.edit") : t("common.action.view")} onClick={() => (onEdit ?? onOpen)(employee)}>
           <Pencil className="size-3.5" />
         </Button>
         {canManage && (

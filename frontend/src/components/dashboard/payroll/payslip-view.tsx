@@ -15,7 +15,7 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "@/lib/i18n";
 import { ChoiceCards } from "@/components/dashboard/shared/form-section";
-import { PHONE_SHEET, SheetHandle } from "@/components/dashboard/shared/phone-sheet";
+import { PHONE_SHEET, SIDE_SHEET, SheetHandle } from "@/components/dashboard/shared/phone-sheet";
 import { LINE_SECTIONS, WarningList, dateLabel, money, monthLabel } from "./shared";
 
 /** An overtime line's days, folded away: what was worked and what was paid each day, when a cap or fixed amount applies. */
@@ -602,10 +602,11 @@ export function PayslipDialog({
   return (
     <Dialog open={payslipId !== null} onOpenChange={onOpenChange}>
       {/*
-        Phones: a bottom sheet (shared PHONE_SHEET) like a banking app. Everywhere: the header
-        stays put and only the body scrolls, so whose payslip it is never scrolls away.
+        Phones: a bottom sheet (shared PHONE_SHEET) like a banking app. Wider screens: a drawer
+        from the right (SIDE_SHEET), so the pay run table stays in view behind it. Everywhere: the
+        header stays put and only the body scrolls, so whose payslip it is never scrolls away.
       */}
-      <DialogContent className={cn("flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl lg:max-w-5xl", PHONE_SHEET)}>
+      <DialogContent className={cn("flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl lg:max-w-4xl xl:max-w-5xl", PHONE_SHEET, SIDE_SHEET)}>
         <SheetHandle />
         <DialogHeader className="border-b px-4 pt-2 pb-3 pr-12 sm:px-5 sm:pt-5 lg:px-6">
           <DialogTitle className="flex flex-wrap items-center gap-2 text-base sm:text-lg">

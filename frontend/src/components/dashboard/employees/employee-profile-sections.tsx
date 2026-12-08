@@ -37,12 +37,18 @@ export function EmployeeProfileSections({
   salaryAccess,
   hasDepartments,
   onEdit,
+  only,
+  className,
 }: {
   employee: Employee;
   salaryAccess: SalaryAccess;
   hasDepartments: boolean;
   // Leave out for read-only.
   onEdit?: (section: SectionKey) => void;
+  // Show just these sections, in this order (one tab of the quick view). Default: all.
+  only?: SectionKey[];
+  // E.g. "2xl:grid-cols-1" inside a modal, where two columns would be cramped.
+  className?: string;
 }) {
   const t = useT();
   const lang = useLang();
@@ -98,8 +104,8 @@ export function EmployeeProfileSections({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
-      {formSections(salaryAccess).map((key) => {
+    <div className={cn("grid grid-cols-1 gap-4 2xl:grid-cols-2", className)}>
+      {(only ?? formSections(salaryAccess)).map((key) => {
         const look = SECTION_LOOK[key];
         const missing = countMissing(counted[key]);
         const title = t(`employees.form.section.${key}.title`);

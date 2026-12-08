@@ -5,6 +5,7 @@ import { XIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import {
   EmployeeFormFields,
@@ -22,6 +23,20 @@ import { api, ApiError, type Branch, type Department, type Employee, type Team }
 import { useT } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
+import { SIDE_SHEET } from "@/components/dashboard/shared/phone-sheet";
+
+/**
+ * Dialog layout shared by the employee modals: header / scrolling body / footer
+ * instead of the default padded grid. On phones it's a full-screen sheet that
+ * slides in from the right, like a screen in a mobile app. Wider screens: a
+ * drawer from the right (shared SIDE_SHEET), so the employee list stays in view.
+ */
+export const SHEET_DIALOG_CLASS = cn(
+  "flex flex-col gap-0 overflow-hidden p-0",
+  "max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:ring-0",
+  "max-sm:duration-200 max-sm:data-open:zoom-in-100 max-sm:data-open:slide-in-from-right max-sm:data-closed:zoom-out-100 max-sm:data-closed:slide-out-to-right",
+  SIDE_SHEET,
+);
 
 /**
  * Edit an employee's profile in a modal, one section at a time.
@@ -29,9 +44,13 @@ import { cn } from "@/lib/utils";
  * - Opens on the section that was tapped; the pills at the top switch to
  *   another section without losing what was typed (one form for all).
  * - Save sends the whole form once, the same as the old edit page did.
- * - Phones: full screen, slides up from the bottom, Save stays above the
- *   keyboard — like a screen in a mobile app. Wider screens: a centred window.
+ * - Phones: full screen, slides in from the right, Save stays above the
+ *   keyboard — like a screen in a mobile app. Wider screens: a drawer from the right.
  * - Closing with unsaved changes asks first.
+ *
+ * - `loading`: open right away while the full record is still on its way —
+ *   the fields show placeholders and Save waits. When `employee` changes to
+ *   the full record, the form fills in from it.
  *
  * Mount it with `key` set to the employee id + open state so each opening
  * starts from the saved values.
@@ -40,17 +59,21 @@ export function EmployeeEditDialog({
   employee,
   section,
   onClose,
+  onClosed,
   onSaved,
   branches,
   departments,
   teams,
   managers,
   salaryAccess,
+  loading = false,
 }: {
   employee: Employee;
   // The section to open on; null = closed.
   section: SectionKey | null;
   onClose: () => void;
+  // After the close animation has finished: the moment it is safe to unmount.
+  onClosed?: () => void;
   onSaved: (updated: Employee) => void;
   branches: Branch[];
   departments: Department[];
@@ -58,10 +81,19 @@ export function EmployeeEditDialog({
   // Null while loading or when the viewer can't pick a manager (the picker is then hidden).
   managers: { id: number; name: string }[] | null;
   salaryAccess: SalaryAccess;
+  // The employee given is only a stand-in until the full record arrives.
+  loading?: boolean;
 }) {
   const t = useT();
   const confirm = useConfirm();
   const [form, setForm] = useState<EmployeeForm>(() => formFromEmployee(employee));
+  // A new employee record (the full one, after `loading`) restarts the form from it.
+  // Done while rendering, not in an effect, so the stale values never show.
+  const [formSource, setFormSource] = useState(employee);
+  if (formSource !== employee) {
+    setFormSource(employee);
+    setForm(formFromEmployee(employee));
+  }
   const [active, setActive] = useState<SectionKey>(section ?? "name");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +105,8 @@ export function EmployeeEditDialog({
 
   const dirty = JSON.stringify(form) !== JSON.stringify(formFromEmployee(employee));
   const sections = formSections(salaryAccess);
-  const counted = countedFields(form, { hasDepartments: departments.length > 0, salary: salaryAccess });
+  // No "missing" dots from the stand-in record — it doesn't have every field.
+  const counted = loading ? null : countedFields(form, { hasDepartments: departments.length > 0, salary: salaryAccess });
   const look = SECTION_LOOK[active];
 
   function switchTo(key: SectionKey) {
@@ -122,16 +155,15 @@ export function EmployeeEditDialog({
   }
 
   return (
-    <Dialog open={section !== null} onOpenChange={(open) => !open && requestClose()}>
+    <Dialog
+      open={section !== null}
+      onOpenChange={(open) => !open && requestClose()}
+      onOpenChangeComplete={(open) => !open && onClosed?.()}
+    >
       <DialogContent
         showCloseButton={false}
-        className={cn(
-          // Header / scrolling body / footer, instead of the default padded grid.
-          "flex flex-col gap-0 overflow-hidden p-0 sm:max-h-[min(88dvh,780px)] sm:max-w-2xl",
-          // Phones: a full-screen sheet that slides up, like a mobile app screen.
-          "max-sm:inset-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:ring-0",
-          "max-sm:duration-200 max-sm:data-open:zoom-in-100 max-sm:data-open:slide-in-from-bottom max-sm:data-closed:zoom-out-100 max-sm:data-closed:slide-out-to-bottom",
-        )}
+        // Same width as the quick view, so going from preview to edit doesn't make the drawer jump.
+        className={cn(SHEET_DIALOG_CLASS, "sm:max-w-3xl")}
       >
         <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
           {/* Header: which section, whose profile, close. */}
@@ -155,7 +187,7 @@ export function EmployeeEditDialog({
           >
             {sections.map((key) => {
               const item = SECTION_LOOK[key];
-              const missing = countMissing(counted[key]);
+              const missing = counted ? countMissing(counted[key]) : 0;
               const current = key === active;
               return (
                 <button
@@ -179,6 +211,16 @@ export function EmployeeEditDialog({
           {/* Fields of the active section; only this part scrolls. */}
           <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5">
             <p className="mb-4 text-sm text-muted-foreground">{t(`employees.form.section.${active}.hint`)}</p>
+            {loading ? (
+              <div className="grid gap-4 sm:grid-cols-2" aria-busy="true">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className="flex flex-col gap-2">
+                    <Skeleton className="h-4 w-24" />
+                    <Skeleton className="h-11 w-full sm:h-9" />
+                  </div>
+                ))}
+              </div>
+            ) : (
             <EmployeeFormFields
               idPrefix="edit"
               only={active}
@@ -196,6 +238,7 @@ export function EmployeeEditDialog({
               codeHint={idIsSignIn ? t("employees.profilePage.idIsSignIn") : undefined}
               salary={salaryAccess}
             />
+            )}
             {active === "job" && <p className="mt-4 text-xs text-muted-foreground">{t("employees.profilePage.branchMoveHint")}</p>}
             {error && (
               <Alert variant="destructive" className="mt-4">
@@ -213,7 +256,7 @@ export function EmployeeEditDialog({
             <Button type="button" variant="outline" className="h-11 flex-1 sm:h-9 sm:flex-none" onClick={requestClose} disabled={saving}>
               {t("common.action.cancel")}
             </Button>
-            <Button type="submit" className="h-11 flex-[2] sm:h-9 sm:flex-none" disabled={saving || !dirty || !form.name.trim()}>
+            <Button type="submit" className="h-11 flex-[2] sm:h-9 sm:flex-none" disabled={loading || saving || !dirty || !form.name.trim()}>
               {saving ? t("common.message.saving") : t("common.action.saveChanges")}
             </Button>
           </div>
