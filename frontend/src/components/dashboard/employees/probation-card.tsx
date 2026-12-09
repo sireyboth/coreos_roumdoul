@@ -142,8 +142,8 @@ export function ProbationCard({ employee, canManage, onChanged }: { employee: Em
       </CardContent>
 
       <Dialog open={extending} onOpenChange={setExtending}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
+        <DialogContent variant="drawer">
+          <DialogHeader icon={CalendarPlus} tone="amber">
             <DialogTitle>{t("employees.probation.extendTitle")}</DialogTitle>
             <DialogDescription>{t("employees.probation.extendBody")}</DialogDescription>
           </DialogHeader>

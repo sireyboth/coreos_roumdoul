@@ -90,8 +90,8 @@ function TeamFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={UsersRound} tone="violet">
           <DialogTitle>{team ? t("org.shared.editTitle", { name: team.name }) : t("org.teamsPage.addTitle")}</DialogTitle>
           <DialogDescription>{t("org.teamsPage.formDescription")}</DialogDescription>
         </DialogHeader>

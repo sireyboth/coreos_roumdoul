@@ -24,6 +24,7 @@ import { EmployeeScheduleAssignments } from "@/components/dashboard/schedules/em
 import { EmployeePayPanel } from "@/components/dashboard/payroll/employee-pay-panel";
 import { RosterView } from "@/components/dashboard/schedules/roster-view";
 import { useMe } from "@/contexts/me-context";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { api, Branch, Department, Employee, photoSrc, Team } from "@/lib/api";
 import { withBusy } from "@/lib/busy";
 import { saveBlob } from "@/lib/export/download";
@@ -94,6 +95,7 @@ export default function EmployeePage() {
   }
   const [photoBusy, setPhotoBusy] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
+  const login = useLastPresent(loginOpen ? employee : null);
   const [exportOpen, setExportOpen] = useState(false);
   // "View" opens the card in a modal; "Download" saves the printable PDF.
   const [cardPreviewOpen, setCardPreviewOpen] = useState(false);
@@ -454,8 +456,9 @@ export default function EmployeePage() {
         employee={{ id: employee.id, name: employee.name }}
       />
       <CreateLoginDialog
-        key={loginOpen ? "open" : "closed"}
-        employee={loginOpen ? employee : null}
+        key={login.opens}
+        employee={login.shown}
+        open={loginOpen}
         onOpenChange={setLoginOpen}
         onSaved={reload}
       />

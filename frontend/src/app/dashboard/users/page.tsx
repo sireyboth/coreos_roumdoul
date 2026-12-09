@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { KeyRound, Plus } from "lucide-react";
+import { Building2, KeyRound, Plus, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { ExcelActions } from "@/components/dashboard/excel/excel-actions";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { useMe } from "@/contexts/me-context";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { api, ApiError, Branch, CompanyUser, Role } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 import { exportUsers, userImport } from "@/lib/excel/specs/people";
@@ -68,14 +69,14 @@ function BranchAccessDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={Building2} tone="sky">
           <DialogTitle>{t("access.usersPage.branchTitle", { name: user?.name ?? "" })}</DialogTitle>
           <DialogDescription>
             {t("access.usersPage.branchDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex max-h-72 flex-col gap-1.5 overflow-y-auto pr-1">
+        <div className="flex flex-col gap-1.5">
           {branches.map((branch) => (
             <label key={branch.id} className="flex items-center gap-2 text-sm">
               <input
@@ -141,6 +142,7 @@ export default function UsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [branchAccessUser, setBranchAccessUser] = useState<CompanyUser | null>(null);
+  const branchAccess = useLastPresent(branchAccessUser);
 
   function loadUsers() {
     api.users.list().then(setUsers).catch(() => setUsers([]));
@@ -307,8 +309,8 @@ export default function UsersPage() {
                       </Button>
                     }
                   />
-                  <DialogContent>
-                    <DialogHeader>
+                  <DialogContent variant="drawer">
+                    <DialogHeader icon={UserPlus} tone="emerald">
                       <DialogTitle>{t("access.usersPage.inviteTitle")}</DialogTitle>
                       <DialogDescription>{t("access.usersPage.inviteDescription")}</DialogDescription>
                     </DialogHeader>
@@ -392,8 +394,8 @@ export default function UsersPage() {
       </div>
 
       <BranchAccessDialog
-        key={branchAccessUser?.id ?? "none"}
-        user={branchAccessUser}
+        key={branchAccess.opens}
+        user={branchAccess.shown}
         branches={branches}
         open={branchAccessUser !== null}
         onOpenChange={(isOpen) => {

@@ -124,8 +124,8 @@ function WorkLocationFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={MapPin} tone="emerald">
           <DialogTitle>{location ? t("org.shared.editTitle", { name: location.name }) : t("org.workLocationsPage.addTitle")}</DialogTitle>
           <DialogDescription>
             {managedByBranch

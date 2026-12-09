@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { KeyRound } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,10 +23,14 @@ import { useT } from "@/lib/i18n";
 
 export function CreateLoginDialog({
   employee,
+  open = employee !== null,
   onOpenChange,
   onSaved,
 }: {
   employee: Employee | null;
+  // Default: open while there is an employee. Pass it to keep showing the
+  // employee while the drawer slides closed (see useLastPresent).
+  open?: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
 }) {
@@ -71,9 +76,9 @@ export function CreateLoginDialog({
   }
 
   return (
-    <Dialog open={employee !== null} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={KeyRound} tone="amber">
           <DialogTitle>{t("access.createLogin.title", { name: employee?.name ?? "" })}</DialogTitle>
           <DialogDescription>{t("access.createLogin.description")}</DialogDescription>
         </DialogHeader>

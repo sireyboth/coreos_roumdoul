@@ -21,6 +21,7 @@ import { ExcelActions } from "@/components/dashboard/excel/excel-actions";
 import { DisplayOrderField, displayOrderColumn, fromSortOrder, toSortOrder } from "@/components/dashboard/shared/display-order";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { useMe } from "@/contexts/me-context";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { api, ApiError, Branch } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 import { exportBranches, branchImport } from "@/lib/excel/specs/organization";
@@ -185,6 +186,8 @@ export default function BranchesPage() {
   const [creating, setCreating] = useState(false);
 
   const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
+  // Keeps the name in the title while the edit drawer slides closed.
+  const shownBranch = useLastPresent(editingBranch).shown;
   const [editForm, setEditForm] = useState<BranchFormState>(EMPTY_FORM);
   const [editError, setEditError] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -359,8 +362,8 @@ export default function BranchesPage() {
                       </Button>
                     }
                   />
-                  <DialogContent>
-                    <DialogHeader>
+                  <DialogContent variant="drawer">
+                    <DialogHeader icon={Building2} tone="sky">
                       <DialogTitle>{t("org.branchesPage.addTitle")}</DialogTitle>
                       <DialogDescription>
                         {t("org.branchesPage.addDescription")}
@@ -418,9 +421,9 @@ export default function BranchesPage() {
         />
 
         <Dialog open={!!editingBranch} onOpenChange={(open) => !open && setEditingBranch(null)}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("org.shared.editTitle", { name: editingBranch?.name ?? "" })}</DialogTitle>
+          <DialogContent variant="drawer">
+            <DialogHeader icon={Building2} tone="sky">
+              <DialogTitle>{t("org.shared.editTitle", { name: shownBranch?.name ?? "" })}</DialogTitle>
               <DialogDescription>{t("org.branchesPage.editDescription")}</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSaveEdit} className="flex flex-col gap-4">

@@ -21,6 +21,7 @@ import { probationDateLabel, useProbationCountdown } from "@/components/dashboar
 import { ProbationSettingsDialog } from "@/components/dashboard/employees/probation-settings-dialog";
 import { RosterView } from "@/components/dashboard/schedules/roster-view";
 import { useMe } from "@/contexts/me-context";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { api, Branch, Department, Employee, PayItemComponent, Team } from "@/lib/api";
 import { employeeImport, exportEmployees } from "@/lib/excel/specs/people";
 import { dateLocale, useLang, useT } from "@/lib/i18n";
@@ -69,6 +70,8 @@ function EmployeesPageContent() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [loginFor, setLoginFor] = useState<Employee | null>(null);
+  // Keeps the drawer showing them while it slides closed.
+  const login = useLastPresent(loginFor);
   // The preview / edit modal: who, and (from the pencil) which section to edit straight away.
   const [quick, setQuick] = useState<{ employee: Employee; section?: SectionKey; opens: number } | null>(null);
   const salaryAccess: SalaryAccess = canEditSalary ? "edit" : canSeeSalary ? "view" : "none";
@@ -514,8 +517,9 @@ function EmployeesPageContent() {
       )}
 
       <CreateLoginDialog
-        key={loginFor?.id ?? "none"}
-        employee={loginFor}
+        key={login.opens}
+        employee={login.shown}
+        open={loginFor !== null}
         onOpenChange={(isOpen) => {
           if (!isOpen) setLoginFor(null);
         }}

@@ -73,8 +73,8 @@ function HolidayFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={PartyPopper} tone="rose">
           <DialogTitle>{holiday ? t("calendar.holidays.editTitle", { name: holiday.name }) : t("calendar.holidays.addTitle")}</DialogTitle>
           <DialogDescription>{t("calendar.holidays.formText")}</DialogDescription>
         </DialogHeader>

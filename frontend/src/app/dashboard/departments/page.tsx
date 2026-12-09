@@ -111,8 +111,8 @@ function DepartmentFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={Network} tone="indigo">
           <DialogTitle>{department ? t("org.shared.editTitle", { name: department.name }) : t("org.departmentsPage.addTitle")}</DialogTitle>
           <DialogDescription>{t("org.departmentsPage.formDescription")}</DialogDescription>
         </DialogHeader>

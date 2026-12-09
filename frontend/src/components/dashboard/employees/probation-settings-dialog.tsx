@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Hourglass } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -47,8 +48,8 @@ export function ProbationSettingsDialog({ open, onOpenChange }: { open: boolean;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={Hourglass} tone="amber">
           <DialogTitle>{t("employees.probation.settings")}</DialogTitle>
           <DialogDescription>{t("employees.probation.settingsDescription")}</DialogDescription>
         </DialogHeader>
