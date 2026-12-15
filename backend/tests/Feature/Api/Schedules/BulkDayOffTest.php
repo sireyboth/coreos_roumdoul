@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Api;
+namespace Tests\Feature\Api\Schedules;
 
 use App\Models\AttendanceDay;
 use App\Models\AttendancePeriod;
