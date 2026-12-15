@@ -27,5 +27,6 @@ Route::middleware('company_permission:schedules.manage')->group(function () {
 Route::middleware('company_permission:schedules.manage')->group(function () {
     Route::get('/calendar/team', [CalendarController::class, 'team']);
     Route::post('/days-off', [DayOffController::class, 'store']);
+    Route::post('/days-off/bulk', [DayOffController::class, 'bulk']);
     Route::delete('/days-off/{day_off}', [DayOffController::class, 'destroy']);
 });

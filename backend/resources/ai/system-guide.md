@@ -246,6 +246,8 @@ Time & Attendance → "Status Codes" (people who manage attendance): how every s
 
 **Mark a day off**: click the day → optional reason → "Mark as day off". Not on holidays, leave days, roster days or locked months. "Remove this day off" undoes it.
 
+**Add days off for many people** (header button "Add days off", people who manage the roster): pick employees (search, "Select everyone"), "From"/"To" (same date for one day, up to 31 days), an optional reason. The preview says how many days off will be added and what is skipped: people already off that day, people on the roster that day, holidays, people who have left, and days already paid. Then "Add N days off". Each person gets a normal day off, removable one by one from the day. A locked month is refused. If the whole company is off, add a holiday instead.
+
 ### Roster (one-off shift changes)
 
 Employees → "Roster". A roster entry makes someone follow another schedule on a given day. It overrides holidays.

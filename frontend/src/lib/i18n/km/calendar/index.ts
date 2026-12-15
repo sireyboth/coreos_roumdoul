@@ -6,5 +6,6 @@ import { team } from "./team";
 import { agenda } from "./agenda";
 import { holidays } from "./holidays";
 import { khmerImport } from "./khmerImport";
+import { bulkDayOff } from "./bulkDayOff";
 
-export const calendar = { shared, page, team, agenda, holidays, khmerImport };
+export const calendar = { shared, page, team, agenda, holidays, khmerImport, bulkDayOff };
