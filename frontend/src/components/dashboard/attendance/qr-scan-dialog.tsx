@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { QrCode } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useQrScanner } from "@/hooks/use-qr-scanner";
 import { useT } from "@/lib/i18n";
 
@@ -19,8 +20,8 @@ export function QrScanDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={QrCode} tone="brand">
           <DialogTitle>{t("common.camera.qrTitle")}</DialogTitle>
           <DialogDescription>{t("common.camera.qrHint")}</DialogDescription>
         </DialogHeader>
@@ -29,9 +30,11 @@ export function QrScanDialog({
         </div>
         <canvas ref={canvasRef} className="hidden" />
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-          {t("common.action.cancel")}
-        </Button>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common.action.cancel")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

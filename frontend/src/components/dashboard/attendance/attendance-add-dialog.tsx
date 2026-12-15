@@ -50,9 +50,9 @@ export function AttendanceAddDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        {/* Mounted only while open, so every visit starts from a clean form. */}
-        {open && <AddForm onSaved={onSaved} onOpenDay={onOpenDay} />}
+      <DialogContent variant="drawer" className="sm:max-w-lg">
+        {/* The dialog mounts this only while it is shown, so every visit starts from a clean form. */}
+        <AddForm onSaved={onSaved} onOpenDay={onOpenDay} />
       </DialogContent>
     </Dialog>
   );
@@ -108,7 +108,7 @@ function AddForm({ onSaved, onOpenDay }: { onSaved: (day: AttendanceDay | null) 
 
   return (
     <>
-      <DialogHeader>
+      <DialogHeader icon={CalendarPlus} tone="emerald">
         <DialogTitle>{t("attendance.add.title")}</DialogTitle>
         <DialogDescription>{t("attendance.add.description")}</DialogDescription>
       </DialogHeader>

@@ -116,7 +116,7 @@ export function AttendanceExportDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent variant="drawer" className="sm:max-w-4xl">
         {/* Mounted only while open, so every visit starts from fresh defaults. */}
         <ExportForm month={month} employee={employee} canPickEmployee={canPickEmployee} onDone={() => onOpenChange(false)} />
       </DialogContent>
@@ -233,7 +233,7 @@ function ExportForm({
 
   return (
     <>
-      <DialogHeader>
+      <DialogHeader icon={FileDown} tone="indigo">
         <DialogTitle>{employee ? t("attendance.exportDialog.titleFor", { name: employee.name }) : t("attendance.exportDialog.title")}</DialogTitle>
         <DialogDescription>{t("attendance.exportDialog.description")}</DialogDescription>
       </DialogHeader>

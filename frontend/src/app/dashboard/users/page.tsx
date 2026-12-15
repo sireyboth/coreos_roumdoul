@@ -235,6 +235,8 @@ export default function UsersPage() {
     {
       id: "login",
       header: t("access.usersPage.colLogin"),
+      // Emails are long: a full card row on phones keeps them on one line instead of breaking mid-word.
+      fullWidthOnMobile: true,
       cell: (user) => (
         <span className="break-all text-muted-foreground">
           {user.email ?? (user.login_id ? <span title={t("access.usersPage.signsInById")}>{t("access.usersPage.idPrefix", { id: user.login_id })}</span> : "—")}
@@ -265,16 +267,21 @@ export default function UsersPage() {
           {
             id: "branches",
             header: t("access.usersPage.colBranches"),
+            fullWidthOnMobile: true,
             sortValue: (user: CompanyUser) =>
               user.branch_ids?.length ? user.branch_ids.map((id) => branches.find((b) => b.id === id)?.name ?? "").join(", ") : t("access.usersPage.allBranches"),
             cell: (user: CompanyUser) =>
               user.branch_ids && user.branch_ids.length > 0 ? (
                 <span className="flex flex-wrap gap-1">
-                  {user.branch_ids.map((id) => (
-                    <Badge key={id} variant="info">
-                      {branches.find((b) => b.id === id)?.name ?? `#${id}`}
-                    </Badge>
-                  ))}
+                  {user.branch_ids.map((id) => {
+                    const branchName = branches.find((b) => b.id === id)?.name ?? `#${id}`;
+                    // Badge never wraps, so a long branch name is capped at the row width and cut with "…"; the full name shows on hover.
+                    return (
+                      <Badge key={id} variant="info" className="max-w-full" title={branchName}>
+                        <span className="truncate">{branchName}</span>
+                      </Badge>
+                    );
+                  })}
                 </span>
               ) : (
                 <Badge variant="outline">{t("access.usersPage.allBranches")}</Badge>

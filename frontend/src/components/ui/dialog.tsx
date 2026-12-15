@@ -228,9 +228,10 @@ function DialogFooter({
       >
         <div
           className={cn(
-            "pointer-events-auto flex items-center justify-end gap-2 border-t bg-popover px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
-            // Phones: buttons share the width and are thumb-sized.
-            "max-sm:*:h-11 max-sm:*:flex-1",
+            "pointer-events-auto flex flex-wrap items-center justify-end gap-2 border-t bg-popover px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+            // Phones: buttons (and links styled as buttons) share the width and are
+            // thumb-sized; anything else, like a hint line, takes a row of its own.
+            "max-sm:[&>a]:h-11 max-sm:[&>a]:flex-1 max-sm:[&>button]:h-11 max-sm:[&>button]:flex-1 max-sm:[&>:not(a,button)]:basis-full",
             className
           )}
           {...props}

@@ -23,7 +23,7 @@ import { useMe } from "@/contexts/me-context";
 import { EmployeeAvatar } from "@/components/dashboard/employees/employee-avatar";
 import { cn } from "@/lib/utils";
 import { displayOrderColumn } from "@/components/dashboard/shared/display-order";
-import { PHONE_SHEET, SheetHandle } from "@/components/dashboard/shared/phone-sheet";
+import { PHONE_SHEET, SIDE_SHEET, SheetHandle } from "@/components/dashboard/shared/phone-sheet";
 import { monthBounds, MonthBar } from "@/components/dashboard/schedules/calendar-shared";
 import { api, ApiError, type AttendanceCorrection, type CorrectionPreview, type ScanType } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
@@ -186,14 +186,15 @@ function CorrectionReviewDialog({
       }}
     >
       <DialogContent
-        // Phones: a sheet that slides up from the bottom edge, like a native app.
-        className={cn("gap-0 p-0 sm:max-w-md", PHONE_SHEET)}
+        // Phones: a sheet that slides up from the bottom edge, like a native app. Wider
+        // screens: a drawer from the right, so the list stays in view behind it.
+        className={cn("flex flex-col gap-0 overflow-hidden p-0 sm:max-w-md", PHONE_SHEET, SIDE_SHEET)}
       >
         {c && (
           <>
             <SheetHandle />
 
-            <div className="flex flex-col gap-5 overflow-y-auto px-5 pt-4 pb-5 sm:pt-5">
+            <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-5 sm:pt-5">
               {/* Who, and where the request stands. */}
               <div className="flex items-center gap-3 pr-8">
                 <EmployeeAvatar name={c.employee.name} photoUrl={c.employee.photo_url} className="size-12 text-sm" />
@@ -672,8 +673,8 @@ export function AttendanceCorrections({
                   </Button>
                 }
               />
-              <DialogContent>
-                <DialogHeader>
+              <DialogContent variant="drawer">
+                <DialogHeader icon={FileEdit} tone="amber">
                   <DialogTitle>{t("attendance.corrections.formTitle")}</DialogTitle>
                   <DialogDescription>{t("attendance.corrections.formDescription")}</DialogDescription>
                 </DialogHeader>

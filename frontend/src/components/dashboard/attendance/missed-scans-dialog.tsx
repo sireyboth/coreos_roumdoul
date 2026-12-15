@@ -144,8 +144,8 @@ export function MissedScansDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="flex max-h-[92vh] flex-col gap-4 sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent variant="drawer" className="sm:max-w-2xl">
+        <DialogHeader icon={ScanLine} tone="amber">
           <DialogTitle>{t("attendance.missedScans.title")}</DialogTitle>
           <DialogDescription>{t("attendance.missedScans.description")}</DialogDescription>
         </DialogHeader>
@@ -204,7 +204,7 @@ export function MissedScansDialog({
           )}
         </div>
 
-        <div className="-mx-6 min-h-40 flex-1 overflow-y-auto border-y border-border px-6">
+        <div className="-mx-5 my-4 min-h-40 border-y border-border px-5">
           {days === null ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{t("common.message.loading")}</p>
           ) : days.length === 0 ? (

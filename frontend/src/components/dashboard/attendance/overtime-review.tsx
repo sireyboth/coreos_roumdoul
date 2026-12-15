@@ -11,6 +11,7 @@ import { DataTable, type DataTableColumn, type DataTableFilter } from "@/compone
 import { monthBounds, MonthBar, parseDate } from "@/components/dashboard/schedules/calendar-shared";
 import { displayOrderColumn } from "@/components/dashboard/shared/display-order";
 import { useApi } from "@/hooks/use-api";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { api, type OvertimeEntry } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { formatMinutes, OVERTIME_TYPE } from "@/lib/schedule";
@@ -38,6 +39,7 @@ export function OvertimeReview({ month, onMonthChange, onChanged }: { month: str
   const entries = data ?? (error ? [] : null);
   const [busy, setBusy] = useState<number | null>(null);
   const [partOf, setPartOf] = useState<OvertimeEntry | null>(null);
+  const part = useLastPresent(partOf);
 
   /** minutes: approve only part of the overtime; left out = all of it. */
   async function review(entry: OvertimeEntry, decision: "approve" | "reject", minutes?: number): Promise<boolean> {
@@ -215,14 +217,16 @@ export function OvertimeReview({ month, onMonthChange, onChanged }: { month: str
         }
       />
 
-      {partOf && (
+      {/* Stays mounted with the last entry while the drawer slides closed. */}
+      {part.shown && (
         <ApprovePartDialog
-          key={partOf.id}
-          entry={partOf}
-          busy={busy === partOf.id}
+          key={part.opens}
+          entry={part.shown}
+          open={partOf !== null}
+          busy={busy === part.shown.id}
           onOpenChange={(open) => !open && setPartOf(null)}
           onApprove={async (minutes) => {
-            if (await review(partOf, "approve", minutes)) setPartOf(null);
+            if (part.shown && (await review(part.shown, "approve", minutes))) setPartOf(null);
           }}
         />
       )}
@@ -231,7 +235,19 @@ export function OvertimeReview({ month, onMonthChange, onChanged }: { month: str
 }
 
 /** Approve fewer hours than were worked, e.g. 2 h of 3.5 h. Only the approved hours are paid. */
-function ApprovePartDialog({ entry, busy, onOpenChange, onApprove }: { entry: OvertimeEntry; busy: boolean; onOpenChange: (open: boolean) => void; onApprove: (minutes: number) => void }) {
+function ApprovePartDialog({
+  entry,
+  open,
+  busy,
+  onOpenChange,
+  onApprove,
+}: {
+  entry: OvertimeEntry;
+  open: boolean;
+  busy: boolean;
+  onOpenChange: (open: boolean) => void;
+  onApprove: (minutes: number) => void;
+}) {
   const t = useT();
   const lang = useLang();
   const worked = entry.overtime_minutes;
@@ -246,8 +262,8 @@ function ApprovePartDialog({ entry, busy, onOpenChange, onApprove }: { entry: Ov
   const valid = wellFormed && total >= 1 && !tooMuch;
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent variant="drawer">
         <form
           className="flex flex-col gap-4"
           onSubmit={(ev) => {
@@ -255,7 +271,7 @@ function ApprovePartDialog({ entry, busy, onOpenChange, onApprove }: { entry: Ov
             if (valid) onApprove(total);
           }}
         >
-          <DialogHeader>
+          <DialogHeader icon={Hourglass} tone="violet">
             <DialogTitle>{t("attendance.overtime.partTitle")}</DialogTitle>
             <DialogDescription>
               {t("attendance.overtime.partText", {

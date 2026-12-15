@@ -21,7 +21,8 @@ use Illuminate\Support\Str;
  * Nobody ever decides their own request: a line manager asking for their own
  * leave goes to the branch approvers. And nobody is stuck waiting on an
  * absent manager — anyone with requests.manage for the branch can step in on
- * the manager's step too; the step records who actually acted.
+ * the manager's step too; the step records who actually acted. That is why
+ * the branch approvers are alerted alongside the line manager.
  */
 final class ApprovalChain
 {
@@ -86,7 +87,9 @@ final class ApprovalChain
 
     /**
      * Who should hear that a request is waiting: the line manager on their
-     * step, otherwise the branch approvers — never the employee themselves.
+     * step (listed first) and every branch approver too, since any of them
+     * may decide and the first decision closes everyone's alert — never the
+     * employee themselves.
      *
      * @return Collection<int, User>
      */
@@ -95,11 +98,13 @@ final class ApprovalChain
         // The waiting step — or, once it is over (e.g. withdrawn), the step it was waiting on.
         $step = $this->currentStep($request) ?? $request->approval?->steps->last();
 
-        $people = $step?->kind === 'manager' && $step->approverUser?->is_active
+        $lineManager = $step?->kind === 'manager' && $step->approverUser?->is_active
             ? collect([$step->approverUser])
-            : $this->directory->managersFor($request->employee, permission: self::MANAGE);
+            : collect();
 
-        return $people
+        return $lineManager
+            ->concat($this->directory->managersFor($request->employee, permission: self::MANAGE))
+            ->unique('id')
             ->reject(fn (User $user) => in_array($user->id, array_filter([$request->employee->user_id, $request->requested_by]), true))
             ->values();
     }

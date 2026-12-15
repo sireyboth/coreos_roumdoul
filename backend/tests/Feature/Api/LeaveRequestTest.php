@@ -335,11 +335,12 @@ class LeaveRequestTest extends TestCase
             ->assertJsonPath('waiting_on.name', 'Sokha')
             ->json('id');
 
-        // Only the line manager is alerted; the branch approver isn't bothered.
+        // The line manager is alerted, and so are the branch approvers and the admin: any of them may decide.
         $alert = $this->alerts($sokha, 'request.leave_requested')->sole();
         $this->assertSame('🌴 Leave request from Dara', $alert->title);
         $this->assertStringContainsString('Annual leave · Thu 8 Oct – Fri 9 Oct · 2 days — Family trip', $alert->body);
-        $this->assertCount(0, $this->alerts($branchApprover, 'request.leave_requested'));
+        $approverAlert = $this->alerts($branchApprover, 'request.leave_requested')->sole();
+        $adminAlert = $this->alerts($this->admin, 'request.leave_requested')->sole();
 
         $this->as($sokha)->getJson('/api/requests?scope=approvals')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.can.decide', true);
         $this->as($sokha)->getJson('/api/requests/waiting-count')->assertJsonPath('count', 1);
@@ -348,7 +349,10 @@ class LeaveRequestTest extends TestCase
         $decided = $this->alerts($this->staff, 'request.leave_decided')->sole();
         $this->assertSame('✅ Leave approved', $decided->title);
         $this->assertSame('Annual leave · Thu 8 Oct – Fri 9 Oct · 2 days — approved by Sokha. Remark: Enjoy', $decided->body);
+        // One decision closes everyone's alert, so nobody acts on it twice.
         $this->assertNotNull($alert->fresh()->resolved_at);
+        $this->assertNotNull($approverAlert->fresh()->resolved_at);
+        $this->assertNotNull($adminAlert->fresh()->resolved_at);
 
         $this->assertEquals(2, $this->balance($this->staff, 'annual')['used']);
     }

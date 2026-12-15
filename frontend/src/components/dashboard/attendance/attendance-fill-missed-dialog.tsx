@@ -8,6 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { api, type AttendanceDay } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
@@ -46,7 +47,7 @@ function positions(days: AttendanceDay[]): Position[] {
  * adjustment with a reason. Real scans stay as they are.
  */
 export function AttendanceFillMissedDialog({
-  days,
+  days: daysProp,
   onOpenChange,
   onDone,
 }: {
@@ -55,6 +56,8 @@ export function AttendanceFillMissedDialog({
   onDone: () => void;
 }) {
   const t = useT();
+  // The last selection, kept while the drawer slides closed (daysProp is then null).
+  const days = useLastPresent(daysProp).shown;
   const [reason, setReason] = useState("");
   const [custom, setCustom] = useState(false);
   const [times, setTimes] = useState<Record<number, string>>({});
@@ -98,9 +101,9 @@ export function AttendanceFillMissedDialog({
   }
 
   return (
-    <Dialog open={days !== null} onOpenChange={close}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
+    <Dialog open={daysProp !== null} onOpenChange={close}>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={CalendarCheck} tone="emerald">
           <DialogTitle>{t("attendance.fillMissed.title")}</DialogTitle>
           <DialogDescription>{t("attendance.fillMissed.description")}</DialogDescription>
         </DialogHeader>

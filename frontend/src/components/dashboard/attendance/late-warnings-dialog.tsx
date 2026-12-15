@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { AlarmClock } from "lucide-react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,8 +53,8 @@ export function LateWarningsDialog({ open, onOpenChange }: { open: boolean; onOp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent variant="drawer">
+        <DialogHeader icon={AlarmClock} tone="rose">
           <DialogTitle>{t("attendance.lateWarnings.title")}</DialogTitle>
           <DialogDescription>{t("attendance.lateWarnings.description")}</DialogDescription>
         </DialogHeader>

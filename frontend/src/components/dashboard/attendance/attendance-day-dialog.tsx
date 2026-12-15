@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, PencilLine, Trash2 } from "lucide-react";
+import { CalendarDays, ExternalLink, PencilLine, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { api, type AttendanceDay, type DaySlot, type ScanDetail } from "@/lib/api";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { useLastPresent } from "@/hooks/use-last-present";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { AttendanceAdjustScans } from "@/components/dashboard/attendance/attendance-adjust-scans";
 import { parseDate } from "@/components/dashboard/schedules/calendar-shared";
@@ -138,7 +139,7 @@ function ScanCard({ title, scan }: { title: string; scan: ScanDetail }) {
  * follows from them. Someone who manages attendance can adjust the scans here.
  */
 export function AttendanceDayDialog({
-  day,
+  day: dayProp,
   onOpenChange,
   canManage = false,
   onAdjusted,
@@ -151,6 +152,8 @@ export function AttendanceDayDialog({
 }) {
   const t = useT();
   const lang = useLang();
+  // The last day shown, kept while the drawer slides closed (dayProp is then null).
+  const day = useLastPresent(dayProp).shown;
   const status = day ? DAY_STATUS[day.status] : null;
   // Which day is being edited, so opening another day starts in the normal view.
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -185,9 +188,9 @@ export function AttendanceDayDialog({
     role === "extra" ? t("attendance.status.exception.extra_scan") : role === "in" ? t("attendance.day.scanIn") : t("attendance.day.scanOut");
 
   return (
-    <Dialog open={day !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+    <Dialog open={dayProp !== null} onOpenChange={onOpenChange}>
+      <DialogContent variant="drawer" className="sm:max-w-2xl">
+        <DialogHeader icon={CalendarDays} tone="sky">
           <DialogTitle>{day?.employee?.name ?? t("attendance.day.title")}</DialogTitle>
           <DialogDescription>
             {day
