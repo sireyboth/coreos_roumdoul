@@ -7,6 +7,7 @@ use App\Models\DayOff;
 use App\Models\Employee;
 use App\Models\Schedule;
 use App\Services\Attendance\AttendanceRecorder;
+use App\Services\Schedules\BulkDayOffService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -50,6 +51,32 @@ class DayOffController extends Controller
         $this->recalculate($employee, $data['date']);
 
         return response()->json($dayOff, 201);
+    }
+
+    /**
+     * The same day(s) off for many employees at once. Days that can't take
+     * one are skipped and counted (see BulkDayOffService). With dry_run it
+     * only reports what it would do.
+     */
+    public function bulk(Request $request, BulkDayOffService $service)
+    {
+        $data = $request->validate([
+            'employee_ids' => ['required', 'array', 'min:1', 'max:'.BulkDayOffService::MAX_EMPLOYEES],
+            'employee_ids.*' => ['integer', 'distinct'],
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'reason' => ['nullable', 'string', 'max:255'],
+            'dry_run' => ['boolean'],
+        ]);
+
+        return $service->add(
+            $request->user()->company_id,
+            array_map('intval', $data['employee_ids']),
+            $data['from'],
+            $data['to'],
+            $data['reason'] ?? null,
+            (bool) ($data['dry_run'] ?? false),
+        );
     }
 
     public function destroy(DayOff $dayOff)

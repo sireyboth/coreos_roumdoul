@@ -185,6 +185,21 @@ export type ScheduleBulkResult = {
   skipped: { holiday: number; day_off: number; already_scheduled: number; employee_left: number; no_hours: number };
 };
 
+export type DayOffBulkInput = {
+  employee_ids: number[];
+  from: string;
+  to: string;
+  reason?: string | null;
+  dry_run?: boolean;
+};
+
+export type DayOffBulkResult = {
+  dry_run: boolean;
+  created: number;
+  // rostered: has a roster entry that day. paid: already in an approved pay run.
+  skipped: { already_off: number; rostered: number; holiday: number; employee_left: number; paid: number };
+};
+
 // A roster entry: a one-day override of the person's assigned schedule.
 export type Schedule = {
   id: number;
@@ -242,6 +257,9 @@ export const schedulesApi = {
   daysOff: {
     create: (data: { employee_id: number; date: string; reason?: string | null }) =>
       request<{ id: number }>("/api/days-off", { method: "POST", body: JSON.stringify(data) }),
+    // The same day(s) off for many people; dry_run only reports what it would do.
+    bulk: (data: DayOffBulkInput) =>
+      request<DayOffBulkResult>("/api/days-off/bulk", { method: "POST", body: JSON.stringify(data) }),
     remove: (id: number) => request<void>(`/api/days-off/${id}`, { method: "DELETE" }),
   },
   schedules: {

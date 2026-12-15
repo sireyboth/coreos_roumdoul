@@ -3,7 +3,7 @@
 import { useStatusDot } from "@/components/dashboard/attendance/day-status-badge";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, ChevronLeft, ChevronRight, ListChecks, Moon, Settings2, Users } from "lucide-react";
+import { CalendarDays, CalendarMinus, ChevronLeft, ChevronRight, ListChecks, Moon, Settings2, Users } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,7 @@ import {
 } from "@/components/dashboard/schedules/calendar-shared";
 import { ExcelActions } from "@/components/dashboard/excel/excel-actions";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
+import { BulkDayOffDialog } from "@/components/dashboard/schedules/bulk-day-off-dialog";
 import { CalendarAgenda } from "@/components/dashboard/schedules/calendar-agenda";
 import { TeamCalendar } from "@/components/dashboard/schedules/team-calendar";
 import { useMe } from "@/contexts/me-context";
@@ -51,6 +52,8 @@ export default function CalendarPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [reloads, setReloads] = useState(0);
   const [selected, setSelected] = useState<CalendarDay | null>(null);
+  // Bumped on each open, so the dialog starts fresh every time.
+  const [bulkDayOff, setBulkDayOff] = useState({ open: false, key: 0 });
 
   // An admin who isn't an employee has no "my calendar" — they pick someone
   // (defaulting to the first person) instead of hitting a "no employee" error.
@@ -114,6 +117,12 @@ export default function CalendarPage() {
                   </button>
                 ))}
               </div>
+              {canManage && (
+                <Button variant="outline" onClick={() => setBulkDayOff((s) => ({ open: true, key: s.key + 1 }))}>
+                  <CalendarMinus className="size-4" />
+                  {t("calendar.bulkDayOff.button")}
+                </Button>
+              )}
               {/* Hours and each person's weekly days off are set on their work schedule. */}
               {canManage && (
                 <Button variant="outline" render={<Link href="/dashboard/work-schedules" />} nativeButton={false}>
@@ -305,6 +314,16 @@ export default function CalendarPage() {
         }}
         onChanged={reload}
       />
+
+      {canManage && (
+        <BulkDayOffDialog
+          key={bulkDayOff.key}
+          employees={employees}
+          open={bulkDayOff.open}
+          onOpenChange={(open) => setBulkDayOff((s) => ({ ...s, open }))}
+          onSaved={reload}
+        />
+      )}
 
     </div>
   );

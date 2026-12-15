@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { hasLeft } from "@/components/dashboard/employees/employee-form";
+import { EmployeePicker } from "@/components/dashboard/schedules/employee-picker";
 import { WEEKDAY_KEYS } from "@/components/dashboard/schedules/calendar-shared";
 import { api, ApiError, Employee, ScheduleBulkInput, ScheduleBulkResult, WorkLocation, WorkSchedule } from "@/lib/api";
 import { weekSummary } from "@/lib/schedule";
@@ -105,7 +105,6 @@ export function BulkScheduleDialog({
   const activeSchedules = useMemo(() => schedules.filter((s) => s.is_active), [schedules]);
 
   const [picked, setPicked] = useState<Set<number>>(() => new Set(fixedEmployee ? [fixedEmployee.id] : []));
-  const [search, setSearch] = useState("");
   const [scheduleId, setScheduleId] = useState("");
   const [locationId, setLocationId] = useState("");
   const [dates, setDates] = useState(() => range("this-week"));
@@ -117,10 +116,6 @@ export function BulkScheduleDialog({
 
   // No hours on any day: made for holiday overrides, so holidays are never skipped for it.
   const overtimeOnly = activeSchedules.find((s) => String(s.id) === scheduleId)?.days.length === 0;
-
-  const term = search.trim().toLowerCase();
-  const shown = roster.filter((e) => !term || [e.name, e.employee_code, e.job_title].some((v) => v?.toLowerCase().includes(term)));
-  const allShownPicked = shown.length > 0 && shown.every((e) => picked.has(e.id));
 
   const days = dates.from && dates.to && dates.to >= dates.from ? Math.round((parse(dates.to).getTime() - parse(dates.from).getTime()) / 86_400_000) + 1 : 0;
   const rangeProblem =
@@ -171,26 +166,6 @@ export function BulkScheduleDialog({
   const previewReady = payload !== null && preview?.key === previewKey;
   const result = previewReady ? preview.data : null;
 
-  function toggleEmployee(id: number) {
-    setPicked((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleAllShown() {
-    setPicked((current) => {
-      const next = new Set(current);
-      for (const e of shown) {
-        if (allShownPicked) next.delete(e.id);
-        else next.add(e.id);
-      }
-      return next;
-    });
-  }
-
   function toggleWeekday(day: number) {
     setWeekdays((current) => (current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort()));
   }
@@ -231,51 +206,7 @@ export function BulkScheduleDialog({
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div className={cn("grid gap-5", !fixedEmployee && "md:grid-cols-2")}>
             {/* People */}
-            {!fixedEmployee && (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <Label>{t("schedules.bulk.employees")}</Label>
-                <span className="text-xs text-muted-foreground">{t("common.table.selected", { n: picked.size })}</span>
-              </div>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t("common.table.search")}
-                  aria-label={t("schedules.bulk.searchEmployees")}
-                  className="pl-8"
-                />
-              </div>
-              <div className="max-h-64 overflow-y-auto rounded-lg border border-border">
-                <label className="flex cursor-pointer items-center gap-2.5 border-b border-border bg-muted/50 px-3 py-2 text-sm font-medium">
-                  <input type="checkbox" checked={allShownPicked} onChange={toggleAllShown} className="size-4 rounded border-input" />
-                  {term ? t("schedules.bulk.selectShown") : t("schedules.bulk.selectAll")}
-                </label>
-                {shown.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">{t("schedules.bulk.noMatch")}</p>}
-                <ul className="divide-y divide-border">
-                  {shown.map((employee) => (
-                    <li key={employee.id}>
-                      <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 text-sm hover:bg-muted/50">
-                        <input
-                          type="checkbox"
-                          checked={picked.has(employee.id)}
-                          onChange={() => toggleEmployee(employee.id)}
-                          className="size-4 rounded border-input"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium">{employee.name}</span>
-                          <span className="block truncate text-xs text-muted-foreground">
-                            {[employee.job_title, employee.department?.name, employee.branch?.name].filter(Boolean).join(" · ") || "—"}
-                          </span>
-                        </span>
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-            )}
+            {!fixedEmployee && <EmployeePicker employees={roster} picked={picked} onChange={setPicked} />}
 
             {/* What and when */}
             <div className="flex flex-col gap-4">
