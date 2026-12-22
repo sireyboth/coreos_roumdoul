@@ -27,6 +27,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { useMe } from "@/contexts/me-context";
 import { useDeviceSetting } from "@/hooks/use-device-setting";
 import { pageLabel, setLang, useLang, useT } from "@/lib/i18n";
+import { revealFrom } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 /*
@@ -92,10 +93,10 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
           "pointer-events-none absolute left-0 top-0 rounded-lg bg-sidebar-accent transition-[transform,height,width,opacity] duration-200 ease-out",
           pill?.visible ? "opacity-100" : "opacity-0",
         )}
-        // Items sit inside padded group boxes, so the pill takes each item's own place and width.
+        // Items sit indented under their heading, so the pill takes each item's own place and width.
         style={{ height: pill?.height ?? 0, width: pill?.width ?? 0, transform: `translate(${pill?.left ?? 0}px, ${pill?.top ?? 0}px)` }}
       />
-      {groups.map((group) => {
+      {groups.map((group, index) => {
         // The group of the page you're on never folds away, so where you are always shows.
         const holdsActive = group.items.some((item) => item.href === activeHref);
         const open = collapsed || group.id === HEADLESS_GROUP || holdsActive || !folded.includes(group.id);
@@ -104,14 +105,13 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
         const GroupIcon = group.icon;
 
         return (
-          // Each group in its own softly tinted box, so pages that belong together read as one block
-          // (minimized too, where the boxes are what tells the groups apart). Not positioned:
-          // the hover pill measures items against the nav.
+          // Groups are split by a thin line, not boxed. Not positioned: the hover pill
+          // measures items against the nav.
           <div
             key={group.id}
             role="group"
             aria-label={label}
-            className={cn("flex flex-col gap-0.5 rounded-xl", !headless && ["p-1 ring-1 ring-inset", group.tint.box])}
+            className={cn("flex flex-col gap-0.5", index > 0 && "border-t border-sidebar-border pt-2")}
           >
             {!collapsed && !headless && (
               <button
@@ -120,11 +120,15 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                 // The group of the page you're on can't fold: there'd be nothing showing where you are.
                 disabled={holdsActive}
                 aria-expanded={open}
-                className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs font-semibold text-sidebar-foreground/70 transition-colors enabled:hover:bg-sidebar-accent/70 enabled:hover:text-sidebar-foreground disabled:cursor-default"
+                className={cn(
+                  "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-bold uppercase tracking-wide transition-colors disabled:cursor-default",
+                  // An outline marks the group you're in.
+                  holdsActive
+                    ? "text-sidebar-foreground ring-1 ring-inset ring-sidebar-foreground/60"
+                    : "text-sidebar-foreground/60 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+                )}
               >
-                <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-md", group.tint.chip)}>
-                  <GroupIcon className="size-3" />
-                </span>
+                <GroupIcon className="size-4 shrink-0" />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {/* Folded: how many pages are inside, so it still says what it holds. */}
                 {!open && (
@@ -136,8 +140,10 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
               </button>
             )}
 
-            {open &&
-              group.items.map((item) => {
+            {open && (
+              // Pages hang off a thin line under their heading (lined up with the heading's icon).
+              <div className={cn("flex flex-col gap-0.5", !collapsed && !headless && "ml-4.25 border-l border-sidebar-border pl-2")}>
+              {group.items.map((item) => {
                 // Corrections etc. live under a nav item's URL — keep the parent lit.
                 const active = item.href === activeHref;
                 const Icon = item.icon;
@@ -167,23 +173,18 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                     <span
                       className={cn(
                         "relative z-10 flex min-w-0 items-center gap-3 transition-colors",
+                        collapsed && "py-0.5",
                         active ? "font-semibold text-sidebar-primary dark:text-white" : "text-sidebar-foreground/75",
                       )}
                     >
-                      <span
-                        className={cn(
-                          "flex size-7 shrink-0 items-center justify-center rounded-md bg-linear-to-br text-white shadow-sm transition-all",
-                          item.tone,
-                          !active && "opacity-80 saturate-75",
-                        )}
-                      >
-                        <Icon className="size-3.5" />
-                      </span>
+                      <Icon className={cn("size-4 shrink-0", !active && "text-sidebar-foreground/55")} />
                       <span className={cn(collapsed ? "sr-only" : "min-w-0 leading-snug")}>{name}</span>
                     </span>
                   </Link>
                 );
               })}
+              </div>
+            )}
           </div>
         );
       })}
@@ -302,7 +303,7 @@ function LanguageButton() {
   return (
     <button
       type="button"
-      onClick={() => setLang(lang === "km" ? "en" : "km")}
+      onClick={(event) => revealFrom(event, () => setLang(lang === "km" ? "en" : "km"))}
       title={t("sidebar.language")}
       aria-label={t("sidebar.language")}
       className="flex h-9 w-full flex-col items-center justify-center rounded-lg border border-input bg-background text-[10px] font-semibold text-muted-foreground shadow-xs transition-colors hover:text-foreground"

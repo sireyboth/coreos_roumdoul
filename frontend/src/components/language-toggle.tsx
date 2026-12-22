@@ -2,6 +2,7 @@
 
 import { Languages } from "lucide-react";
 import { setLang, useLang, useT, type Lang } from "@/lib/i18n";
+import { revealFrom } from "@/lib/reveal";
 import { cn } from "@/lib/utils";
 
 const OPTIONS: { value: Lang; label: string }[] = [
@@ -29,7 +30,8 @@ export function LanguageToggle({ className, showIcon = false }: { className?: st
         <button
           key={option.value}
           type="button"
-          onClick={() => setLang(option.value)}
+          // Clicking the language already in use does nothing, so no animation then.
+          onClick={(event) => lang !== option.value && revealFrom(event, () => setLang(option.value))}
           aria-pressed={lang === option.value}
           className={cn(
             "h-full flex-1 rounded-md px-2.5 transition-colors",

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
+import { revealFrom } from "@/lib/reveal";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -19,12 +20,23 @@ export function ThemeToggle() {
     return <Button variant="outline" size="icon" disabled className="size-9" />;
   }
 
+  // The new theme spreads out as a circle from the button (lib/reveal.ts).
+  function toggleTheme(event: MouseEvent<HTMLButtonElement>) {
+    const next = resolvedTheme === "dark" ? "light" : "dark";
+    revealFrom(event, () => {
+      // next-themes sets the class a moment later; set it now so the new
+      // picture is already in the new theme.
+      document.documentElement.classList.toggle("dark", next === "dark");
+      setTheme(next);
+    });
+  }
+
   return (
     <Button
       variant="outline"
       size="icon"
       className="size-9"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+      onClick={toggleTheme}
       aria-label={t("app.shell.toggleTheme")}
     >
       <Sun className="size-4 scale-100 dark:scale-0" />
