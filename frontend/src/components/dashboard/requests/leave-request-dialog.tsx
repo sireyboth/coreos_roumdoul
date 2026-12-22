@@ -20,7 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, ApiError, type DayPart, type EmployeeRequest, type LeavePreview, type LeaveType } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { translateNow, useLang, useT } from "@/lib/i18n";
-import { DAY_PART_KEY, dateList, dayCount } from "@/lib/requests";
+import { DAY_PART_KEY, dateList, dayCount, overLimitText } from "@/lib/requests";
 import { cn } from "@/lib/utils";
 
 const SELECT_CLASS = "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm outline-none";
@@ -116,10 +116,17 @@ export function LeaveRequestDialog({
 
   const current = preview?.key === inputKey ? preview : null;
   const checking = input !== null && current === null;
-  // A missing file is only a problem until one is chosen.
-  const problems = Object.entries(current?.data?.problems ?? {}).filter(([field]) => !(field === "attachment" && file));
+  // Recording leave for someone over the type's monthly limit is allowed with a reason;
+  // the warning below says so, and the server keeps it for the approver.
+  const overLimit = forSomeoneElse ? (current?.data?.over_monthly_limit ?? null) : null;
+  const needsReason = overLimit !== null;
+  // A missing file is only a problem until one is chosen; a missing reason likewise.
+  const problems = Object.entries(current?.data?.problems ?? {}).filter(
+    ([field]) => !(field === "attachment" && file) && !(field === "reason" && needsReason),
+  );
   const needsFile = Boolean(current?.data?.attachment_required);
-  const canSend = !saving && !checking && Boolean(current?.data) && problems.length === 0 && (!needsFile || file !== null);
+  const canSend =
+    !saving && !checking && Boolean(current?.data) && problems.length === 0 && (!needsFile || file !== null) && (!needsReason || reason.trim() !== "");
 
   function changeStart(value: string) {
     setStart(value);
@@ -265,9 +272,16 @@ export function LeaveRequestDialog({
             </Alert>
           )}
 
+          {overLimit && type && (
+            <Alert variant="warning" title={t("leave.shared.overLimitTitle")}>
+              <p>{overLimitText(overLimit, type.name, lang)}</p>
+              <p>{t("leave.leaveDialog.overLimitReason")}</p>
+            </Alert>
+          )}
+
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="leave-reason">
-              {t("common.field.reason")} {t("common.field.optional")}
+              {needsReason ? t("leave.leaveDialog.reasonRequired") : `${t("common.field.reason")} ${t("common.field.optional")}`}
             </Label>
             <Textarea id="leave-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={1000} placeholder={t("leave.leaveDialog.reasonPlaceholder")} />
           </div>

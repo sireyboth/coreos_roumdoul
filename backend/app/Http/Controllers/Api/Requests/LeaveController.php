@@ -197,6 +197,8 @@ class LeaveController extends Controller
             'attachment_from_days' => ['nullable', 'numeric', 'between:0.5,366'],
             'min_notice_days' => ['nullable', 'integer', 'between:0,365'],
             'max_days_per_request' => ['nullable', 'numeric', 'between:0.5,366'],
+            // Per calendar month; staff are held to it, HR recording leave for them may go over with a reason.
+            'max_days_per_month' => ['nullable', 'numeric', 'between:0.5,31'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'between:0,9999'],

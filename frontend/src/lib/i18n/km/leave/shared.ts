@@ -47,6 +47,8 @@ export const shared: Dictionary["leave"]["shared"] = {
   chooseFile: "សូមជ្រើសរើសឯកសារ ឬថតរូប",
   documentOptional: "ឯកសារភ្ជាប់ (ស្រេចចិត្ត)",
   cantSendYet: "មិនទាន់អាចដាក់ស្នើបានទេ",
+  overLimitTitle: "លើសចំនួនកំណត់ប្រចាំខែ",
+  overLimit: "{type} {total} ថ្ងៃ ក្នុងខែ {month}។ ចំនួនកំណត់គឺ {limit} ថ្ងៃក្នុងមួយខែ។",
   approveNow: "អនុម័តភ្លាមៗ",
   sending: "កំពុងដាក់ស្នើ…",
   sendRequest: "ដាក់ស្នើសំណើ",

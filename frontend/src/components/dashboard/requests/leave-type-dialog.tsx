@@ -39,6 +39,7 @@ function toForm(t: LeaveType | null): Form {
     attachment_from_days: s(t?.attachment_from_days),
     min_notice_days: s(t?.min_notice_days),
     max_days_per_request: s(t?.max_days_per_request),
+    max_days_per_month: s(t?.max_days_per_month),
     gender: t?.gender ?? "",
     sort_order: s(t?.sort_order),
     requires_balance: t?.requires_balance ?? false,
@@ -65,6 +66,7 @@ function toPayload(f: Form): LeaveTypeInput {
     attachment_from_days: n(f.attachment_from_days),
     min_notice_days: n(f.min_notice_days),
     max_days_per_request: n(f.max_days_per_request),
+    max_days_per_month: n(f.max_days_per_month),
     gender: (f.gender || null) as LeaveType["gender"],
     sort_order: n(f.sort_order),
     requires_balance: limited,
@@ -217,8 +219,15 @@ export function LeaveTypeDialog({ type, open, onOpenChange, onSaved }: { type: L
                     ]}
                   />
                 </FormField>
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Num id="lt-max" label={t("leave.policyPage.maxDays")} value={form.max_days_per_request} onChange={(v) => set({ max_days_per_request: v })} />
+                  <Num
+                    id="lt-max-month"
+                    label={t("leave.policyPage.maxPerMonth")}
+                    value={form.max_days_per_month}
+                    onChange={(v) => set({ max_days_per_month: v })}
+                    hint={t("leave.policyPage.maxPerMonthHint")}
+                  />
                   <Num id="lt-doc" label={t("leave.policyPage.documentFrom")} value={form.attachment_from_days} onChange={(v) => set({ attachment_from_days: v })} hint={t("leave.policyPage.documentHint")} />
                   <Num id="lt-notice" label={t("leave.policyPage.notice")} value={form.min_notice_days} onChange={(v) => set({ min_notice_days: v })} step="1" />
                 </div>

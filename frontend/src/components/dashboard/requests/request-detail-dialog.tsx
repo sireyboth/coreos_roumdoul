@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Ban, Check, FileText, Pencil, Trash2, X } from "lucide-react";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
@@ -13,7 +14,7 @@ import { useMe } from "@/contexts/me-context";
 import { api, photoSrc, type EmployeeRequest, type LeaveType } from "@/lib/api";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { dateLocale, useLang, useT, type Lang } from "@/lib/i18n";
-import { DAY_PART_KEY, REQUEST_STATUS, dateList, requestAmount, requestDates, requestLabel, shortDate } from "@/lib/requests";
+import { DAY_PART_KEY, REQUEST_STATUS, dateList, overLimitText, requestAmount, requestDates, requestLabel, shortDate } from "@/lib/requests";
 import { cn } from "@/lib/utils";
 
 function when(iso: string | null, lang: Lang): string {
@@ -251,6 +252,13 @@ export function RequestDetailDialog({
                 )}
                 {r.pay_note && <p className="text-xs font-medium text-foreground">{r.pay_note}</p>}
               </div>
+
+              {/* Sent by HR over the type's monthly limit: shown before deciding, with the reason below. */}
+              {r.over_monthly_limit && (
+                <Alert variant="warning" title={t("leave.shared.overLimitTitle")}>
+                  {overLimitText(r.over_monthly_limit, r.leave_type?.name ?? r.label, lang)}
+                </Alert>
+              )}
 
               {typeEdit && (
                 <div className="flex flex-col gap-2.5 rounded-md border border-border px-3 py-3">
