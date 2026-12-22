@@ -5,8 +5,11 @@ export const sidebar = {
   // ── Menu groups ───────────────────────────────────────────────────
   group: {
     overview: "Overview",
-    time: "Time & Attendance",
+    attendance: "Attendance",
+    leave: "Leave",
+    schedules: "Schedules",
     payroll: "Payroll",
+    people: "People",
     organization: "Organization",
     access: "Access",
   },
@@ -42,6 +45,7 @@ export const sidebar = {
 
   // ── Modules list ──────────────────────────────────────────────────
   modules: "Modules",
+  modulesOn: "{n} on",
   module: {
     attendance: "Attendance",
     hr: "HR",
@@ -57,6 +61,8 @@ export const sidebar = {
   member: "Member",
   signOut: "Sign out",
   mainMenu: "Main menu",
+  collapse: "Minimize menu",
+  expand: "Expand menu",
 
   // ── Language switch (components/language-toggle.tsx) ──────────────
   language: "Language",
