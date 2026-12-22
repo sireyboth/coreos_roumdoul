@@ -15,6 +15,7 @@ import {
   shiftMonth,
   TYPE_STYLES,
   HalfDayShade,
+  OvertimeDot,
   halfDayLabel,
   halfDayLeave,
   WEEKDAY_KEYS,
@@ -234,6 +235,7 @@ export function TeamCalendar({ canManage, refreshKey = 0 }: { canManage: boolean
                       day.schedule ? `${day.schedule.name} ${slotsSummary(day.schedule.slots, lang)}` : null,
                       day.scans?.length ? t("calendar.team.tipScans", { scans: day.scans.join(", ") }) : null,
                       attendance ? t(`calendar.shared.attendance.${attendance}`) : null,
+                      day.overtime_planned ? t("calendar.shared.overtimePlanned") : null,
                     ]
                       .filter(Boolean)
                       .join(" — ");
@@ -262,6 +264,7 @@ export function TeamCalendar({ canManage, refreshKey = 0 }: { canManage: boolean
                               className={cn("absolute right-0.5 top-0.5 size-1.5 rounded-full", statusDot(attendance))}
                             />
                           )}
+                          {day.overtime_planned && <OvertimeDot className="absolute bottom-0.5 left-0.5" />}
                         </button>
                       </td>
                     );
@@ -288,6 +291,10 @@ export function TeamCalendar({ canManage, refreshKey = 0 }: { canManage: boolean
             <span className="absolute inset-y-0 left-0 w-1/2 bg-violet-500/60" />
           </span>
           {t("calendar.shared.halfDayLegend")}
+        </span>
+        <span className="flex items-center gap-1.5">
+          <OvertimeDot className="size-2" />
+          {t("calendar.shared.overtimePlanned")}
         </span>
         {(Object.keys(ATTENDANCE) as CalendarAttendance[]).map((status) => (
           <span key={status} className="flex items-center gap-1.5">

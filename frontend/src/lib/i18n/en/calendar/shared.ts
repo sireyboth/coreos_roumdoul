@@ -33,6 +33,7 @@ export const shared = {
   morning: "morning",
   afternoon: "afternoon",
   halfDayLegend: "Half-day leave",
+  overtimePlanned: "Overtime planned",
   silDay: "Sil day",
   silDayLegend: "Sil day (ថ្ងៃសីល)",
 
@@ -63,5 +64,28 @@ export const shared = {
     rosterEnd: ".",
     added: "Day off added",
     removed: "Day off removed",
+  },
+
+  // ── Overtime on one day (day dialog) ──────────────────────────────
+  overtime: {
+    title: "Overtime for {name} this day",
+    schedule: "Work schedule",
+    note: "Note",
+    notePlaceholder: "Optional — e.g. Stock count",
+    hintOffDay: "Every hour worked this day counts as overtime.",
+    hintWorkDay: "Their normal hours stay the same; only time worked beyond them counts as overtime.",
+    needsApproval: "A manager approves it before it counts.",
+    autoApproved: "It counts without approval.",
+    noneOffDay: "No overtime-only work schedule yet (one with no hours and overtime on). Create one in",
+    noneWorkDay: "No work schedule with hours and overtime on yet. Create one in",
+    schedulesLink: "Work Schedules",
+    add: "Add overtime",
+    added: "Overtime added",
+    planned: "Overtime planned on the roster: {schedule}",
+    remove: "Remove overtime",
+    removeTitle: "Remove overtime?",
+    removeText:
+      "Remove the overtime for {name} on {date}? The day goes back to their usual schedule, so overtime worked that day may no longer count.",
+    removed: "Overtime removed",
   },
 };

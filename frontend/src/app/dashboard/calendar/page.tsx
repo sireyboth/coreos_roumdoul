@@ -17,6 +17,7 @@ import {
   TYPE_STYLES,
   WEEKDAY_KEYS,
   HalfDayShade,
+  OvertimeDot,
   halfDayLabel,
   halfDayLeave,
 } from "@/components/dashboard/schedules/calendar-shared";
@@ -233,6 +234,11 @@ export default function CalendarPage() {
                         )}
                       >
                         {halfDay && <HalfDayShade part={halfDay.part} className="-z-10" />}
+                        {day.overtime_planned && (
+                          <span className="absolute bottom-1 left-1 flex sm:bottom-1.5 sm:left-1.5" title={t("calendar.shared.overtimePlanned")}>
+                            <OvertimeDot className="size-2" />
+                          </span>
+                        )}
                         <span className="flex w-full items-center justify-between">
                           {/* Red number for any Cambodian holiday, as in the team view; only a company holiday colours the whole cell. */}
                           <span className={cn("font-medium", khmerHoliday && "text-destructive", isToday && "text-primary")}>
@@ -286,6 +292,10 @@ export default function CalendarPage() {
                         <span className="absolute inset-y-0 left-0 w-1/2 bg-violet-500/60" />
                       </span>
                       {t("calendar.shared.halfDayLegend")}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <OvertimeDot className="size-2" />
+                      {t("calendar.shared.overtimePlanned")}
                     </span>
                   {(Object.keys(ATTENDANCE) as CalendarAttendance[]).map((status) => (
                     <span key={status} className="flex items-center gap-1.5">

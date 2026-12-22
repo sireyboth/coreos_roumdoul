@@ -121,6 +121,42 @@ class CalendarTest extends TestCase
         $this->assertSame('override', $day['schedule']['source']);
         $this->assertCount(4, $day['schedule']['slots']);
         $this->assertSame($override->id, $day['schedule_id']);
+        $this->assertSame($split->id, $day['roster_work_schedule_id']);
+    }
+
+    public function test_a_work_day_says_whether_its_schedule_counts_overtime(): void
+    {
+        $this->assignSchedule($this->employee, $this->schedule, '2026-09-01'); // overtime off
+        $withOt = $this->makeWorkSchedule($this->company, attributes: ['name' => 'Day + OT', 'overtime_mode' => 'after_last_out']);
+        $this->overrideOn($this->employee, $withOt, '2026-09-18');
+
+        $calendar = $this->month();
+
+        $this->assertFalse($this->day($calendar, '2026-09-17')['schedule']['overtime']);
+        $this->assertTrue($this->day($calendar, '2026-09-18')['schedule']['overtime']);
+        // Only the roster day with an overtime schedule is marked as planned overtime.
+        $this->assertTrue($this->day($calendar, '2026-09-18')['overtime_planned']);
+        $this->assertFalse($this->day($calendar, '2026-09-17')['overtime_planned']);
+    }
+
+    public function test_an_overtime_only_roster_day_still_says_which_schedule_it_uses(): void
+    {
+        // Sundays off; overtime planned on Sunday the 20th with a schedule that has no hours.
+        $this->assignSchedule($this->employee, $this->schedule, '2026-09-01', daysOff: [0]);
+        $otOnly = $this->makeWorkSchedule($this->company, attributes: ['name' => 'OT', 'overtime_mode' => 'after_last_out'], weekdays: []);
+        $override = $this->overrideOn($this->employee, $otOnly, '2026-09-20');
+
+        $calendar = $this->month();
+        $day = $this->day($calendar, '2026-09-20');
+
+        // No hours, so it isn't a work day and 'schedule' stays null...
+        $this->assertSame('weekly_off', $day['type']);
+        $this->assertNull($day['schedule']);
+        // ...but the roster entry and its schedule are there, so the day dialog can offer to remove it.
+        $this->assertSame($override->id, $day['schedule_id']);
+        $this->assertSame($otOnly->id, $day['roster_work_schedule_id']);
+        $this->assertTrue($day['overtime_planned']);
+        $this->assertNull($this->day($calendar, '2026-09-13')['roster_work_schedule_id']); // a plain Sunday off
     }
 
     public function test_yearly_holidays_show_up_in_other_years_months(): void

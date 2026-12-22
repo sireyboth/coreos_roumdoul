@@ -293,7 +293,7 @@ class CalendarController extends Controller
             'resolver' => new ScheduleResolver($request->user()->company, $ids, $from, $to),
             'days' => AttendanceDay::query()->whereIn('employee_id', $ids)
                 ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->get()->keyBy($key),
-            'overrides' => Schedule::query()->with('workLocation')->whereIn('employee_id', $ids)
+            'overrides' => Schedule::query()->with(['workLocation', 'workSchedule:id,overtime_mode'])->whereIn('employee_id', $ids)
                 ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->get()->keyBy($key),
             'daysOff' => DayOff::query()->whereIn('employee_id', $ids)
                 ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->get()->keyBy($key),
@@ -364,6 +364,8 @@ class CalendarController extends Controller
                     'id' => $expected->workScheduleId,
                     'name' => $expected->scheduleName,
                     'source' => $expected->source,
+                    // Whether this day's schedule counts overtime at all (its rules, as in effect that day).
+                    'overtime' => ($expected->rules['overtime_mode'] ?? 'off') !== 'off',
                     'slots' => array_map(fn (array $slot) => [
                         'type' => $slot['type'],
                         'time' => $slot['time'],
@@ -372,6 +374,14 @@ class CalendarController extends Controller
                 ] : null,
                 // The roster entry behind an override, so it can be edited or removed.
                 'schedule_id' => $override?->id,
+                // The work schedule that roster entry uses. Sent even when the day has no hours
+                // (an overtime-only schedule leaves 'schedule' null), so the day dialog can tell
+                // that overtime is already planned and offer to remove it.
+                'roster_work_schedule_id' => $override?->work_schedule_id,
+                // Overtime put on the roster for this day (a roster entry whose schedule counts
+                // overtime), so the calendar can mark it. Overtime a usual schedule counts on its
+                // own isn't "planned" and isn't marked.
+                'overtime_planned' => $override !== null && ($override->workSchedule->overtime_mode ?? 'off') !== 'off',
                 'work_location' => $override?->workLocation?->name,
                 'attendance' => $attendance,
                 'late_minutes' => $record?->late_minutes ?: null,

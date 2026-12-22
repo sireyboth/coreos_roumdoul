@@ -24,9 +24,21 @@ export type CalendarDay = {
   leave?: { type: string; part: DayPart } | null;
   day_off_id: number | null;
   // What was planned: the schedule's slots for this weekday, and where it came from.
-  schedule: { id: number; name: string; source: "assignment" | "override"; slots: ScheduleSlot[] } | null;
+  schedule: {
+    id: number;
+    name: string;
+    source: "assignment" | "override";
+    // Whether this day's schedule counts overtime at all.
+    overtime?: boolean;
+    slots: ScheduleSlot[];
+  } | null;
   // The roster entry behind an override (to edit or remove it).
   schedule_id: number | null;
+  // The work schedule that roster entry uses; set even when the day has no hours
+  // (an overtime-only schedule leaves `schedule` null).
+  roster_work_schedule_id?: number | null;
+  // Overtime put on the roster for this day (marked with a violet dot). Missing in the Team view = false.
+  overtime_planned?: boolean;
   work_location: string | null;
   // What actually happened; null for future days and days with nothing planned.
   attendance: CalendarAttendance | null;

@@ -110,7 +110,7 @@ Time & Attendance → "Holidays". Everyone can view and export; admins and manag
 **Overtime on holidays** — there is no single switch that applies overtime to all holidays. Overtime rates are set in Payroll Settings → Overtime component. To have people work on holidays:
 
 1. Create an Overtime-only schedule (see above).
-2. Employees → "Roster" → "Add to roster": pick the people and that schedule, set From/To to the holiday date(s), "Add N roster days".
+2. Employees → "Roster" → "Add to roster": pick the people and that schedule, set From/To to the holiday date(s), "Add N roster days". For one person on one day, you can also click the day in Calendar → "Team" (see below).
 
 All their hours then count as holiday overtime and nobody is marked late or absent. Careful: with an overtime-only schedule, every ticked weekday in the date range gets the entry ("Skip public holidays" disappears), so keep the range to the holidays themselves. To run a normal work day on a holiday, roster a normal schedule instead: late and absence then apply, and extra time is holiday overtime.
 
@@ -247,6 +247,8 @@ Time & Attendance → "Status Codes" (people who manage attendance): how every s
 "Calendar" → "Team" shows everyone's month, with today's scheduled, present, late, absent and off counts. "Individual" shows one person. "Agenda" lists holidays, leave, days off and absences.
 
 **Mark a day off**: click the day → optional reason → "Mark as day off". Not on holidays, leave days, roster days or locked months. "Remove this day off" undoes it.
+
+**Overtime for one person on one day** (people who manage the roster): click the day → the "Overtime for … this day" box → pick the "Work schedule", optional "Note" → "Add overtime". It saves the same one-day roster change as Employees → "Roster", just faster. On a day off, holiday or a day with nothing planned, the list shows Overtime-only schedules: every hour worked counts as overtime. On a work day whose usual schedule has overtime off, it shows schedules with hours and overtime on: normal hours stay normal and only extra time is overtime. The box doesn't show on a work day that already counts overtime, on a personal day off or on leave. If the list is empty, create the right schedule in Work Schedules first. The line under the list says whether a manager must approve the overtime. "Remove overtime" (it asks first) takes it off the roster again. A day with overtime on the roster has a small violet dot in its bottom-left corner, in both Team and Individual ("Overtime planned" in the legend).
 
 **Add days off for many people** (header button "Add days off", people who manage the roster): pick employees (search, "Select everyone"), "From"/"To" (same date for one day, up to 31 days), an optional reason. The preview says how many days off will be added and what is skipped: people already off that day, people on the roster that day, holidays, people who have left, and days already paid. Then "Add N days off". Each person gets a normal day off, removable one by one from the day. A locked month is refused. If the whole company is off, add a holiday instead.
 

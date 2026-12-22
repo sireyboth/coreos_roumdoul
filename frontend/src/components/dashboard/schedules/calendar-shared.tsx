@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Moon } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Moon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,9 @@ import { dateLocale, translate, useLang, useT, type Lang } from "@/lib/i18n";
 import { khmerDay } from "@/lib/khmer";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { EXCEPTIONS, formatMinutes, slotsSummary } from "@/lib/schedule";
+import { cn } from "@/lib/utils";
 import { AttendanceMarkBadge } from "@/components/dashboard/attendance/day-status-badge";
+import { OvertimeDayBox } from "@/components/dashboard/schedules/overtime-day-box";
 
 // English names, kept for code that hasn't moved to keys. On screen use
 // t(`calendar.shared.weekday.short.${WEEKDAY_KEYS[day]}`) (also .min and .full).
@@ -59,6 +61,14 @@ export function HalfDayShade({ part, className }: { part: "am" | "pm"; className
       className={`pointer-events-none absolute inset-y-0 w-1/2 bg-violet-500/25 ${part === "am" ? "left-0 rounded-l-[inherit]" : "right-0 rounded-r-[inherit]"} ${className ?? ""}`}
     />
   );
+}
+
+/**
+ * Overtime put on the roster for the day: a violet dot in the cell's bottom-left corner,
+ * away from the attendance dot (top-right). Also used, without `className`, in the legend.
+ */
+export function OvertimeDot({ className }: { className?: string }) {
+  return <span aria-hidden className={cn("size-1.5 rounded-full bg-violet-500 ring-1 ring-background", className)} />;
 }
 
 // `label` is English; on screen use t(`calendar.shared.attendance.${status}`).
@@ -175,8 +185,9 @@ export function DayDialog({
 
   return (
     <Dialog open={day !== null} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      {/* A drawer: the day can hold a lot (Khmer date, scans, overtime, day off), so it scrolls. */}
+      <DialogContent variant="drawer">
+        <DialogHeader icon={CalendarDays} tone="sky">
           <DialogTitle>{heading}</DialogTitle>
           <DialogDescription>{employee?.name}</DialogDescription>
         </DialogHeader>
@@ -261,6 +272,17 @@ export function DayDialog({
                   </Badge>
                 ))}
               </div>
+            )}
+
+            {canManage && employee && (
+              <OvertimeDayBox
+                day={day}
+                employee={employee}
+                onDone={() => {
+                  onOpenChange(false);
+                  onChanged();
+                }}
+              />
             )}
 
             {canManage && (day.type === "none" || day.type === "weekly_off" || (day.type === "work" && day.schedule?.source === "assignment")) && (
