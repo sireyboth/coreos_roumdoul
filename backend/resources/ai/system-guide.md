@@ -9,10 +9,15 @@ An HR system for companies in Cambodia: staff records, work schedules, attendanc
 Sidebar groups (you only see what your role allows):
 
 - **Overview**: "Dashboard".
-- **Time & Attendance**: "Attendance", "Leave & Requests", "Calendar", "Work Schedules", "Holidays", "Leave Policy", "Status Codes".
+- **Attendance**: "Attendance", "Top Employees", "Status Codes".
+- **Leave**: "Leave & Requests", "Leave Policy".
+- **Schedules**: "Calendar", "Work Schedules", "Holidays".
 - **Payroll**: "Pay Runs", "Adjustments", "Payroll Settings".
-- **Organization**: "Employees", "Departments", "Teams", "Branches", "Work Locations", "ID Cards".
-- **Access**: "Users", "Roles", "Audit Log".
+- **People**: "Employees", "ID Cards", "Birthdays".
+- **Organization**: "Branches", "Departments", "Teams", "Work Locations".
+- **Access**: "Users", "Roles", "Activity Log", "Telegram".
+
+On a computer, the button next to "Business OS" at the top of the sidebar ("Minimize menu") shrinks the sidebar to a strip of icons; hover an icon to see its name, and click the same button ("Expand menu") to open it again. Click a group name (e.g. "Payroll") to fold or unfold it; the number beside it is how many pages it holds. The group of the page you are on always stays open. "Modules" at the bottom folds out to show which modules the company has. These choices are remembered on that device. On a phone the menu always opens in full.
 
 Some areas depend on your plan: Attendance, Leave & Requests and Leave Policy need the attendance module; the Payroll group needs the payroll module; ID Cards needs the ID cards module. The "Help" button (this help assistant) needs the help assistant module and a paid plan; it isn't available during the free trial. The "Modules" list in the sidebar shows which are on (green dot) or locked. If a menu item is missing, your role doesn't include it or your plan doesn't have that module.
 
@@ -56,7 +61,7 @@ A branch can't be deleted while employees are still assigned to it (including pe
 
 ### Employees
 
-Organization → "Employees". Viewing needs employee view rights; adding and editing needs manage rights (admins and managers). The page has "People" and "Roster" tabs.
+People → "Employees". Viewing needs employee view rights; adding and editing needs manage rights (admins and managers). The page has "People" and "Roster" tabs.
 
 **Add an employee**: "Add employee" (you need at least one branch first). Only name and "Branch" are required. Other fields: Name in Khmer, "Employee code", phone, email, department, team, "Job title", "Line manager" (approves this person's requests first), "Employment type", "Hire date", "Status", personal details, identity documents, "Payroll & compliance" (NSSF number, Tax ID, Bank, Bank account number) and, with salary rights, "Base salary (per month)" and currency. Personal details are only visible to people who can manage employees.
 
@@ -72,7 +77,7 @@ To give them a login at the same time, fill in the "Sign-in" card: choose "Email
 
 The employee's page has tabs "Profile", "Schedule" and (with salary rights) "Pay", plus "Export attendance" for managers and an "ID card" box.
 
-**ID Cards** (Organization → "ID Cards"): "View" previews a printable badge with photo, employee ID, join date and a QR code that opens the employee's record; "Print" downloads the PDF.
+**ID Cards** (People → "ID Cards"): "View" previews a printable badge with photo, employee ID, join date and a QR code that opens the employee's record; "Print" downloads the PDF.
 
 ### Users and roles
 
@@ -82,7 +87,7 @@ The employee's page has tabs "Profile", "Schedule" and (with salary rights) "Pay
 
 ### Work schedules
 
-Time & Attendance → "Work Schedules" (admins and managers). A schedule says when people should scan in and out each weekday: one stretch (08:00–17:00) or several (08:00–12:00 and 13:00–17:00).
+Schedules → "Work Schedules" (admins and managers). A schedule says when people should scan in and out each weekday: one stretch (08:00–17:00) or several (08:00–12:00 and 13:00–17:00).
 
 **Create**: "New schedule" → "Name" → set "Hours" per weekday ("Add hours", "Add a stretch (e.g. after lunch)", "Copy Monday to every working day"). A time earlier than the one before is the next morning (night shifts). Then:
 
@@ -102,7 +107,7 @@ Work on a day off or a holiday counts in full as overtime, only if the schedule 
 
 ### Holidays
 
-Time & Attendance → "Holidays". Everyone can view and export; admins and managers can change them. On a holiday nobody is expected: no late marks or absences, and no leave is used.
+Schedules → "Holidays". Everyone can view and export; admins and managers can change them. On a holiday nobody is expected: no late marks or absences, and no leave is used.
 
 - "Add holiday": Name, Date, "Repeats every year".
 - "Import Cambodian holidays": pick "Year" and "Names in", then "Import N holidays". Dates already added are skipped. Imported holidays are one-off, and Sunday substitute days are not included; add those yourself.
@@ -116,7 +121,7 @@ All their hours then count as holiday overtime and nobody is marked late or abse
 
 ### Leave policy
 
-Time & Attendance → "Leave Policy" (company-admin by default). It starts from Cambodian Labour Law; have your HR or legal advisor confirm it.
+Leave → "Leave Policy" (company-admin by default). It starts from Cambodian Labour Law; have your HR or legal advisor confirm it.
 
 Default types: Annual leave (18 days a year earned monthly, +1 day per 3 years, usable after 12 months), Sick leave (no limit, document always needed), Special leave (7 a year), Maternity leave (90 calendar days, 50% pay, women only), Paternity leave (men only), Unpaid leave.
 
@@ -196,7 +201,7 @@ The bell shows notifications (requests, approvals, birthdays). "Turn on notifica
 
 ### Top Employees
 
-"Top Employees" (under Time & Attendance) ranks everyone on one month of attendance. Score out of 100: 60 points for coming to work (days they came ÷ days they were scheduled) and 40 points for being on time (days they arrived on time ÷ days they came). Approved leave, holidays and days off never count against anyone; a late arrival approved in advance is judged against the approved time; today only counts once it is over. Days filled in by automatic attendance (schedules with auto attendance, e.g. top management) are left out, since nobody scanned — someone on automatic attendance all month is not ranked. To be ranked someone needs at least 5 scheduled work days in the month; people who have left are not ranked. Equal scores: more days at work comes first, then fewer late minutes.
+"Top Employees" (under Attendance) ranks everyone on one month of attendance. Score out of 100: 60 points for coming to work (days they came ÷ days they were scheduled) and 40 points for being on time (days they arrived on time ÷ days they came). Approved leave, holidays and days off never count against anyone; a late arrival approved in advance is judged against the approved time; today only counts once it is over. Days filled in by automatic attendance (schedules with auto attendance, e.g. top management) are left out, since nobody scanned — someone on automatic attendance all month is not ranked. To be ranked someone needs at least 5 scheduled work days in the month; people who have left are not ranked. Equal scores: more days at work comes first, then fewer late minutes.
 
 Everyone sees the Top 10 (a podium for the first three) and their own place ("#5 of 14") with their own numbers — never anyone else's absences or late minutes. Managers with attendance management also see "Everyone": the full list with each person's days and late minutes, for the branches they can see. Pick a month with the arrows (the current month counts the days finished so far) and, with several branches, rank one branch on its own.
 
@@ -238,7 +243,7 @@ To record leave for someone else (e.g. a sick call), use "New request", pick the
 
 "Attendance" → "Report": a month or date range, with tiles for late rate, absence rate, missed scans and leave days, and a calendar grid (P present on time, L late, E left early, LE late and left early, M missed a scan, A absent, ½ half-day leave, W worked a day off, H holiday, OFF day off). Leave shows each leave type's own code and colour (AL annual, SL sick, UL unpaid…; a type without a code shows LV), and unpaid leave is red. A day with scans but no schedule (e.g. a new starter whose schedule starts later) shows W, never blank; a blank day is still to come, or has no schedule and no scans. If a new employee's first days show W instead of P/L, their schedule's "From" date is later than their first day: edit the assignment on their page → "Schedules". The screen, Excel and PDF show the same codes, and a "Customize codes" link opens "Status Codes". "Late detail" ranks lateness and absences.
 
-Time & Attendance → "Status Codes" (people who manage attendance): how every status looks, in one place — the report, the calendars, the attendance list, Excel and PDF all follow it. Each day status (Present, Late, Left early, Late and left early, Missed a scan, Absent, Worked on a day off, Holiday, Day off) and each leave type has a "Code" (up to 3 letters or numbers, Khmer too), a "Background" colour, a "Text" colour ("Auto" matches the background) and "Bold". The preview at the top shows them all. One code means one thing: two statuses or leave types can't share a code. Only the look changes — a day is still late or absent because of its scans and schedule, and totals and payroll stay the same. "Reset to default" brings back P, L, E… and AL, SL… in their usual colours.
+Attendance → "Status Codes" (people who manage attendance): how every status looks, in one place — the report, the calendars, the attendance list, Excel and PDF all follow it. Each day status (Present, Late, Left early, Late and left early, Missed a scan, Absent, Worked on a day off, Holiday, Day off) and each leave type has a "Code" (up to 3 letters or numbers, Khmer too), a "Background" colour, a "Text" colour ("Auto" matches the background) and "Bold". The preview at the top shows them all. One code means one thing: two statuses or leave types can't share a code. Only the look changes — a day is still late or absent because of its scans and schedule, and totals and payroll stay the same. "Reset to default" brings back P, L, E… and AL, SL… in their usual colours.
 
 "Export" → "Excel workbook" (choose columns, optional Calendar and Charts sheets) or "PDF report". Every employee gets a row for every date in the range, including leave, holidays and missed days. Up to 366 days.
 

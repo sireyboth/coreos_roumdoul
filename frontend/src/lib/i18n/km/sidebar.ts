@@ -6,8 +6,11 @@ export const sidebar: Dictionary["sidebar"] = {
   // ── Menu groups ───────────────────────────────────────────────────
   group: {
     overview: "ទិដ្ឋភាពទូទៅ",
-    time: "ពេលវេលា និងវត្តមាន",
+    attendance: "វត្តមាន",
+    leave: "ច្បាប់ឈប់សម្រាក",
+    schedules: "កាលវិភាគ",
     payroll: "ប្រាក់បៀវត្សរ៍",
+    people: "បុគ្គលិក",
     organization: "អង្គភាព",
     access: "សិទ្ធិចូលប្រើ",
   },
@@ -43,6 +46,7 @@ export const sidebar: Dictionary["sidebar"] = {
 
   // ── Modules list ──────────────────────────────────────────────────
   modules: "មុខងារ",
+  modulesOn: "បើក {n}",
   module: {
     attendance: "វត្តមាន",
     hr: "ធនធានមនុស្ស",
@@ -58,6 +62,8 @@ export const sidebar: Dictionary["sidebar"] = {
   member: "សមាជិក",
   signOut: "ចាកចេញ",
   mainMenu: "ម៉ឺនុយមេ",
+  collapse: "បង្រួមម៉ឺនុយ",
+  expand: "ពង្រីកម៉ឺនុយ",
 
   // ── Language switch (components/language-toggle.tsx) ──────────────
   language: "ភាសា",

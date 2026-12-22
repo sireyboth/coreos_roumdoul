@@ -41,35 +41,71 @@ export type NavItem = {
   hidden?: boolean;
 };
 
-export type NavGroupId = "overview" | "time" | "payroll" | "organization" | "access";
+export type NavGroupId = "overview" | "attendance" | "leave" | "schedules" | "payroll" | "people" | "organization" | "access";
 
-// `label` is the English fallback; the sidebar shows t(`sidebar.group.${id}`).
-export const NAV_GROUPS: { id: NavGroupId; label: string; items: NavItem[] }[] = [
+export type NavGroup = {
+  id: NavGroupId;
+  // English fallback; the sidebar shows t(`sidebar.group.${id}`).
+  label: string;
+  icon: LucideIcon;
+  // Soft tints for the group's box and the small icon beside its name (full class strings for Tailwind).
+  tint: { box: string; chip: string };
+  items: NavItem[];
+};
+
+/*
+ * The groups follow the system's own modules (Attendance, Schedules, Requests,
+ * Payroll, Organization, Access), so each one holds pages that belong together:
+ * the day-to-day page first, its setup page last. Daily work comes first.
+ */
+export const NAV_GROUPS: NavGroup[] = [
   {
     id: "overview",
     label: "Overview",
+    icon: LayoutDashboard,
+    tint: { box: "", chip: "" },
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, tone: "from-indigo-500 to-violet-500", permission: "dashboard.view" },
     ],
   },
   {
-    id: "time",
-    label: "Time & Attendance",
+    id: "attendance",
+    label: "Attendance",
+    icon: Clock,
+    tint: { box: "bg-emerald-500/[0.06] ring-emerald-500/15", chip: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" },
     items: [
       { href: "/dashboard/attendance", label: "Attendance", icon: Clock, tone: "from-emerald-500 to-teal-500", permission: "attendance.view", module: "attendance" },
       { href: "/dashboard/ranking", label: "Top Employees", icon: Trophy, tone: "from-amber-500 to-orange-500", permission: "attendance.view", module: "attendance" },
-      { href: "/dashboard/requests", label: "Leave & Requests", icon: CalendarHeart, tone: "from-violet-500 to-purple-500", permission: "requests.view", module: "attendance" },
-      { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, tone: "from-teal-500 to-cyan-500", permission: "schedules.view" },
-      { href: "/dashboard/work-schedules", label: "Work Schedules", icon: CalendarClock, tone: "from-amber-500 to-orange-500", permission: "work_schedules.view" },
-      { href: "/dashboard/holidays", label: "Holidays", icon: PartyPopper, tone: "from-pink-500 to-rose-500", permission: "holidays.view" },
-      { href: "/dashboard/leave-policy", label: "Leave Policy", icon: Scale, tone: "from-purple-500 to-indigo-500", permission: "leave_policies.manage", module: "attendance" },
       // How every status looks (report, calendar, attendance list, Excel, PDF) — one place for all of them.
       { href: "/dashboard/attendance/status-codes", label: "Status Codes", icon: Palette, tone: "from-fuchsia-500 to-pink-500", permission: "attendance.manage", module: "attendance" },
     ],
   },
   {
+    id: "leave",
+    label: "Leave",
+    icon: CalendarHeart,
+    tint: { box: "bg-violet-500/[0.06] ring-violet-500/15", chip: "bg-violet-500/15 text-violet-600 dark:text-violet-300" },
+    items: [
+      { href: "/dashboard/requests", label: "Leave & Requests", icon: CalendarHeart, tone: "from-violet-500 to-purple-500", permission: "requests.view", module: "attendance" },
+      { href: "/dashboard/leave-policy", label: "Leave Policy", icon: Scale, tone: "from-purple-500 to-indigo-500", permission: "leave_policies.manage", module: "attendance" },
+    ],
+  },
+  {
+    id: "schedules",
+    label: "Schedules",
+    icon: CalendarDays,
+    tint: { box: "bg-sky-500/[0.06] ring-sky-500/15", chip: "bg-sky-500/15 text-sky-600 dark:text-sky-300" },
+    items: [
+      { href: "/dashboard/calendar", label: "Calendar", icon: CalendarDays, tone: "from-teal-500 to-cyan-500", permission: "schedules.view" },
+      { href: "/dashboard/work-schedules", label: "Work Schedules", icon: CalendarClock, tone: "from-amber-500 to-orange-500", permission: "work_schedules.view" },
+      { href: "/dashboard/holidays", label: "Holidays", icon: PartyPopper, tone: "from-pink-500 to-rose-500", permission: "holidays.view" },
+    ],
+  },
+  {
     id: "payroll",
     label: "Payroll",
+    icon: Wallet,
+    tint: { box: "bg-green-500/[0.06] ring-green-500/15", chip: "bg-green-500/15 text-green-600 dark:text-green-300" },
     items: [
       { href: "/dashboard/payroll", label: "Pay Runs", icon: Wallet, tone: "from-emerald-500 to-green-600", permission: "payroll.view", module: "payroll" },
       { href: "/dashboard/payroll/adjustments", label: "Adjustments", icon: HandCoins, tone: "from-amber-500 to-yellow-500", permission: "payroll.view", module: "payroll" },
@@ -77,21 +113,33 @@ export const NAV_GROUPS: { id: NavGroupId; label: string; items: NavItem[] }[] =
     ],
   },
   {
-    id: "organization",
-    label: "Organization",
+    id: "people",
+    label: "People",
+    icon: Users,
+    tint: { box: "bg-fuchsia-500/[0.06] ring-fuchsia-500/15", chip: "bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300" },
     items: [
       { href: "/dashboard/employees", label: "Employees", icon: Users, tone: "from-violet-500 to-fuchsia-500", anyPermission: ["employees.view", "schedules.view"] },
-      { href: "/dashboard/departments", label: "Departments", icon: Network, tone: "from-blue-500 to-indigo-500", permission: "departments.view" },
-      { href: "/dashboard/teams", label: "Teams", icon: UsersRound, tone: "from-teal-500 to-emerald-500", permission: "teams.view" },
-      { href: "/dashboard/branches", label: "Branches", icon: Building2, tone: "from-cyan-500 to-sky-500", permission: "branches.view" },
-      { href: "/dashboard/work-locations", label: "Work Locations", icon: MapPin, tone: "from-lime-500 to-emerald-500", permission: "work_locations.view" },
       { href: "/dashboard/id-cards", label: "ID Cards", icon: IdCard, tone: "from-rose-500 to-orange-500", permission: "employees.view", module: "id_cards" },
       { href: "/dashboard/birthdays", label: "Birthdays", icon: Cake, tone: "from-pink-500 to-fuchsia-500", permission: "employees.view", module: "birthdays" },
     ],
   },
   {
+    id: "organization",
+    label: "Organization",
+    icon: Network,
+    tint: { box: "bg-blue-500/[0.06] ring-blue-500/15", chip: "bg-blue-500/15 text-blue-600 dark:text-blue-300" },
+    items: [
+      { href: "/dashboard/branches", label: "Branches", icon: Building2, tone: "from-cyan-500 to-sky-500", permission: "branches.view" },
+      { href: "/dashboard/departments", label: "Departments", icon: Network, tone: "from-blue-500 to-indigo-500", permission: "departments.view" },
+      { href: "/dashboard/teams", label: "Teams", icon: UsersRound, tone: "from-teal-500 to-emerald-500", permission: "teams.view" },
+      { href: "/dashboard/work-locations", label: "Work Locations", icon: MapPin, tone: "from-lime-500 to-emerald-500", permission: "work_locations.view" },
+    ],
+  },
+  {
     id: "access",
     label: "Access",
+    icon: ShieldCheck,
+    tint: { box: "bg-orange-500/[0.06] ring-orange-500/15", chip: "bg-orange-500/15 text-orange-600 dark:text-orange-300" },
     items: [
       { href: "/dashboard/users", label: "Users", icon: KeyRound, tone: "from-orange-500 to-red-500", permission: "users.view" },
       { href: "/dashboard/roles", label: "Roles", icon: ShieldCheck, tone: "from-fuchsia-500 to-purple-500", permission: "roles.view" },
