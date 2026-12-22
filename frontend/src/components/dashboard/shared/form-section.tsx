@@ -82,8 +82,11 @@ export function ChoiceCards<V extends string>({
         return (
           <label
             key={option.value}
+            // `relative` keeps the visually hidden radio inside its card. Without it the input is
+            // placed against a far-off ancestor, and focusing it on click scrolls the dialog's
+            // overflow-hidden frame to reach it, leaving the window blank.
             className={cn(
-              "flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+              "relative flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
               selected ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
             )}
           >
