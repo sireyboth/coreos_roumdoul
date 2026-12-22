@@ -19,6 +19,8 @@ export const leaveDialog = {
 
   // ── Reason, file, approval ────────────────────────────────────────
   reasonPlaceholder: "e.g. Family wedding in Siem Reap",
+  reasonRequired: "Reason (required)",
+  overLimitReason: "You can still send it: give the reason below. The approver will see this warning.",
   documentRequired: "Document (required)",
   documentHint: "— e.g. a medical certificate; PDF or photo, up to 10 MB",
   approveNowHint: "For leave you are recording for them, e.g. a sick call this morning.",

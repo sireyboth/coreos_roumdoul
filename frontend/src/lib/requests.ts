@@ -1,5 +1,5 @@
 import { parseDate } from "@/components/dashboard/schedules/calendar-shared";
-import type { DayPart, EmployeeRequest, RequestStatus } from "@/lib/api";
+import type { DayPart, EmployeeRequest, OverMonthlyLimit, RequestStatus } from "@/lib/api";
 import { dateLocale, translate, type Lang, type TKey } from "@/lib/i18n";
 
 // The helpers take the screen's language (useLang()); without it they answer in English.
@@ -49,6 +49,12 @@ export function dateList(dates: { date: string }[], max = 8, lang: Lang = "en"):
     .map((d) => shortDate(d.date, lang))
     .join(", ");
   return dates.length > max ? translate(lang, "leave.shared.andMore", { list: shown, n: dates.length - max }) : shown;
+}
+
+/** "3 days of Annual leave in December 2026. The limit is 2 a month." */
+export function overLimitText(over: OverMonthlyLimit, typeName: string, lang: Lang = "en"): string {
+  const month = parseDate(`${over.month}-01`).toLocaleDateString(dateLocale(lang), { month: "long", year: "numeric" });
+  return translate(lang, "leave.shared.overLimit", { total: over.total, type: typeName, month, limit: over.limit });
 }
 
 /** The second line under the dates: "3 days", or "in at 09:00 · 60 min" for a late arrival. */

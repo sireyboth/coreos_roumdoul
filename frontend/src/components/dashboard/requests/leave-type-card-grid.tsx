@@ -21,6 +21,7 @@ export function leaveRules(lt: LeaveType, lang: Lang): string[] {
     lt.allowed_during_probation ? null : tr("leave.policyPage.rules.notDuringProbation"),
     lt.counts === "calendar_days" ? tr("leave.policyPage.rules.calendarDays") : null,
     lt.max_days_per_request ? tr("leave.policyPage.rules.maxPerRequest", { n: lt.max_days_per_request }) : null,
+    lt.max_days_per_month ? tr("leave.policyPage.rules.maxPerMonth", { n: lt.max_days_per_month }) : null,
     lt.attachment_from_days
       ? lt.attachment_from_days <= 1
         ? tr("leave.policyPage.rules.documentAlways")

@@ -324,6 +324,8 @@ class EmployeeRequestController extends Controller
             // Set when someone corrected the paid days after approval: {from, to, by_name, at, notes}.
             'pay_changed' => isset($r->details['pay_changed']) ? collect($r->details['pay_changed'])->only(['from', 'to', 'by_name', 'at', 'notes']) : null,
             'changed_from' => isset($r->details['changed_from']) ? collect($r->details['changed_from'])->only(['leave_type', 'by_name', 'at', 'notes']) : null,
+            // Set when HR sent it over the leave type's monthly limit: {month: "2026-12", limit, total}.
+            'over_monthly_limit' => ($over = data_get($r->details, 'over_monthly_limit')) ? collect($over)->only(['month', 'limit', 'total']) : null,
             'reason' => $r->reason,
             'attachments' => $r->attachments->map(fn (Attachment $a) => [
                 'id' => $a->id, 'name' => $a->original_name, 'mime' => $a->mime, 'size' => $a->size, 'url' => $a->url,

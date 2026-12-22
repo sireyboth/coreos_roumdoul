@@ -46,6 +46,8 @@ export const shared = {
   chooseFile: "Choose a file or take a photo",
   documentOptional: "Document (optional)",
   cantSendYet: "Can't send this yet",
+  overLimitTitle: "Over the monthly limit",
+  overLimit: "{total} days of {type} in {month}. The limit is {limit} a month.",
   approveNow: "Approve it now",
   sending: "Sending…",
   sendRequest: "Send request",

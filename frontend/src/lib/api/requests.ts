@@ -37,6 +37,9 @@ export type LeaveType = {
   attachment_from_days: number | null;
   min_notice_days: number | null;
   max_days_per_request: number | null;
+  // Most days of this type per person in a calendar month; null = no limit.
+  // Staff are held to it; HR recording leave for someone may go over it with a reason.
+  max_days_per_month: number | null;
   gender: "male" | "female" | null;
   is_active: boolean;
   sort_order: number | null;
@@ -75,6 +78,10 @@ export type LeaveAdjustment = {
   created_at: string;
 };
 
+// A request that goes over its leave type's monthly limit: month "2026-12", the limit, and the
+// days of that type the month comes to with this request.
+export type OverMonthlyLimit = { month: string; limit: number; total: number };
+
 export type RequestStatus = "pending" | "approved" | "rejected" | "cancelled";
 
 export type DayPart = "full" | "am" | "pm";
@@ -103,6 +110,8 @@ export type EmployeeRequest = {
   pay_changed: { from: number; to: number; by_name: string; at: string; notes: string | null } | null;
   // Set when someone corrected the leave type (e.g. asked as annual leave, really sick leave).
   changed_from: { leave_type: string; by_name: string; at: string; notes: string | null } | null;
+  // Set when HR sent it over the leave type's monthly limit, so the approver sees it.
+  over_monthly_limit: OverMonthlyLimit | null;
   reason: string | null;
   // Signed, short-lived links — open with photoSrc().
   attachments: { id: number; name: string; mime: string; size: number; url: string }[];
@@ -161,6 +170,8 @@ export type LeavePreview = {
   // One per calendar year the request touches; empty when the type keeps no balance.
   balances: (LeaveBalance & { after: number })[];
   attachment_required: boolean;
+  // HR going over the leave type's monthly limit (a reason is then needed); else null.
+  over_monthly_limit: OverMonthlyLimit | null;
   // Field → message: anything that would stop it being sent.
   problems: Record<string, string>;
 };

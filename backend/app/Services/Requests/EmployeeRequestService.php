@@ -53,13 +53,15 @@ final class EmployeeRequestService
      */
     public function preview(User $by, Employee $employee, LeaveType $type, array $data): array
     {
-        [$days, $problems] = $this->check($by, $employee, $type, $data, hasFile: true);
+        [$days, $problems, $over] = $this->check($by, $employee, $type, $data, hasFile: true);
 
         return [
             'days' => $days,
             'total' => $this->total($days),
             'balances' => $this->balancesFor($employee, $type, $days),
             'attachment_required' => $employee->user_id === $by->id && $this->needsAttachment($type, $this->total($days)),
+            // HR going over the type's monthly limit: {month, limit, total}, else null.
+            'over_monthly_limit' => $over,
             'problems' => $problems,
         ];
     }
@@ -68,7 +70,7 @@ final class EmployeeRequestService
     public function submit(User $by, Employee $employee, LeaveType $type, array $data, ?UploadedFile $file = null, bool $approveNow = false): EmployeeRequest
     {
         return $this->send($by, $employee, $file, $approveNow, function () use ($by, $employee, $type, $data, $file) {
-            [$days, $problems] = $this->check($by, $employee, $type, $data, hasFile: $file !== null);
+            [$days, $problems, $over] = $this->check($by, $employee, $type, $data, hasFile: $file !== null);
 
             return [[
                 'type' => 'leave',
@@ -77,6 +79,8 @@ final class EmployeeRequestService
                 'end_date' => $data['end_date'],
                 'day_part' => $data['day_part'] ?? 'full',
                 'days' => $this->total($days),
+                // Kept on the request so the approver sees it went over the monthly limit.
+                'details' => $over ? ['over_monthly_limit' => $over] : null,
                 'reason' => $data['reason'] ?? null,
             ], $days, $problems];
         });
@@ -279,10 +283,12 @@ final class EmployeeRequestService
         return DB::transaction(function () use ($by, $request, $type, $notes, $wasStatus) {
             Employee::query()->withoutGlobalScopes()->whereKey($request->employee_id)->lockForUpdate()->first();
 
-            [$days, $problems] = $this->check($by, $request->employee, $type, [
+            // The notes are the reason when the new type's monthly limit is gone over.
+            [$days, $problems, $over] = $this->check($by, $request->employee, $type, [
                 'start_date' => $request->start_date->toDateString(),
                 'end_date' => $request->end_date->toDateString(),
                 'day_part' => $request->day_part,
+                'reason' => $notes,
             ], hasFile: $request->attachments->isNotEmpty(), exceptRequestId: $request->id);
             if ($problems !== []) {
                 throw ValidationException::withMessages(array_map(fn (string $message) => [$message], $problems));
@@ -305,9 +311,10 @@ final class EmployeeRequestService
                 'leave_type_id' => $type->id,
                 'days' => $this->total($days),
                 // Paid days start over for the new type, so an earlier pay correction no longer applies.
+                // The monthly-limit warning is worked out again for the new type (null = within it).
                 'details' => [...collect($request->details ?? [])->except('pay_changed')->all(), 'changed_from' => [
                     'leave_type' => $fromName, 'by' => $by->id, 'by_name' => trim($by->name), 'at' => now()->toIso8601String(), 'notes' => $notes,
-                ]],
+                ], 'over_monthly_limit' => $over],
             ]);
             $request->refresh()->load(['leaveType', 'employee']);
 
@@ -547,10 +554,11 @@ final class EmployeeRequestService
     }
 
     /**
-     * The days the request would take and every reason it can't be sent,
-     * keyed by the form field each belongs to.
+     * The days the request would take, every reason it can't be sent (keyed
+     * by the form field each belongs to), and whether it goes over the type's
+     * monthly limit.
      *
-     * @return array{0: array<int, array{date: string, portion: float, part: string}>, 1: array<string, string>}
+     * @return array{0: array<int, array{date: string, portion: float, part: string}>, 1: array<string, string>, 2: ?array{month: string, limit: float, total: float}}
      */
     private function check(User $by, Employee $employee, LeaveType $type, array $data, bool $hasFile, ?int $exceptRequestId = null): array
     {
@@ -560,20 +568,20 @@ final class EmployeeRequestService
         $problems = [];
 
         if (! $type->is_active) {
-            return [[], ['leave_type_id' => "{$type->name} is turned off."]];
+            return [[], ['leave_type_id' => "{$type->name} is turned off."], null];
         }
         if ($employee->hasLeft() && ($employee->termination_date === null || $end > $employee->termination_date->toDateString())) {
-            return [[], ['employee_id' => "{$employee->name} has left the company."]];
+            return [[], ['employee_id' => "{$employee->name} has left the company."], null];
         }
         if (CarbonImmutable::parse($start)->diffInDays(CarbonImmutable::parse($end)) >= self::MAX_SPAN_DAYS) {
-            return [[], ['end_date' => 'One request can cover at most a year.']];
+            return [[], ['end_date' => 'One request can cover at most a year.'], null];
         }
         if ($part !== 'full') {
             if ($start !== $end) {
-                return [[], ['day_part' => 'A half day is a single date — pick the same start and end date.']];
+                return [[], ['day_part' => 'A half day is a single date — pick the same start and end date.'], null];
             }
             if (! $type->allow_half_day) {
-                return [[], ['day_part' => "{$type->name} is taken in whole days."]];
+                return [[], ['day_part' => "{$type->name} is taken in whole days."], null];
             }
         }
 
@@ -609,10 +617,20 @@ final class EmployeeRequestService
         $total = $this->total($days);
 
         if ($days === []) {
-            return [[], [...$problems, 'start_date' => 'No working days in these dates — they are all holidays or days off.']];
+            return [[], [...$problems, 'start_date' => 'No working days in these dates — they are all holidays or days off.'], null];
         }
         if ($type->max_days_per_request && $total > $type->max_days_per_request) {
             $problems['end_date'] = "{$type->name} is at most ".$this->number($type->max_days_per_request).' days per request.';
+        }
+        // Staff asking for themselves are held to the monthly limit. HR recording
+        // leave for someone may go over it for a real need, but must say why;
+        // the request keeps the warning so the approver sees it.
+        $over = $this->overMonthlyLimit($employee, $type, $days, $exceptRequestId);
+        if ($over && $employee->user_id === $by->id) {
+            $problems['end_date'] ??= "{$type->name} is at most ".$this->number($over['limit']).' days a month — '
+                .CarbonImmutable::parse("{$over['month']}-01")->format('F Y').' would come to '.$this->number($over['total']).'.';
+        } elseif ($over && trim((string) ($data['reason'] ?? '')) === '') {
+            $problems['reason'] = 'This goes over the '.$this->number($over['limit'])." days a month allowed for {$type->name} — give a reason to send it anyway.";
         }
         if ($clash = $this->clash($employee, $days, $exceptRequestId)) {
             $problems['start_date'] ??= $clash;
@@ -628,7 +646,41 @@ final class EmployeeRequestService
             $problems['attachment'] = "Attach a document for {$type->name} (e.g. a medical certificate).";
         }
 
-        return [$days, $problems];
+        return [$days, $problems, $over];
+    }
+
+    /**
+     * The first calendar month these days would push past the type's monthly
+     * limit, counting the person's waiting and approved leave of that type.
+     *
+     * @param  array<int, array{date: string, portion: float, part: string}>  $days
+     * @return ?array{month: string, limit: float, total: float}
+     */
+    private function overMonthlyLimit(Employee $employee, LeaveType $type, array $days, ?int $exceptRequestId = null): ?array
+    {
+        if (! $type->max_days_per_month) {
+            return null;
+        }
+
+        foreach (collect($days)->groupBy(fn (array $d) => substr($d['date'], 0, 7)) as $month => $inMonth) {
+            $first = CarbonImmutable::parse("{$month}-01");
+            $taken = (float) EmployeeRequestDay::query()
+                ->where('employee_id', $employee->id)
+                ->whereDate('date', '>=', $first->toDateString())
+                ->whereDate('date', '<=', $first->endOfMonth()->toDateString())
+                ->whereHas('request', fn ($q) => $q->withoutGlobalScopes()
+                    ->where('type', 'leave')->where('leave_type_id', $type->id)
+                    ->whereIn('status', EmployeeRequest::ACTIVE_STATUSES)
+                    ->when($exceptRequestId, fn ($r) => $r->whereKeyNot($exceptRequestId)))
+                ->sum('portion');
+            $total = round($taken + $inMonth->sum('portion'), 2);
+
+            if ($total > $type->max_days_per_month) {
+                return ['month' => (string) $month, 'limit' => (float) $type->max_days_per_month, 'total' => $total];
+            }
+        }
+
+        return null;
     }
 
     /**

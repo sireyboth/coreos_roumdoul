@@ -122,7 +122,9 @@ Default types: Annual leave (18 days a year earned monthly, +1 day per 3 years, 
 
 Each leave type has a code (AL, SL, SP, ML, PL, UL by default) shown wherever attendance is, set in "Status Codes" (below).
 
-"Add leave type" or click a row to edit: "Pay (%)", "Days counted" (working days or every calendar day), "Days allowed per year" (empty = no limit), "How they are given" (all at the start of the year, or earned month by month), seniority extra days, "Usable after (months of service)", "Most days per request", "Document needed from (days)", "Notice (days ahead)", "Who can take it", "Allow half days" and "Active". The code can't be changed later.
+"Add leave type" or click a row to edit: "Pay (%)", "Days counted" (working days or every calendar day), "Days allowed per year" (empty = no limit), "How they are given" (all at the start of the year, or earned month by month), seniority extra days, "Usable after (months of service)", "Most days per request", "Most days per month", "Document needed from (days)", "Notice (days ahead)", "Who can take it", "Allow half days" and "Active". The code can't be changed later.
+
+"Most days per request" limits one request only; someone can still send several. "Most days per month" (empty = no limit) caps the days of that type a person can take in one calendar month, counting waiting and approved leave (a half day = 0.5; a request across two months counts in each). Staff asking for themselves can't go over it, including managers asking for their own leave. Someone recording leave for another person can go over it for a special case, but must give a reason. The approver then sees "Over the monthly limit" on the request. Going over doesn't change pay: the days are paid like any leave of that type, and the approver can still untick paid days. Days earned month by month build up during the year, so without this limit someone can take several saved days in one month.
 
 **Late arrival / Early leave** card: "Staff can ask for it", whether excused time is paid or unpaid, and "Most per person per month" (default 3).
 
