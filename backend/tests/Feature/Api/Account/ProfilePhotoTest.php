@@ -93,6 +93,31 @@ class ProfilePhotoTest extends TestCase
         $this->assertNull($this->own->fresh()->photo_path);
     }
 
+    public function test_a_photo_over_2_mb_is_refused_and_nothing_is_stored(): void
+    {
+        $this->upload(UploadedFile::fake()->image('big.jpg', 900, 600)->size(2049))
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'validation_failed')
+            ->assertJsonPath('errors.photo.0', 'The photo must be 2 MB or smaller.');
+
+        $this->assertNull($this->own->fresh()->photo_path);
+        $this->assertSame([], Storage::disk('s3')->allFiles());
+    }
+
+    public function test_a_photo_of_exactly_2_mb_is_still_accepted(): void
+    {
+        $this->upload(UploadedFile::fake()->image('ok.jpg', 900, 600)->size(2048))->assertOk();
+    }
+
+    public function test_the_size_message_comes_in_khmer_too(): void
+    {
+        $this->actingAs($this->staff)->post(
+            '/api/profile/photo',
+            ['photo' => UploadedFile::fake()->image('big.jpg', 900, 600)->size(3000)],
+            ['Accept' => 'application/json', 'Accept-Language' => 'km'],
+        )->assertUnprocessable()->assertJsonPath('errors.photo.0', 'រូបថតត្រូវមានទំហំមិនលើសពី 2 MB។');
+    }
+
     public function test_an_account_without_an_employee_record_gets_a_clear_error(): void
     {
         $owner = $this->company->users()->first();

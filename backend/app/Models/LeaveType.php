@@ -24,7 +24,7 @@ class LeaveType extends Model
     protected $fillable = [
         'company_id', 'code', 'report_code', 'color', 'text_color', 'bold', 'name', 'name_km', 'pay_percent', 'counts', 'accrual', 'yearly_days',
         'seniority_every_years', 'seniority_extra_days', 'eligible_after_months', 'allowed_during_probation', 'requires_balance',
-        'allow_half_day', 'attachment_from_days', 'min_notice_days', 'max_days_per_request', 'max_days_per_month', 'gender',
+        'allow_half_day', 'attachment_from_days', 'min_notice_days', 'allow_past_dates', 'max_days_per_request', 'max_days_per_month', 'gender',
         'is_active', 'sort_order',
     ];
 
@@ -42,6 +42,7 @@ class LeaveType extends Model
             'allowed_during_probation' => 'boolean',
             'requires_balance' => 'boolean',
             'allow_half_day' => 'boolean',
+            'allow_past_dates' => 'boolean',
             'attachment_from_days' => 'float',
             'min_notice_days' => 'integer',
             'max_days_per_request' => 'float',

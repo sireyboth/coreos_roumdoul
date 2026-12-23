@@ -21,7 +21,7 @@ On a computer, the button next to "Business OS" at the top of the sidebar ("Mini
 
 Some areas depend on your plan: Attendance, Leave & Requests and Leave Policy need the attendance module; the Payroll group needs the payroll module; ID Cards needs the ID cards module. The "Help" button (this help assistant) needs the help assistant module and a paid plan; it isn't available during the free trial. The "Modules" list in the sidebar shows which are on (green dot) or locked. If a menu item is missing, your role doesn't include it or your plan doesn't have that module.
 
-Your profile is opened from your avatar or name card. "Sign out" is the icon next to your name at the bottom of the sidebar. The sun/moon icon switches light and dark mode.
+Your profile is opened from your avatar or name card. "Sign out" is the icon next to your name at the bottom of the sidebar. The top bar on every page holds the language switch (ខ្មែរ / EN; on phones one small button that switches to the other language) and the sun/moon icon that switches light and dark mode.
 
 **Signing up**: on "Create your company" enter Company name, Your name, Email and Password (at least 8 characters). This starts a free 14-day trial and makes you the company-admin. A banner warns when the trial is ending; contact support to switch to a paid plan.
 
@@ -67,7 +67,7 @@ People → "Employees". Viewing needs employee view rights; adding and editing n
 
 To give them a login at the same time, fill in the "Sign-in" card: choose "Email" or "Employee ID" and a "Temporary password". Leave the password empty to add them without a login. Later, use "Create login" on their page or in the list. If an employee forgets their password, open their page → "Password" tab → enter and confirm a new one (at least 8 characters) → "Reset password". They are signed out on every device and sign in again with the new password. Needs permission to manage employees. It's not shown on your own page (use "Profile" instead), and only a company-admin can reset a company-admin's password.
 
-**Photo**: "Upload photo", then drag and "Zoom" to crop. JPG, PNG or WebP, up to 8 MB.
+**Photo**: "Upload photo", then drag and "Zoom" to crop. JPG, PNG or WebP; the cropped photo is made small automatically before it is saved (the server takes at most 2 MB).
 
 **Status**: Active, Probation, On leave, Suspended, Resigned, Terminated, Contract ended, Retired. Suspended people and anyone who has left can't check in. A "left" status does not deactivate their login (do that in "Users"), and they still count toward the plan's employee limit.
 
@@ -127,7 +127,9 @@ Default types: Annual leave (18 days a year earned monthly, +1 day per 3 years, 
 
 Each leave type has a code (AL, SL, SP, ML, PL, UL by default) shown wherever attendance is, set in "Status Codes" (below).
 
-"Add leave type" or click a row to edit: "Pay (%)", "Days counted" (working days or every calendar day), "Days allowed per year" (empty = no limit), "How they are given" (all at the start of the year, or earned month by month), seniority extra days, "Usable after (months of service)", "Most days per request", "Most days per month", "Document needed from (days)", "Notice (days ahead)", "Who can take it", "Allow half days" and "Active". The code can't be changed later.
+"Add leave type" or click a row to edit: "Pay (%)", "Days counted" (working days or every calendar day), "Days allowed per year" (empty = no limit), "How they are given" (all at the start of the year, or earned month by month), seniority extra days, "Usable after (months of service)", "Most days per request", "Most days per month", "Document needed from (days)", "Notice (days ahead)", "Who can take it", "Allow half days", "Staff can ask for past days" and "Active". The code can't be changed later.
+
+"Staff can ask for past days" is off by default, so staff can only ask for leave starting today or later; it is on for Sick leave, which is often reported after the sick day. When it's off, past days are greyed out in the phone app and a request for a past day is refused with "You can't ask for leave on a past date". Someone recording leave for another person (HR) can always choose past days.
 
 "Most days per request" limits one request only; someone can still send several. "Most days per month" (empty = no limit) caps the days of that type a person can take in one calendar month, counting waiting and approved leave (a half day = 0.5; a request across two months counts in each). Staff asking for themselves can't go over it, including managers asking for their own leave. Someone recording leave for another person can go over it for a special case, but must give a reason. The approver then sees "Over the monthly limit" on the request. Going over doesn't change pay: the days are paid like any leave of that type, and the approver can still untick paid days. Days earned month by month build up during the year, so without this limit someone can take several saved days in one month.
 

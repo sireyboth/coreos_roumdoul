@@ -126,6 +126,16 @@ class LeaveRequestTest extends TestCase
         return LeaveType::query()->withoutGlobalScopes()->where('company_id', $this->company->id)->where('code', $code)->firstOrFail();
     }
 
+    /**
+     * Let staff ask for this type on a past day. For tests about something else
+     * (half days, payroll, locked months) that use past days as their set-up;
+     * the rule itself is tested in Requests\LeavePastDatesTest.
+     */
+    private function allowPastDates(string $code): void
+    {
+        $this->type($code)->update(['allow_past_dates' => true]);
+    }
+
     private function as(User $user): static
     {
         $this->app['auth']->forgetGuards();
@@ -563,6 +573,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_a_morning_off_is_never_late_or_missing_and_only_the_afternoon_is_expected(): void
     {
+        $this->allowPastDates('annual');
         $id = $this->ask($this->staff, 'annual', '2026-10-01', null, ['day_part' => 'am'])->assertCreated()->json('id');
         $this->as($this->admin)->postJson("/api/requests/{$id}/approve")->assertOk();
 
@@ -582,6 +593,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_a_single_shift_half_day_is_split_at_its_midpoint_without_the_break(): void
     {
+        $this->allowPastDates('annual');
         [$user, $employee] = $this->person('Rith', 'employee', ['hire_date' => '2020-01-01']);
         $single = $this->makeWorkSchedule($this->company, [['in', '08:00'], ['out', '17:00']], ['break_minutes' => 60], weekdays: [1, 2, 3, 4, 5]);
         EmployeeScheduleAssignment::query()->withoutGlobalScopes()->where('employee_id', $employee->id)->delete();
@@ -603,6 +615,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_payroll_summary_shows_paid_and_unpaid_leave(): void
     {
+        $this->allowPastDates('annual');
         foreach ([['annual', '2026-10-01', '2026-10-02'], ['unpaid', '2026-10-06', '2026-10-06']] as [$code, $start, $end]) {
             $id = $this->ask($this->staff, $code, $start, $end)->assertCreated()->json('id');
             $this->as($this->admin)->postJson("/api/requests/{$id}/approve")->assertOk();
@@ -820,6 +833,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_staff_withdraw_a_waiting_request_or_approved_leave_that_has_not_started(): void
     {
+        $this->allowPastDates('annual');
         $sokha = $this->giveDaraALineManager();
 
         $waiting = $this->ask($this->staff, 'annual', '2026-10-08')->json('id');
@@ -847,6 +861,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_a_locked_payroll_month_cannot_be_changed_by_leave(): void
     {
+        $this->allowPastDates('annual');
         $id = $this->ask($this->staff, 'annual', '2026-09-28')->assertCreated()->json('id');
         $this->as($this->admin)->postJson('/api/attendance/periods', ['month' => '2026-09', 'ignore_pending_overtime' => true])->assertSuccessful();
 
@@ -900,6 +915,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_deleting_approved_leave_removes_it_everywhere_and_gives_the_days_back(): void
     {
+        $this->allowPastDates('annual');
         Storage::fake('s3');
         $id = $this->ask($this->staff, 'annual', '2026-10-01', null, ['attachment' => UploadedFile::fake()->create('note.pdf', 10, 'application/pdf')])->json('id');
         $this->as($this->admin)->postJson("/api/requests/{$id}/approve")->assertOk();
@@ -929,6 +945,7 @@ class LeaveRequestTest extends TestCase
 
     public function test_approved_leave_in_a_locked_month_cannot_be_deleted(): void
     {
+        $this->allowPastDates('annual');
         $id = $this->ask($this->staff, 'annual', '2026-09-28')->assertCreated()->json('id');
         $this->as($this->admin)->postJson("/api/requests/{$id}/approve")->assertOk();
         $this->as($this->admin)->postJson('/api/attendance/periods', ['month' => '2026-09', 'ignore_pending_overtime' => true])->assertSuccessful();

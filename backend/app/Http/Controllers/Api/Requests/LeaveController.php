@@ -196,6 +196,7 @@ class LeaveController extends Controller
             'allow_half_day' => [$required, 'boolean'],
             'attachment_from_days' => ['nullable', 'numeric', 'between:0.5,366'],
             'min_notice_days' => ['nullable', 'integer', 'between:0,365'],
+            'allow_past_dates' => ['sometimes', 'boolean'],
             'max_days_per_request' => ['nullable', 'numeric', 'between:0.5,366'],
             // Per calendar month; staff are held to it, HR recording leave for them may go over with a reason.
             'max_days_per_month' => ['nullable', 'numeric', 'between:0.5,31'],

@@ -50,4 +50,53 @@ class EmployeeCardTest extends TestCase
         $this->actingAs($admin)->get("/api/v1/employees/{$colleague->id}/card")->assertOk();
         $this->actingAs($admin)->get("/api/v1/employees/{$colleague->id}/card/preview")->assertOk();
     }
+
+    /** The phone app draws the card itself from this data. */
+    public function test_card_data_is_the_same_card_and_only_your_own(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $this->seed(ModuleSeeder::class);
+
+        $company = app(CompanyProvisioner::class)->provision('Card Co', 'Boss', 'boss@card.test', 'password123');
+        $company->update(['phone' => '023 999 888']);
+        $entitlement = CompanyModuleEntitlement::query()->create([
+            'company_id' => $company->id,
+            'module_id' => Module::query()->where('code', 'id_cards')->value('id'),
+            'is_enabled' => true,
+        ]);
+        $branch = Branch::query()->create(['company_id' => $company->id, 'name' => 'HQ']);
+
+        $staff = $this->createUserWithRole($company, 'employee');
+        $own = Employee::query()->create([
+            'company_id' => $company->id, 'branch_id' => $branch->id, 'name' => 'Dara', 'user_id' => $staff->id,
+            'employee_code' => 'E-001', 'hire_date' => '2025-01-06', 'email' => 'dara@card.test', 'base_salary' => 500, 'salary_currency' => 'USD',
+        ]);
+        $colleague = Employee::query()->create(['company_id' => $company->id, 'branch_id' => $branch->id, 'name' => 'Sok']);
+
+        $other = app(CompanyProvisioner::class)->provision('Other Co', 'Boss', 'boss@other.test', 'password123');
+        $stranger = Employee::query()->withoutGlobalScopes()->create(['company_id' => $other->id, 'name' => 'Stranger']);
+
+        $response = $this->actingAs($staff)->getJson("/api/v1/employees/{$own->id}/card/data")->assertOk()
+            ->assertJsonPath('company', 'Card Co')
+            ->assertJsonPath('name', 'Dara')
+            ->assertJsonPath('employee_code', 'E-001')
+            ->assertJsonPath('hire_date', '2025-01-06')
+            // No phone of their own: the company's stands in, as on the printed card.
+            ->assertJsonPath('contacts', ['023 999 888', 'dara@card.test'])
+            ->assertJsonMissingPath('base_salary');
+
+        // A square grid of 1s and 0s, starting with a QR's solid corner.
+        $qr = $response->json('qr');
+        $this->assertMatchesRegularExpression('/^1111111[01]+$/', $qr[0]);
+        foreach ($qr as $row) {
+            $this->assertSame(count($qr), strlen($row));
+        }
+
+        $this->getJson("/api/v1/employees/{$colleague->id}/card/data")->assertForbidden();
+        $this->getJson("/api/v1/employees/{$stranger->id}/card/data")->assertNotFound();
+
+        $entitlement->update(['is_enabled' => false]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($staff->fresh())->getJson("/api/v1/employees/{$own->id}/card/data")->assertForbidden();
+    }
 }

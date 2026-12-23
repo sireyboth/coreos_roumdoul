@@ -19,7 +19,7 @@ class EmployeePhotoController extends Controller
 
     public function store(Request $request, Employee $employee)
     {
-        $request->validate(EmployeePhotoService::RULES);
+        $request->validate(EmployeePhotoService::RULES, EmployeePhotoService::messages());
 
         $this->photos->replace($employee, $request->file('photo'));
 

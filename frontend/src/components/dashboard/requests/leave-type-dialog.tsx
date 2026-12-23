@@ -16,10 +16,11 @@ import { notifySuccess } from "@/lib/notify";
  * (so a field can be empty = "no rule") and converts on save.
  */
 
-type Form = Record<keyof Omit<LeaveType, "id" | "requires_balance" | "allow_half_day" | "allowed_during_probation" | "is_active" | "report_code" | "color" | "text_color" | "bold">, string> & {
+type Form = Record<keyof Omit<LeaveType, "id" | "requires_balance" | "allow_half_day" | "allowed_during_probation" | "allow_past_dates" | "is_active" | "report_code" | "color" | "text_color" | "bold">, string> & {
   requires_balance: boolean;
   allow_half_day: boolean;
   allowed_during_probation: boolean;
+  allow_past_dates: boolean;
   is_active: boolean;
 };
 
@@ -45,6 +46,7 @@ function toForm(t: LeaveType | null): Form {
     requires_balance: t?.requires_balance ?? false,
     allow_half_day: t?.allow_half_day ?? true,
     allowed_during_probation: t?.allowed_during_probation ?? true,
+    allow_past_dates: t?.allow_past_dates ?? false,
     is_active: t?.is_active ?? true,
   };
 }
@@ -72,6 +74,7 @@ function toPayload(f: Form): LeaveTypeInput {
     requires_balance: limited,
     allow_half_day: f.allow_half_day,
     allowed_during_probation: f.allowed_during_probation,
+    allow_past_dates: f.allow_past_dates,
     is_active: f.is_active,
   };
 }
@@ -239,6 +242,13 @@ export function LeaveTypeDialog({ type, open, onOpenChange, onSaved }: { type: L
                   onChange={(v) => set({ allow_half_day: v })}
                 />
                 <ToggleRow id="lt-probation" label={t("leave.policyPage.allowProbation")} checked={form.allowed_during_probation} onChange={(v) => set({ allowed_during_probation: v })} />
+                <ToggleRow
+                  id="lt-past"
+                  label={t("leave.policyPage.allowPast")}
+                  hint={t("leave.policyPage.allowPastHint")}
+                  checked={form.allow_past_dates}
+                  onChange={(v) => set({ allow_past_dates: v })}
+                />
               </FormSection>
             </div>
           </div>

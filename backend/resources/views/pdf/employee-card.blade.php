@@ -44,16 +44,13 @@
     $front = ['pattern' => $image('pattern-caramel.png'), 'flower' => $image('kbach-caramel.png')];
     $back = ['pattern' => $image('pattern-gold.png'), 'flower' => $image('kbach-gold.png')];
 
-    $tagline1 = 'Better People';
-    $tagline2 = 'Bigger Tomorrow';
+    [$tagline1, $tagline2] = $tagline;
     $motto    = 'WORK  ·  GROW  ·  TOGETHER';
 
-    // Contact rows on the back (employee first, then company fallback)
-    $contacts = array_filter([
-        ['&#9742;', $employee->phone   ?? $company->phone   ?? null],
-        ['&#9993;', $employee->email   ?? $company->email   ?? null],
-        ['&#8962;', isset($company->address) ? \Illuminate\Support\Str::limit($company->address, 60) : null],
-        ['&#8853;', $company->website  ?? null],
+    // Contact rows on the back, each with its icon (the values come from the controller).
+    $contactRows = array_filter([
+        ['&#9742;', $contacts['phone']],
+        ['&#9993;', $contacts['email']],
     ], fn ($row) => filled($row[1]));
 @endphp
 <!DOCTYPE html>
@@ -433,7 +430,7 @@
     <div class="rule" style="top: 27.6mm; width: 30mm;"></div>
 
     <table class="contacts" cellpadding="0" cellspacing="0">
-        @foreach ($contacts as [$icon, $text])
+        @foreach ($contactRows as [$icon, $text])
             <tr>
                 <td class="contact-icon">{!! $icon !!}</td>
                 <td class="contact-text">{{ $text }}</td>

@@ -28,6 +28,7 @@ export function leaveRules(lt: LeaveType, lang: Lang): string[] {
         : tr("leave.policyPage.rules.documentFrom", { n: lt.attachment_from_days })
       : null,
     lt.min_notice_days ? tr("leave.policyPage.rules.notice", { n: lt.min_notice_days }) : null,
+    lt.allow_past_dates ? tr("leave.policyPage.rules.pastDates") : null,
     lt.allow_half_day ? tr("leave.policyPage.rules.halfDays") : null,
     lt.gender ? tr(lt.gender === "female" ? "leave.policyPage.rules.women" : "leave.policyPage.rules.men") : null,
   ].filter((rule): rule is string => Boolean(rule));

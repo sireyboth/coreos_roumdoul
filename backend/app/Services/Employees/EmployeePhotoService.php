@@ -27,8 +27,18 @@ class EmployeePhotoService
 
     private const MAX_PIXELS = 40_000_000;
 
-    /** Validation rules for the uploaded `photo` field. */
-    public const RULES = ['photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:8192']];
+    /**
+     * Validation rules for the uploaded `photo` field. 2 MB at most: the photo is
+     * redrawn as a small square anyway, so a bigger file only costs upload time.
+     * The web app and the phone app shrink a photo before sending it.
+     */
+    public const RULES = ['photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048']];
+
+    /** @return array<string, string> */
+    public static function messages(): array
+    {
+        return ['photo.max' => __('The photo must be 2 MB or smaller.')];
+    }
 
     private function disk(): Filesystem
     {

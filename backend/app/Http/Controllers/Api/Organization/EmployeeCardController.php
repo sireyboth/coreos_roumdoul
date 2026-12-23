@@ -7,7 +7,9 @@ use App\Models\Employee;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -33,8 +35,34 @@ class EmployeeCardController extends Controller
             ->header('X-Content-Type-Options', 'nosniff');
     }
 
+    /**
+     * What is on the card, as plain data: the phone app draws the card itself,
+     * so it can turn over under the finger. The QR comes as rows of 1 (dark)
+     * and 0, from the same grid as the printed card.
+     */
+    public function data(Request $request, Employee $employee): JsonResponse
+    {
+        $card = $this->cardData($request, $employee, withPhoto: false);
+
+        return response()->json([
+            'company' => $card['company']->name,
+            'tagline' => $card['tagline'],
+            'name' => $employee->name,
+            'job_title' => $employee->job_title,
+            'department' => $employee->department?->getAttribute('name'),
+            'employee_code' => $employee->employee_code,
+            'hire_date' => $employee->hire_date ? Carbon::parse($employee->hire_date)->toDateString() : null,
+            'photo_url' => $employee->photo_url,
+            'contacts' => array_values(array_filter($card['contacts'], 'filled')),
+            'qr' => array_map(
+                fn (array $row) => implode('', array_map(fn (bool $on) => $on ? '1' : '0', $row)),
+                $card['qrGrid'],
+            ),
+        ]);
+    }
+
     /** @return array<string, mixed> */
-    private function cardData(Request $request, Employee $employee): array
+    private function cardData(Request $request, Employee $employee, bool $withPhoto = true): array
     {
         // Staff can see colleagues (employees.view) but may only open their own
         // badge; opening anyone's is for people who manage employees.
@@ -52,7 +80,7 @@ class EmployeeCardController extends Controller
         // own authenticated user (the route is permission + module gated).
         $photoData = null;
         $disk = Storage::disk(config('filesystems.uploads'));
-        if ($employee->photo_path && $disk->exists($employee->photo_path)) {
+        if ($withPhoto && $employee->photo_path && $disk->exists($employee->photo_path)) {
             $photoData = 'data:image/jpeg;base64,'.base64_encode($disk->get($employee->photo_path));
         }
 
@@ -65,6 +93,12 @@ class EmployeeCardController extends Controller
             'employee' => $employee,
             'company' => $company,
             'photoData' => $photoData,
+            'tagline' => ['Better People', 'Bigger Tomorrow'],
+            // The back's contact rows: the employee's own first, else the company's.
+            'contacts' => [
+                'phone' => $employee->phone ?? $company->getAttribute('phone'),
+                'email' => $employee->email ?? $company->getAttribute('email'),
+            ],
             'qrGrid' => $this->qrGrid(config('frontend.url')."/dashboard/employees/{$employee->id}"),
             // Stands in for a "website" row on the back of the card — the
             // company has no dedicated website field, but this is real,

@@ -613,6 +613,12 @@ final class EmployeeRequestService
             }
         }
 
+        // Staff can't ask for leave on a day that has already passed, unless the type allows
+        // it (sick leave, reported afterwards). HR recording leave for someone always can.
+        if (! $type->allow_past_dates && $employee->user_id === $by->id && $start < $this->today($employee)) {
+            $problems['start_date'] = "You can't ask for leave on a past date. Pick today or a later day.";
+        }
+
         $days = $this->counter->count($employee, $type, $start, $end, $part);
         $total = $this->total($days);
 

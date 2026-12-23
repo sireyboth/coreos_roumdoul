@@ -36,6 +36,8 @@ final class LeaveDefaults
             'allow_half_day' => true,
             'attachment_from_days' => null,
             'min_notice_days' => null,
+            // Leave is asked for ahead; sick leave below may be reported afterwards.
+            'allow_past_dates' => false,
             'max_days_per_request' => null,
             'gender' => null,
             'is_active' => true,
@@ -49,8 +51,8 @@ final class LeaveDefaults
             ],
             [
                 'code' => 'sick', 'report_code' => 'SL', 'color' => 'pink', 'name' => 'Sick leave', 'name_km' => 'ច្បាប់ឈប់សម្រាកព្យាបាលជំងឺ', 'sort_order' => 2,
-                // A medical certificate from the first day.
-                'attachment_from_days' => 1,
+                // A medical certificate from the first day; reported after the sick day is fine.
+                'attachment_from_days' => 1, 'allow_past_dates' => true,
             ],
             [
                 'code' => 'special', 'report_code' => 'SP', 'color' => 'indigo', 'name' => 'Special leave', 'name_km' => 'ច្បាប់ឈប់សម្រាកពិសេស', 'sort_order' => 3,

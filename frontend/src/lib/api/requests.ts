@@ -36,6 +36,9 @@ export type LeaveType = {
   // A file is needed for requests of at least this many days (1 = always); null = never.
   attachment_from_days: number | null;
   min_notice_days: number | null;
+  // Staff may ask for it on a day that has passed (e.g. sick leave reported afterwards).
+  // HR recording leave for someone is never held to it.
+  allow_past_dates: boolean;
   max_days_per_request: number | null;
   // Most days of this type per person in a calendar month; null = no limit.
   // Staff are held to it; HR recording leave for someone may go over it with a reason.
