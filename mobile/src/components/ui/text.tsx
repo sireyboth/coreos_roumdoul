@@ -1,3 +1,5 @@
+import { khmerFamily, khmerRoom } from '@/lib/fonts';
+import { useLang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Slot } from '@rn-primitives/slot';
 import { cva, type VariantProps } from 'class-variance-authority';
@@ -64,6 +66,16 @@ const ARIA_LEVEL: Partial<Record<TextVariant, string>> = {
 
 const TextClassContext = React.createContext<string | undefined>(undefined);
 
+// Khmer letters live in Unicode U+1780–U+17FF (plus the Khmer symbols block U+19E0–U+19FF).
+const KHMER = /[\u1780-\u17FF\u19E0-\u19FF]/;
+
+/** True when the text to draw (a string, or a list with strings in it) has any Khmer letter. */
+function hasKhmer(children: React.ReactNode): boolean {
+  if (typeof children === 'string') return KHMER.test(children);
+  if (Array.isArray(children)) return children.some((child) => typeof child === 'string' && KHMER.test(child));
+  return false;
+}
+
 function Text({
   className,
   asChild = false,
@@ -76,12 +88,27 @@ function Text({
   }) {
   const textClass = React.useContext(TextClassContext);
   const Component = asChild ? Slot : RNText;
+  const classes = cn(textVariants({ variant }), textClass, className);
+  // In Khmer, use the Noto Sans Khmer file for this weight (see lib/fonts.ts). fontWeight goes
+  // back to normal because the file already is that weight; asking for bold again would fake
+  // an extra-thick bold on the web.
+  // Khmer words inside the English app (the "ខ្មែរ" language button, a Khmer leave type or
+  // notification from the server) need the Khmer font too: the English font has no Khmer
+  // letters, and the fallback puts vowels and subscripts in the wrong place.
+  const lang = useLang();
+  const khmerText = hasKhmer(props.children);
+  const khmer =
+    lang === 'km' || khmerText ? { fontFamily: khmerFamily(classes), fontWeight: 'normal' as const } : null;
+  // Real Khmer letters also need normal letter spacing (squeezing pulls vowels and subscripts
+  // off their letter) and taller lines (else the lowest vowels are cut off, e.g. in "ធ្នូ").
+  const khmerShape = khmerText ? { letterSpacing: 0, ...khmerRoom(classes, !!props.numberOfLines) } : null;
   return (
     <Component
-      className={cn(textVariants({ variant }), textClass, className)}
+      className={classes}
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
       {...props}
+      style={khmer ? [props.style, khmer, khmerShape] : props.style}
     />
   );
 }

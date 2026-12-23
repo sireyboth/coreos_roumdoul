@@ -34,7 +34,35 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Business OS uses the camera to read the QR code at your workplace when you check in or out, and to take a photo for your profile or a document for a request.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Business OS checks that you are at your workplace when you check in or out."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Business OS lets you choose a photo for your profile, or a photo of a document (e.g. a doctor's note) for a leave request.",
+          "cameraPermission": "Business OS uses the camera to read the QR code at your workplace when you check in or out, and to take a photo for your profile or a document for a request."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Business OS saves a picture of your ID card to your photos when you ask it to.",
+          "granularPermissions": []
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

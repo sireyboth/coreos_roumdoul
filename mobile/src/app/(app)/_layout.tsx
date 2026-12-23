@@ -1,12 +1,45 @@
-// Screens for a signed-in person. Add modules here as they come (attendance, requests, payslips,
-// then sales and stock — shown only when the company has that module, from /me).
-import { Stack } from 'expo-router';
+// Screens for a signed-in person: the tabs, plus the screens that open on top of them.
+import { Stack, type Href } from 'expo-router';
+import { getFocusedRouteNameFromRoute, type RouteProp, type ParamListBase } from 'expo-router/react-navigation';
+
+import { AppBar } from '@/components/app/app-bar';
+import { NoEmployee } from '@/components/app/no-employee';
+import { useSession } from '@/lib/session';
+
+// Where Back goes when there is no screen behind (opened from a link, or reloaded). Home if not listed.
+const BACK_TO: Record<string, Href> = {
+  assistant: '/profile',
+  password: '/profile',
+  'leave-new': '/leave',
+  'request/[id]': '/leave',
+};
+
+/** Home is where every Back ends, so it is the only screen without one. */
+function isHome(route: RouteProp<ParamListBase>) {
+  return route.name === '(tabs)' && (getFocusedRouteNameFromRoute(route) ?? 'index') === 'index';
+}
 
 export default function AppLayout() {
+  const { me } = useSession();
+
+  // Every screen here is about "my" attendance, schedule and leave. An account with no
+  // employee record (an owner or admin) has none, so explain that once instead.
+  if (me && !me.employee) return <NoEmployee />;
+
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {/* The scanner covers the whole screen and slides up, like opening the camera. */}
-      <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+    // Every screen gets the app's one top bar (Back or brand, language, light/dark) above its
+    // content. Screens are plain cards, never modals: iOS can't swipe a full-screen modal back.
+    // (Android has its own back swipe / button, which works on every screen.)
+    <Stack screenOptions={{ header: ({ route }) => <AppBar back={!isHome(route)} backTo={BACK_TO[route.name]} />, animation: 'slide_from_right' }}>
+      <Stack.Screen name="(tabs)" />
+      {/* The scanner covers the whole screen and slides up, like opening the camera: no bar, its own close button. */}
+      <Stack.Screen name="scan" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
+      {/* Back swipe from the left edge only: a swipe further in could lose a half-filled form,
+          or fight with sliding along the month's bars in My attendance. */}
+      <Stack.Screen name="leave-new" options={{ fullScreenGestureEnabled: false }} />
+      <Stack.Screen name="late-early" options={{ fullScreenGestureEnabled: false }} />
+      <Stack.Screen name="fix-scan" options={{ fullScreenGestureEnabled: false }} />
+      <Stack.Screen name="attendance" options={{ fullScreenGestureEnabled: false }} />
     </Stack>
   );
 }

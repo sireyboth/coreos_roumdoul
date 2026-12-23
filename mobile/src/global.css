@@ -2,53 +2,54 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Theme tokens (HSL, without hsl()). Brand primary = the web app's indigo #4f46e5. */
+/* Theme tokens (HSL, without hsl()). Neutral greys like iOS, one accent: the web app's indigo.
+   Change a colour here AND in src/lib/theme.ts (plain values for icons, status bar, etc.). */
 @layer base {
   :root {
-    --background: 240 20% 98%;
-    --foreground: 243 30% 14%;
+    --background: 240 11% 96%;
+    --foreground: 240 10% 9%;
     --card: 0 0% 100%;
-    --card-foreground: 243 30% 14%;
+    --card-foreground: 240 10% 9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 243 30% 14%;
+    --popover-foreground: 240 10% 9%;
     --primary: 243 75% 59%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 16% 94%;
-    --secondary-foreground: 243 25% 24%;
-    --muted: 240 16% 94%;
-    --muted-foreground: 243 9% 42%;
-    --accent: 243 60% 95%;
-    --accent-foreground: 243 75% 45%;
-    --destructive: 4 75% 45%;
+    --secondary: 240 6% 93%;
+    --secondary-foreground: 240 10% 9%;
+    --muted: 240 6% 93%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 243 100% 97%;
+    --accent-foreground: 243 75% 50%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 243 18% 88%;
-    --input: 243 18% 88%;
+    --border: 240 6% 90%;
+    --input: 240 6% 88%;
     --ring: 243 75% 59%;
-    --radius: 0.875rem;
+    --radius: 0.75rem;
 
     --font-display: Inter, ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
   .dark:root {
-    --background: 243 20% 8%;
-    --foreground: 243 20% 94%;
-    --card: 243 18% 12%;
-    --card-foreground: 243 20% 94%;
-    --popover: 243 18% 12%;
-    --popover-foreground: 243 20% 94%;
-    --primary: 244 100% 76%;
-    --primary-foreground: 243 30% 10%;
-    --secondary: 243 14% 18%;
-    --secondary-foreground: 243 20% 94%;
-    --muted: 243 14% 18%;
-    --muted-foreground: 243 10% 68%;
-    --accent: 243 30% 22%;
-    --accent-foreground: 244 100% 84%;
-    --destructive: 4 85% 70%;
-    --destructive-foreground: 243 30% 10%;
-    --border: 243 14% 24%;
-    --input: 243 14% 24%;
-    --ring: 244 100% 76%;
+    --background: 240 6% 5%;
+    --foreground: 0 0% 96%;
+    --card: 240 5% 10%;
+    --card-foreground: 0 0% 96%;
+    --popover: 240 5% 10%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 243 90% 72%;
+    --primary-foreground: 240 10% 9%;
+    --secondary: 240 4% 16%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 64%;
+    --accent: 243 30% 18%;
+    --accent-foreground: 243 90% 80%;
+    --destructive: 0 84% 66%;
+    --destructive-foreground: 240 10% 9%;
+    --border: 240 4% 17%;
+    --input: 240 4% 20%;
+    --ring: 243 90% 72%;
   }
 }

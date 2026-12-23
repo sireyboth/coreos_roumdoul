@@ -1,7 +1,11 @@
+import { khmerFamily } from '@/lib/fonts';
+import { useLang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Platform, TextInput } from 'react-native';
 
-function Input({ className, ...props }: React.ComponentProps<typeof TextInput> & React.RefAttributes<TextInput>) {
+function Input({ className, ...props }: React.ComponentProps<typeof TextInput>) {
+  // Typed Khmer and the Khmer placeholder use the app's Khmer font (lib/fonts.ts).
+  const khmer = useLang() === 'km' ? { fontFamily: khmerFamily(className) } : null;
   return (
     <TextInput
       className={cn(
@@ -13,7 +17,8 @@ function Input({ className, ...props }: React.ComponentProps<typeof TextInput> &
         ),
         Platform.select({
           web: cn(
-            'placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground outline-none transition-[color,box-shadow] md:text-sm',
+            // Browsers cut the placeholder at its line; low Khmer vowels reach below it.
+            'placeholder:overflow-visible placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground outline-none transition-[color,box-shadow] md:text-sm',
             'focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]',
             'aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive'
           ),
@@ -22,6 +27,7 @@ function Input({ className, ...props }: React.ComponentProps<typeof TextInput> &
         className
       )}
       {...props}
+      style={khmer ? [props.style, khmer] : props.style}
     />
   );
 }

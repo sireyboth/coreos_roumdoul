@@ -1,51 +1,61 @@
 // The same colors as src/global.css, as plain values — for places that can't use Tailwind
 // classes (navigation bars, status bar, icons' `color` prop). Change a color in BOTH files.
 import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
+import { useColorScheme } from 'nativewind';
 
 export const THEME = {
   light: {
-    background: 'hsl(240 20% 98%)',
-    foreground: 'hsl(243 30% 14%)',
+    background: 'hsl(240 11% 96%)',
+    foreground: 'hsl(240 10% 9%)',
     card: 'hsl(0 0% 100%)',
-    cardForeground: 'hsl(243 30% 14%)',
+    cardForeground: 'hsl(240 10% 9%)',
     popover: 'hsl(0 0% 100%)',
-    popoverForeground: 'hsl(243 30% 14%)',
+    popoverForeground: 'hsl(240 10% 9%)',
     primary: 'hsl(243 75% 59%)',
     primaryForeground: 'hsl(0 0% 100%)',
-    secondary: 'hsl(240 16% 94%)',
-    secondaryForeground: 'hsl(243 25% 24%)',
-    muted: 'hsl(240 16% 94%)',
-    mutedForeground: 'hsl(243 9% 42%)',
-    accent: 'hsl(243 60% 95%)',
-    accentForeground: 'hsl(243 75% 45%)',
-    destructive: 'hsl(4 75% 45%)',
-    border: 'hsl(243 18% 88%)',
-    input: 'hsl(243 18% 88%)',
+    secondary: 'hsl(240 6% 93%)',
+    secondaryForeground: 'hsl(240 10% 9%)',
+    muted: 'hsl(240 6% 93%)',
+    mutedForeground: 'hsl(240 4% 46%)',
+    accent: 'hsl(243 100% 97%)',
+    accentForeground: 'hsl(243 75% 50%)',
+    destructive: 'hsl(0 72% 51%)',
+    border: 'hsl(240 6% 90%)',
+    input: 'hsl(240 6% 88%)',
     ring: 'hsl(243 75% 59%)',
-    radius: '0.875rem',
+    radius: '0.75rem',
   },
   dark: {
-    background: 'hsl(243 20% 8%)',
-    foreground: 'hsl(243 20% 94%)',
-    card: 'hsl(243 18% 12%)',
-    cardForeground: 'hsl(243 20% 94%)',
-    popover: 'hsl(243 18% 12%)',
-    popoverForeground: 'hsl(243 20% 94%)',
-    primary: 'hsl(244 100% 76%)',
-    primaryForeground: 'hsl(243 30% 10%)',
-    secondary: 'hsl(243 14% 18%)',
-    secondaryForeground: 'hsl(243 20% 94%)',
-    muted: 'hsl(243 14% 18%)',
-    mutedForeground: 'hsl(243 10% 68%)',
-    accent: 'hsl(243 30% 22%)',
-    accentForeground: 'hsl(244 100% 84%)',
-    destructive: 'hsl(4 85% 70%)',
-    border: 'hsl(243 14% 24%)',
-    input: 'hsl(243 14% 24%)',
-    ring: 'hsl(244 100% 76%)',
-    radius: '0.875rem',
+    background: 'hsl(240 6% 5%)',
+    foreground: 'hsl(0 0% 96%)',
+    card: 'hsl(240 5% 10%)',
+    cardForeground: 'hsl(0 0% 96%)',
+    popover: 'hsl(240 5% 10%)',
+    popoverForeground: 'hsl(0 0% 96%)',
+    primary: 'hsl(243 90% 72%)',
+    primaryForeground: 'hsl(240 10% 9%)',
+    secondary: 'hsl(240 4% 16%)',
+    secondaryForeground: 'hsl(0 0% 96%)',
+    muted: 'hsl(240 4% 16%)',
+    mutedForeground: 'hsl(240 5% 64%)',
+    accent: 'hsl(243 30% 18%)',
+    accentForeground: 'hsl(243 90% 80%)',
+    destructive: 'hsl(0 84% 66%)',
+    border: 'hsl(240 4% 17%)',
+    input: 'hsl(240 4% 20%)',
+    ring: 'hsl(243 90% 72%)',
+    radius: '0.75rem',
   },
 };
+
+/**
+ * The current theme's colours as plain values, for props that can't take a class:
+ * ActivityIndicator, RefreshControl, selectionColor, and Reanimated styles.
+ */
+export function useColors() {
+  const { colorScheme } = useColorScheme();
+  return THEME[colorScheme === 'dark' ? 'dark' : 'light'];
+}
 
 export const NAV_THEME: Record<'light' | 'dark', Theme> = {
   light: {

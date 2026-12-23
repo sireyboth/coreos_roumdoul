@@ -3,6 +3,7 @@
 // On start: read the saved token → ask /me → signed in, or back to sign-in if the token is dead.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { clearCache } from '@/hooks/use-load';
 import { api, ApiError, type Credentials, type MeResponse } from '@/lib/api';
 import { setAuthToken, setUnauthorizedHandler } from '@/lib/api/client';
 import { getItem, setItem } from '@/lib/storage';
@@ -15,6 +16,8 @@ type Session = {
   isLoading: boolean;
   signIn: (credentials: Credentials) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Ask /me again, e.g. after changing your photo. */
+  refreshMe: () => Promise<void>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -25,6 +28,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const forget = useCallback(async () => {
     setAuthToken(null);
+    // The next person on this phone must never see the last one's data.
+    clearCache();
     setMe(null);
     await setItem(TOKEN_KEY, null);
   }, []);
@@ -63,7 +68,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await forget();
   }, [forget]);
 
-  const value = useMemo(() => ({ me, isLoading, signIn, signOut }), [me, isLoading, signIn, signOut]);
+  const refreshMe = useCallback(async () => {
+    setMe(await api.me());
+  }, []);
+
+  const value = useMemo(() => ({ me, isLoading, signIn, signOut, refreshMe }), [me, isLoading, signIn, signOut, refreshMe]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

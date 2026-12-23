@@ -2,27 +2,36 @@
 import '@/global.css';
 
 import { PortalHost } from '@rn-primitives/portal';
+import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { useEffect } from 'react';
-import { useColorScheme as useSystemColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { KHMER_FONTS } from '@/lib/fonts';
+import { I18nProvider } from '@/lib/i18n';
 import { SessionProvider, useSession } from '@/lib/session';
+import { RevealProvider } from '@/lib/reveal';
 import { NAV_THEME } from '@/lib/theme';
+import { ThemeModeProvider } from '@/lib/theme-mode';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootStack() {
   const { me, isLoading } = useSession();
+  // If a font fails to load, carry on: the phone's own font is better than a stuck splash.
+  const [fontsLoaded, fontError] = useFonts(KHMER_FONTS);
+  const ready = !isLoading && (fontsLoaded || !!fontError);
 
-  // Keep the splash screen up until we know whether someone is signed in.
+  // Keep the splash screen up until we know who is signed in and the Khmer font is ready,
+  // so the first screen doesn't flash in a fallback font.
   useEffect(() => {
-    if (!isLoading) SplashScreen.hideAsync();
-  }, [isLoading]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (isLoading) return null;
+  if (!ready) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -36,24 +45,35 @@ function RootStack() {
   );
 }
 
-export default function RootLayout() {
-  // Follow the phone's light/dark setting: tell NativeWind, so `dark:` classes and the
-  // .dark:root colors in global.css switch with it (it doesn't follow the system on its own).
-  const system = useSystemColorScheme();
-  const { colorScheme, setColorScheme } = useColorScheme();
-  useEffect(() => {
-    setColorScheme(system === 'dark' ? 'dark' : 'light');
-  }, [system, setColorScheme]);
+function Themed() {
+  const { colorScheme } = useColorScheme();
   const scheme = colorScheme === 'dark' ? 'dark' : 'light';
 
   return (
     <ThemeProvider value={NAV_THEME[scheme]}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <SessionProvider>
-        <RootStack />
-      </SessionProvider>
-      {/* Dialogs, dropdowns and popovers render here, above every screen. */}
-      <PortalHost />
+      <I18nProvider>
+        <SessionProvider>
+          <RootStack />
+        </SessionProvider>
+        {/* Dialogs, dropdowns and popovers render here, above every screen. Inside
+            I18nProvider because their text picks its font by language. */}
+        <PortalHost />
+      </I18nProvider>
     </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    // Dragging (Home's tiles) only works inside this view, so it wraps the whole app.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeModeProvider>
+        {/* Around everything, so the theme reveal's circle covers the whole screen. */}
+        <RevealProvider>
+          <Themed />
+        </RevealProvider>
+      </ThemeModeProvider>
+    </GestureHandlerRootView>
   );
 }

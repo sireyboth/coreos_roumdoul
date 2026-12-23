@@ -1,7 +1,8 @@
-// Attendance: the signed-in employee's own day. Same endpoints and shapes as the web app's
-// frontend/src/lib/api/attendance.ts, trimmed to the fields the app reads.
+// Attendance: the signed-in employee's own day and scans. Same endpoints and shapes as the
+// web app's frontend/src/lib/api/attendance.ts, trimmed to the fields the app reads.
 
 import { request } from './client';
+import type { RequestStatus } from './requests';
 
 export type SlotStatus = 'ok' | 'late' | 'early' | 'missing' | 'pending';
 
@@ -28,11 +29,86 @@ export type AttendanceToday = {
   slots: TodaySlot[];
   /** The next slot still to scan, if any. */
   next: TodaySlot | null;
-  day: { worked_minutes: number; late_minutes: number } | null;
+  day: { worked_minutes: number; late_minutes: number; scheduled_minutes: number } | null;
+};
+
+export type ScanInput = { qr_token?: string; latitude?: number; longitude?: number };
+
+export type ScanResult = {
+  event: { id: number; event_time: string; work_location: { id: number; name: string } | null; distance_meters: number | null };
+  /** The expected slot this scan answered (null if it matched none, e.g. an extra scan). */
+  slot: TodaySlot | null;
+  day: { slots: TodaySlot[]; worked_minutes: number } | null;
+  /** e.g. "IN recorded at 08:07 (expected 08:00) — 2 min late." In the app's language. */
+  message: string;
+};
+
+/** One recorded day: the expected scans next to what happened. */
+export type AttendanceDay = {
+  id: number;
+  date: string;
+  kind: DayKind;
+  /** Empty on a day with nothing planned. */
+  slots: TodaySlot[];
+  /** Every scan in order, with the part it played. */
+  scans: { at: string; role: 'in' | 'out' | 'extra' }[];
+  /** What was off about the day: "missing_in", "missing_out", "absent", "late", … */
+  exceptions: string[];
+};
+
+export type ScanType = 'in' | 'out';
+
+/** A request to add scans that were missed. A manager approves it, then the scans count. */
+export type AttendanceCorrection = {
+  id: number;
+  employee_id: number;
+  /** Starts with the day: "2026-12-18T00:00:00.000000Z". */
+  date: string;
+  reason: string;
+  /** Times in UTC: show them with localClock(). */
+  requested_scan_list: { at: string; type: ScanType | null }[];
+  status: RequestStatus;
+  /** What the manager wrote when answering. */
+  review_notes: string | null;
+  reviewed_by: { id: number; name: string } | null;
+};
+
+export type CorrectionInput = {
+  employee_id: number;
+  date: string;
+  reason: string;
+  /** On the company's clock: "2026-12-18T17:00". */
+  scans: string[];
+  /** What each of `scans` is, at the same position. */
+  scan_types: ScanType[];
+};
+
+/** The ranking as the app uses it: only your own rank and the numbers behind it. */
+export type MyRanking = {
+  month: string;
+  ranked: number;
+  me: { rank: number; score: number; scheduled_days: number; present_days: number; on_time_days: number; late_minutes: number } | null;
 };
 
 export const attendanceApi = {
   attendance: {
     today: () => request<AttendanceToday>('/attendance/today'),
+    // One scan: the person's schedule decides whether it's an IN or an OUT.
+    scan: (data: ScanInput) => request<ScanResult>('/attendance/scan', { method: 'POST', body: JSON.stringify(data) }),
+    // Top employees of a month ("2026-11"); the app reads only `me`.
+    ranking: (month: string) => request<MyRanking>(`/attendance/ranking?month=${month}`),
+    // employeeId keeps it to one person: without it a manager would get the whole company.
+    days: (employeeId: number, from: string, to: string) =>
+      request<{ data: AttendanceDay[] }>(`/attendance?employee_id=${employeeId}&from=${from}&to=${to}&per_page=100`).then((page) => page.data),
+  },
+  corrections: {
+    // A manager's answer holds everyone they manage, so keep only this person's own.
+    mine: (employeeId: number, from: string) =>
+      request<{ data: AttendanceCorrection[] }>(`/attendance/corrections?from=${from}&per_page=500`).then((page) =>
+        page.data.filter((correction) => correction.employee_id === employeeId),
+      ),
+    create: (data: CorrectionInput) => request<AttendanceCorrection>('/attendance/corrections', { method: 'POST', body: JSON.stringify(data) }),
+    cancel: (id: number) =>
+      request<AttendanceCorrection>(`/attendance/corrections/${id}/cancel`, { method: 'POST', body: JSON.stringify({ review_notes: null }) }),
   },
 };

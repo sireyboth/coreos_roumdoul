@@ -5,6 +5,15 @@
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
 const API_BASE = `${API_URL}/api/v1`;
 
+/**
+ * The server signs photo and file links relative to itself ("/api/employees/5/photo?signature=…"),
+ * so the web app can load them from its own address. The phone needs the full address.
+ */
+export function photoUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  return /^https?:\/\//.test(path) ? path : `${API_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
 let token: string | null = null;
 let language: 'en' | 'km' = 'en';
 
