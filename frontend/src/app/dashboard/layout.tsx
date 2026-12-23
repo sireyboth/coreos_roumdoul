@@ -1,127 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { LoaderCard, LogoSpinner } from "@/components/ui/loader-card";
 import { PageLoadGate } from "@/components/ui/page-load-gate";
 import { SlowLoadRetry } from "@/components/ui/slow-load-retry";
 import { AccountBanner } from "@/components/dashboard/layout/account-banner";
-import { AiAssistant, AssistantLauncher } from "@/components/dashboard/layout/ai-assistant";
+import { AiAssistant } from "@/components/dashboard/layout/ai-assistant";
+import { AppHeader } from "@/components/dashboard/layout/app-header";
 import { BirthdayCelebration } from "@/components/dashboard/employees/birthday-celebration";
-import { EmployeeAvatar } from "@/components/dashboard/employees/employee-avatar";
-import { HomeButton } from "@/components/dashboard/layout/home-button";
 import { MobileTabBar } from "@/components/dashboard/layout/mobile-tab-bar";
-import { NotificationBell } from "@/components/dashboard/layout/notification-bell";
 import { PushPrompt } from "@/components/dashboard/layout/push-prompt";
 import { Sidebar, SidebarContent } from "@/components/dashboard/layout/sidebar";
-import { findNavItem } from "@/components/dashboard/layout/nav";
-import { GlassBackdrop, headerButtons, useGlass } from "@/components/glass";
-import { LanguageToggle } from "@/components/language-toggle";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { companyStatusLabel } from "@/components/dashboard/layout/account-banner";
-import { pageLabel, useLang, useT } from "@/lib/i18n";
+import { GlassBackdrop, useGlass } from "@/components/glass";
+import { useT } from "@/lib/i18n";
 import { MeProvider, useMe } from "@/contexts/me-context";
 import { markAppSessionStarted } from "@/lib/app-launch";
 import { cn } from "@/lib/utils";
-
-/**
- * The phone header: a glass bar stuck to the top of the scrolling area, so
- * the page slides under it. Clears the notch / punch-hole camera
- * (safe-area-inset-top). Every button in it is a 48px plain icon (headerButtons).
- */
-function MobileHeader({ onToggle, open }: { onToggle: () => void; open: boolean }) {
-  const { me } = useMe();
-  const pathname = usePathname();
-  const t = useT();
-
-  return (
-    <header
-      className={cn(
-        "glass-surface sticky top-0 z-30 flex items-center justify-between gap-2 pt-[max(0.25rem,env(safe-area-inset-top))] pr-[max(0.25rem,env(safe-area-inset-right))] pb-1 pl-[max(1rem,env(safe-area-inset-left))] text-ink md:hidden",
-        headerButtons,
-      )}
-    >
-      {pathname === "/dashboard/home" ? (
-        <p className="truncate text-[15px] font-semibold">{me?.company?.name ?? "Business OS"}</p>
-      ) : (
-        // Every other page gets an obvious way back to the phone home screen.
-        <HomeButton />
-      )}
-      <div className="flex shrink-0 items-center">
-        <AssistantLauncher />
-        <NotificationBell />
-        <ThemeToggle />
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={onToggle}
-          aria-label={t("app.shell.toggleMenu")}
-          className="relative"
-        >
-          <Menu
-            className={`size-4 transition-all duration-200 ${
-              open ? "rotate-90 scale-0 opacity-0" : "rotate-0 scale-100 opacity-100"
-            }`}
-          />
-          <X
-            className={`absolute size-4 transition-all duration-200 ${
-              open ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-0 opacity-0"
-            }`}
-          />
-        </Button>
-      </div>
-    </header>
-  );
-}
-
-function TopBar() {
-  const { me } = useMe();
-  const pathname = usePathname();
-  const item = findNavItem(pathname);
-  const lang = useLang();
-  const t = useT();
-  const initials = me?.user.name
-    ?.split(" ")
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-
-  return (
-    <header className="hidden h-16 shrink-0 items-center justify-between border-b border-border bg-card/70 px-6 backdrop-blur-md md:flex lg:px-8">
-      <div className="flex items-center gap-2 text-sm">
-        <span className="text-muted-foreground">{me?.company?.name ?? "Business OS"}</span>
-        <span className="text-muted-foreground/50">/</span>
-        <span className="font-semibold">{pageLabel(lang, item?.href ?? "/dashboard", item?.label ?? "Dashboard")}</span>
-      </div>
-      <div className="flex items-center gap-2">
-        {me?.company?.status && (
-          <span className="mr-2 hidden items-center gap-1.5 rounded-full bg-success/12 px-2.5 py-1 text-xs font-medium capitalize text-success lg:inline-flex">
-            <span className="size-1.5 rounded-full bg-success" />
-            {companyStatusLabel(lang, me.company.status)}
-          </span>
-        )}
-        <LanguageToggle />
-        <NotificationBell />
-        <ThemeToggle />
-        <Link
-          href="/dashboard/profile"
-          aria-label={t("app.shell.profile")}
-          className="ml-1 flex size-9 items-center justify-center overflow-hidden rounded-full bg-linear-to-br from-indigo-500 to-fuchsia-500 text-xs font-semibold text-white shadow-md shadow-primary/25 transition-transform hover:scale-105"
-        >
-          {me?.employee?.photo_url ? (
-            <EmployeeAvatar name={me.user.name} photoUrl={me.employee.photo_url} className="size-full" />
-          ) : (
-            initials
-          )}
-        </Link>
-      </div>
-    </header>
-  );
-}
 
 function MobileSidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
@@ -210,9 +105,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       </div>
       <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <TopBar />
         <main className="relative flex-1 overflow-y-auto">
-          <MobileHeader onToggle={() => setMobileOpen((v) => !v)} open={mobileOpen} />
+          <AppHeader menuOpen={mobileOpen} onToggleMenu={() => setMobileOpen((v) => !v)} />
           <div
             hidden={isGlass}
             aria-hidden

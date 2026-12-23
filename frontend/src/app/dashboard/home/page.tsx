@@ -8,7 +8,6 @@ import { SortableGrid } from "@/components/ui/sortable-grid";
 import { KbachCorner, KbachPattern, surfaceCard as card } from "@/components/dashboard/shared/kbach";
 import { EmployeeAvatar } from "@/components/dashboard/employees/employee-avatar";
 import { canSee, findNavItem, navLink, type NavItem } from "@/components/dashboard/layout/nav";
-import { LanguageToggle } from "@/components/language-toggle";
 import { useMe } from "@/contexts/me-context";
 import { useApi } from "@/hooks/use-api";
 import { useSavedOrder } from "@/hooks/use-saved-order";
@@ -365,13 +364,12 @@ export default function MobileHomePage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-2">
+            {/* The language switch lives in the app's top bar, like on every other page. */}
+            <div className="flex items-center gap-2">
               <span className="inline-flex h-9 min-w-0 items-center gap-1.5 rounded-full border border-surface-border bg-surface/85 px-3 text-[13px] font-medium">
                 <CalendarDays className="size-4 shrink-0" />
                 <span className="truncate">{date}</span>
               </span>
-              {/* 52px tall with 2px padding, so each option is a 48px touch target. */}
-              <LanguageToggle className="h-13 rounded-full border-surface-border bg-surface p-0.5 shadow-none [&_button]:rounded-full [&_button]:px-4 [&_button]:text-ink-muted **:aria-pressed:bg-brand! **:aria-pressed:text-brand-foreground!" />
             </div>
           </header>
         </Rise>

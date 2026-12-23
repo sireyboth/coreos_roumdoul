@@ -11,7 +11,6 @@ import {
   CircleUserRound,
   Clock,
   Contact,
-  Languages,
   LogOut,
   Lock,
   PanelLeftClose,
@@ -23,11 +22,9 @@ import {
 } from "lucide-react";
 import { canSee, homeFor, NAV_GROUPS, navLink, type NavGroupId } from "@/components/dashboard/layout/nav";
 import { EmployeeAvatar } from "@/components/dashboard/employees/employee-avatar";
-import { LanguageToggle } from "@/components/language-toggle";
 import { useMe } from "@/contexts/me-context";
 import { useDeviceSetting } from "@/hooks/use-device-setting";
-import { pageLabel, setLang, useLang, useT } from "@/lib/i18n";
-import { revealFrom } from "@/lib/reveal";
+import { pageLabel, useLang, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /*
@@ -60,6 +57,62 @@ const NOTHING_FOLDED: NavGroupId[] = [];
 // The Overview group holds only the Dashboard: it needs no heading to fold.
 const HEADLESS_GROUP: NavGroupId = "overview";
 
+/*
+ * Each group has its own colour, so a module is recognised at a glance. Icons sit in a
+ * soft tinted square; the current page's square turns solid (the one strong accent) and
+ * its row gets a soft wash of the same colour. Written out in full so Tailwind finds them.
+ */
+const GROUP_COLOURS: Record<NavGroupId, { chip: string; solid: string; row: string; text: string }> = {
+  overview: {
+    chip: "bg-indigo-500/12 text-indigo-600 dark:bg-indigo-400/15 dark:text-indigo-300",
+    solid: "bg-indigo-500 text-white shadow-sm shadow-indigo-500/30",
+    row: "bg-indigo-500/8 dark:bg-indigo-400/10",
+    text: "text-indigo-600/70 dark:text-indigo-300/70",
+  },
+  attendance: {
+    chip: "bg-sky-500/12 text-sky-600 dark:bg-sky-400/15 dark:text-sky-300",
+    solid: "bg-sky-500 text-white shadow-sm shadow-sky-500/30",
+    row: "bg-sky-500/8 dark:bg-sky-400/10",
+    text: "text-sky-600/70 dark:text-sky-300/70",
+  },
+  leave: {
+    chip: "bg-amber-500/14 text-amber-600 dark:bg-amber-400/15 dark:text-amber-300",
+    solid: "bg-amber-500 text-white shadow-sm shadow-amber-500/30",
+    row: "bg-amber-500/8 dark:bg-amber-400/10",
+    text: "text-amber-600/70 dark:text-amber-300/70",
+  },
+  schedules: {
+    chip: "bg-violet-500/12 text-violet-600 dark:bg-violet-400/15 dark:text-violet-300",
+    solid: "bg-violet-500 text-white shadow-sm shadow-violet-500/30",
+    row: "bg-violet-500/8 dark:bg-violet-400/10",
+    text: "text-violet-600/70 dark:text-violet-300/70",
+  },
+  payroll: {
+    chip: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-300",
+    solid: "bg-emerald-500 text-white shadow-sm shadow-emerald-500/30",
+    row: "bg-emerald-500/8 dark:bg-emerald-400/10",
+    text: "text-emerald-600/70 dark:text-emerald-300/70",
+  },
+  people: {
+    chip: "bg-rose-500/12 text-rose-600 dark:bg-rose-400/15 dark:text-rose-300",
+    solid: "bg-rose-500 text-white shadow-sm shadow-rose-500/30",
+    row: "bg-rose-500/8 dark:bg-rose-400/10",
+    text: "text-rose-600/70 dark:text-rose-300/70",
+  },
+  organization: {
+    chip: "bg-orange-500/12 text-orange-600 dark:bg-orange-400/15 dark:text-orange-300",
+    solid: "bg-orange-500 text-white shadow-sm shadow-orange-500/30",
+    row: "bg-orange-500/8 dark:bg-orange-400/10",
+    text: "text-orange-600/70 dark:text-orange-300/70",
+  },
+  access: {
+    chip: "bg-slate-500/12 text-slate-600 dark:bg-slate-400/15 dark:text-slate-300",
+    solid: "bg-slate-600 text-white shadow-sm shadow-slate-500/30",
+    row: "bg-slate-500/8 dark:bg-slate-400/10",
+    text: "text-slate-600/70 dark:text-slate-300/70",
+  },
+};
+
 function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
   const pathname = usePathname();
   const { me } = useMe();
@@ -83,14 +136,20 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
     .filter((item) => matches(item.href))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
-  const toggleGroup = (id: NavGroupId) => setFolded(folded.includes(id) ? folded.filter((g) => g !== id) : [...folded, id]);
+  // The hover highlight is measured against an item. Folding a group moves the items
+  // under it, and a heading has its own hover, so in both cases the highlight goes.
+  const hidePill = () => setPill((p) => p && { ...p, visible: false });
+  const toggleGroup = (id: NavGroupId) => {
+    hidePill();
+    setFolded(folded.includes(id) ? folded.filter((g) => g !== id) : [...folded, id]);
+  };
 
   return (
-    <nav className="relative flex flex-col gap-2" onMouseLeave={() => setPill((p) => p && { ...p, visible: false })}>
+    <nav className="relative flex flex-col gap-3" onMouseLeave={hidePill}>
       <div
         aria-hidden
         className={cn(
-          "pointer-events-none absolute left-0 top-0 rounded-lg bg-sidebar-accent transition-[transform,height,width,opacity] duration-200 ease-out",
+          "pointer-events-none absolute left-0 top-0 rounded-xl bg-sidebar-accent transition-[transform,height,width,opacity] duration-200 ease-out",
           pill?.visible ? "opacity-100" : "opacity-0",
         )}
         // Items sit indented under their heading, so the pill takes each item's own place and width.
@@ -103,46 +162,49 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
         const label = t(`sidebar.group.${group.id}`);
         const headless = group.id === HEADLESS_GROUP;
         const GroupIcon = group.icon;
+        const colour = GROUP_COLOURS[group.id];
 
         return (
-          // Groups are split by a thin line, not boxed. Not positioned: the hover pill
-          // measures items against the nav.
+          // Groups are split by space only, not lines or boxes (minimized, a short rule
+          // keeps the icon groups apart). Not positioned: the hover pill measures items against the nav.
           <div
             key={group.id}
             role="group"
             aria-label={label}
-            className={cn("flex flex-col gap-0.5", index > 0 && "border-t border-sidebar-border pt-2")}
+            className={cn("flex flex-col gap-0.5", collapsed && index > 0 && "border-t border-sidebar-border pt-2")}
           >
             {!collapsed && !headless && (
               <button
                 type="button"
                 onClick={() => toggleGroup(group.id)}
+                onMouseEnter={hidePill}
                 // The group of the page you're on can't fold: there'd be nothing showing where you are.
                 disabled={holdsActive}
                 aria-expanded={open}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs font-bold uppercase tracking-wide transition-colors disabled:cursor-default",
-                  // An outline marks the group you're in.
+                  "mt-1 flex h-7 items-center gap-2 rounded-lg px-2 text-left text-[11px] font-semibold uppercase tracking-wider transition-colors disabled:cursor-default",
+                  // The group you're in is a shade brighter; the active page stays the one strong accent.
                   holdsActive
-                    ? "text-sidebar-foreground ring-1 ring-inset ring-sidebar-foreground/60"
-                    : "text-sidebar-foreground/60 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
+                    ? "text-sidebar-foreground/75"
+                    : "text-sidebar-foreground/45 hover:bg-sidebar-accent hover:text-sidebar-foreground/80",
                 )}
               >
-                <GroupIcon className="size-4 shrink-0" />
+                {/* Small and in the group's colour, so even a folded group shows which module it is. */}
+                <GroupIcon className={cn("size-3.5 shrink-0", colour.text)} strokeWidth={2} />
                 <span className="min-w-0 flex-1 truncate">{label}</span>
                 {/* Folded: how many pages are inside, so it still says what it holds. */}
                 {!open && (
-                  <span className="rounded-full bg-sidebar-accent px-1.5 text-[10px] font-medium tabular-nums text-sidebar-foreground/60">
+                  <span className="rounded-md border border-sidebar-border bg-sidebar-foreground/5 px-1.5 text-[10px] font-medium leading-4 tabular-nums tracking-normal text-sidebar-foreground/55">
                     {group.items.length}
                   </span>
                 )}
-                {!holdsActive && <ChevronDown className={cn("size-3.5 shrink-0 text-sidebar-foreground/40 transition-transform duration-200", !open && "-rotate-90")} />}
+                {!holdsActive && <ChevronDown className={cn("size-3.5 shrink-0 text-sidebar-foreground/35 transition-transform duration-200", !open && "-rotate-90")} strokeWidth={1.5} />}
               </button>
             )}
 
             {open && (
-              // Pages hang off a thin line under their heading (lined up with the heading's icon).
-              <div className={cn("flex flex-col gap-0.5", !collapsed && !headless && "ml-4.25 border-l border-sidebar-border pl-2")}>
+              // No indent line: the coloured icon squares already show which group a page is in.
+              <div className="flex flex-col gap-0.5">
               {group.items.map((item) => {
                 // Corrections etc. live under a nav item's URL — keep the parent lit.
                 const active = item.href === activeHref;
@@ -163,21 +225,28 @@ function SidebarNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?
                     // Minimized, the name shows on hover and is still read out by screen readers.
                     title={collapsed ? name : undefined}
                     className={cn(
-                      "relative rounded-lg py-1.5 text-sm font-medium transition-colors",
-                      collapsed ? "flex justify-center px-0" : "px-2.5",
+                      // 36px rows (28px square + 4px above and below); min-h so a long Khmer name can still wrap.
+                      "relative flex min-h-9 items-center rounded-xl text-sm font-medium transition-colors",
+                      collapsed ? "justify-center px-0" : "px-1",
                       // Plain CSS, not an animated element: it has to show the
                       // instant the route changes, with no hover needed.
-                      active && "bg-sidebar-primary/12 ring-1 ring-sidebar-primary/30 dark:bg-sidebar-primary/20 dark:ring-sidebar-primary/40",
+                      active && colour.row,
                     )}
                   >
                     <span
                       className={cn(
-                        "relative z-10 flex min-w-0 items-center gap-3 transition-colors",
-                        collapsed && "py-0.5",
-                        active ? "font-semibold text-sidebar-primary dark:text-white" : "text-sidebar-foreground/75",
+                        "relative z-10 flex min-w-0 items-center gap-2.5 py-1 transition-colors",
+                        active ? "font-semibold text-sidebar-foreground" : "text-sidebar-foreground/70",
                       )}
                     >
-                      <Icon className={cn("size-4 shrink-0", !active && "text-sidebar-foreground/55")} />
+                      <span
+                        className={cn(
+                          "flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors",
+                          active ? colour.solid : colour.chip,
+                        )}
+                      >
+                        <Icon className="size-4" strokeWidth={1.75} />
+                      </span>
                       <span className={cn(collapsed ? "sr-only" : "min-w-0 leading-snug")}>{name}</span>
                     </span>
                   </Link>
@@ -295,25 +364,6 @@ function SidebarScroll({ collapsed, children }: { collapsed: boolean; children: 
   );
 }
 
-/** Minimized: one button that switches to the other language, showing the one in use. */
-function LanguageButton() {
-  const lang = useLang();
-  const t = useT();
-
-  return (
-    <button
-      type="button"
-      onClick={(event) => revealFrom(event, () => setLang(lang === "km" ? "en" : "km"))}
-      title={t("sidebar.language")}
-      aria-label={t("sidebar.language")}
-      className="flex h-9 w-full flex-col items-center justify-center rounded-lg border border-input bg-background text-[10px] font-semibold text-muted-foreground shadow-xs transition-colors hover:text-foreground"
-    >
-      <Languages className="size-3.5" aria-hidden />
-      {lang === "km" ? "ខ្មែរ" : "EN"}
-    </button>
-  );
-}
-
 /**
  * `collapsed` and `onToggleCollapsed` come only from the computer sidebar;
  * the phone drawer leaves them out and always shows the full menu.
@@ -347,7 +397,7 @@ export function SidebarContent({
       title={toggleLabel}
       className="flex size-8 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/50 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
     >
-      {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+      {collapsed ? <PanelLeftOpen className="size-4" strokeWidth={1.5} /> : <PanelLeftClose className="size-4" strokeWidth={1.5} />}
     </button>
   );
 
@@ -361,8 +411,8 @@ export function SidebarContent({
           title={collapsed ? "Business OS" : undefined}
           className="flex min-w-0 flex-1 items-center gap-2.5 px-1"
         >
-          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/30">
-            <Boxes className="size-4.5" />
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 to-violet-500 text-white shadow-sm">
+            <Boxes className="size-4.5" strokeWidth={1.75} />
           </div>
           {!collapsed && (
             <div className="min-w-0 leading-tight">
@@ -379,12 +429,10 @@ export function SidebarContent({
         {!collapsed && <ModulesList />}
       </SidebarScroll>
 
-      {collapsed ? <LanguageButton /> : <LanguageToggle showIcon className="w-full" />}
-
       {/* Account: name and role, or only the picture when minimized; sign out beside or under it. */}
       <div
         className={cn(
-          "-mt-2 flex items-center gap-1 rounded-xl border border-sidebar-border bg-sidebar-accent/60 p-1.5",
+          "flex items-center gap-1 border-t border-sidebar-border pt-3",
           collapsed && "flex-col",
         )}
       >
@@ -419,7 +467,7 @@ export function SidebarContent({
           title={t("sidebar.signOut")}
           className="flex size-8 shrink-0 items-center justify-center rounded-lg text-sidebar-foreground/60 transition-colors hover:bg-red-500/10 hover:text-red-600 dark:hover:bg-red-500/15 dark:hover:text-red-300"
         >
-          <LogOut className="size-4" />
+          <LogOut className="size-4" strokeWidth={1.5} />
         </button>
       </div>
     </div>

@@ -11,14 +11,6 @@ export function useGlass(): boolean {
   return usePathname() === "/dashboard/home";
 }
 
-/**
- * Buttons inside the glass header (bell, theme, help, menu): plain icons on
- * the glass at a 48px touch size, round, with a faint fill when pressed.
- * Matched by tag, not data-slot, because a menu trigger (the bell) swaps the
- * button's data-slot for its own.
- */
-export const headerButtons =
-  "[&_button]:size-12! [&_button]:rounded-full! [&_button]:border-0! [&_button]:bg-transparent! [&_button]:text-ink! [&_button]:shadow-none! [&_button:active]:bg-ink/8! [&_button_svg]:size-5!";
 
 /**
  * The static warm mesh the glass sits on, fixed to the screen like a phone

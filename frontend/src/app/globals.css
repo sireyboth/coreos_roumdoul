@@ -141,13 +141,14 @@
   --viz-2: #d95926;
   --viz-3: #199e70;
   --viz-4: #c98500;
-  --sidebar: oklch(0.17 0.035 275);
-  --sidebar-foreground: oklch(0.96 0.01 275);
+  /* Flat, close to the page background, so the menu and the workspace read as one surface. */
+  --sidebar: oklch(0.16 0.02 275);
+  --sidebar-foreground: oklch(0.93 0.01 275);
   --sidebar-primary: oklch(0.585 0.233 277.117);
   --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(1 0 0 / 8%);
+  --sidebar-accent: oklch(1 0 0 / 6%);
   --sidebar-accent-foreground: oklch(0.87 0.1 276);
-  --sidebar-border: oklch(1 0 0 / 8%);
+  --sidebar-border: oklch(1 0 0 / 7%);
   --sidebar-ring: oklch(0.673 0.182 276.935);
 }
 

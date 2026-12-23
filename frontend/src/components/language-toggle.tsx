@@ -11,6 +11,27 @@ const OPTIONS: { value: Lang; label: string }[] = [
 ];
 
 /**
+ * One small button for tight spaces (the phone header): shows the language in use and
+ * switches to the other one when tapped.
+ */
+export function LanguageSwitchButton({ className }: { className?: string }) {
+  const lang = useLang();
+  const t = useT();
+
+  return (
+    <button
+      type="button"
+      onClick={(event) => revealFrom(event, () => setLang(lang === "km" ? "en" : "km"))}
+      aria-label={t("sidebar.language")}
+      title={t("sidebar.language")}
+      className={cn("flex shrink-0 items-center justify-center text-xs font-semibold", className)}
+    >
+      {lang === "km" ? "ខ្មែរ" : "EN"}
+    </button>
+  );
+}
+
+/**
  * ខ្មែរ | EN switch for the header and sidebar. The choice is kept per device;
  * the phone home screen has its own frosted version (LangSwitch).
  * `showIcon` adds the 文A icon in front, for the sidebar where it stands alone.
