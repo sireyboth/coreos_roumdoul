@@ -209,7 +209,7 @@ export async function downloadPayRunsWorkbook(reports: PayRunReport[]) {
     for (const { report, rows } of perRun) {
       book.sheet({ name: runSheetName(report), columns: SLIP_COLUMNS, rows, footer: slipTotals(rows, "employee") });
     }
-  });
+  }, { salary: true });
 }
 
 /** Bold total rows under a payslip list, one per currency: "Total USD · 12 employees". */

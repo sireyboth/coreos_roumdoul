@@ -7,9 +7,10 @@ import { Input } from "@/components/ui/input";
 import { daysWith, ISSUES, type IssueKind, type PersonInsight, type ReportDay } from "@/lib/attendance-insights";
 import { useMe } from "@/contexts/me-context";
 import { dateLocale, useLang, useT, type Lang } from "@/lib/i18n";
-import { printAttendancePdf } from "@/lib/pdf/attendance";
+import { saveAttendancePdf } from "@/lib/pdf/attendance";
 import { exportLateDetail } from "@/lib/excel/specs/time";
 import { formatMinutes } from "@/lib/schedule";
+import { isFileReadyToShare } from "@/lib/export/download";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
@@ -110,7 +111,8 @@ export function AttendanceLateDetail({
         ranked.map((entry) => entry.person),
         { kinds, minLate, ...range },
       );
-      notifySuccess(t("common.excel.downloaded"), filename);
+      // On phones the share sheet is now asking what to do with it: nothing is downloaded yet.
+      if (!isFileReadyToShare()) notifySuccess(t("common.excel.downloaded"), filename);
     } catch (err) {
       notifyError(err);
     }
@@ -121,7 +123,7 @@ export function AttendanceLateDetail({
   // The same PDF report the Export dialog makes, limited to the people and issues shown here.
   async function pdf() {
     try {
-      await printAttendancePdf({
+      await saveAttendancePdf({
         company: me?.company?.name ?? "Business OS",
         generatedBy: me?.user.name,
         periodLabel,

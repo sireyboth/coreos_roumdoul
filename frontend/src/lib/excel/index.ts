@@ -1,5 +1,5 @@
 import type { Cell, CellValue, Workbook, Worksheet } from "exceljs";
-import { saveBlob } from "@/lib/export/download";
+import { saveBlob, type SaveOptions } from "@/lib/export/download";
 
 /**
  * Reading and writing real Excel workbooks (.xlsx) in the browser.
@@ -132,11 +132,12 @@ function addSheet<T>(workbook: Workbook, spec: SheetSpec<T>) {
   return sheet;
 }
 
-async function download(workbook: Workbook, filename: string) {
+async function download(workbook: Workbook, filename: string, options?: SaveOptions) {
   const buffer = await workbook.xlsx.writeBuffer();
   saveBlob(
     new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
     filename.endsWith(".xlsx") ? filename : `${filename}.xlsx`,
+    options,
   );
 }
 
@@ -148,11 +149,11 @@ async function newWorkbook(): Promise<Workbook> {
   return workbook;
 }
 
-/** Builds a one-sheet workbook and hands it to the browser's download bar. */
-export async function downloadSheet<T>(filename: string, spec: SheetSpec<T>) {
+/** Builds a one-sheet workbook and hands it over: share sheet or download (see saveBlob). */
+export async function downloadSheet<T>(filename: string, spec: SheetSpec<T>, options?: SaveOptions) {
   const workbook = await newWorkbook();
   addSheet(workbook, spec);
-  await download(workbook, filename);
+  await download(workbook, filename, options);
 }
 
 /** A chart drawn to a PNG (see chart-image.ts), placed on a sheet at its natural size. */
@@ -228,8 +229,8 @@ function addChartSheet(workbook: Workbook, name: string) {
   };
 }
 
-/** Builds a workbook of several sheets and hands it to the browser's download bar. */
-export async function downloadWorkbook(filename: string, build: (book: WorkbookBuilder) => void) {
+/** Builds a workbook of several sheets and hands it over: share sheet or download (see saveBlob). */
+export async function downloadWorkbook(filename: string, build: (book: WorkbookBuilder) => void, options?: SaveOptions) {
   const workbook = await newWorkbook();
   // ExcelJS doesn't save a formula's cached result of 0, so Excel works every formula out on open.
   workbook.calcProperties.fullCalcOnLoad = true;
@@ -238,7 +239,7 @@ export async function downloadWorkbook(filename: string, build: (book: WorkbookB
     chartSheet: (name) => addChartSheet(workbook, name),
     worksheet: (name, fill) => fill(workbook.addWorksheet(freeSheetName(workbook, name))),
   });
-  await download(workbook, filename);
+  await download(workbook, filename, options);
 }
 
 /** Today as YYYY-MM-DD, for file names. */
@@ -333,7 +334,8 @@ export async function downloadTemplate(filename: string, title: string, columns:
   help.getColumn(4).width = 26;
   help.getColumn(3).alignment = { wrapText: true, vertical: "top" };
 
-  await download(workbook, filename);
+  // The person importing fills it in themselves.
+  await download(workbook, filename, { downloadOnly: true });
 }
 
 // ───────────────────────────── Reading ─────────────────────────────

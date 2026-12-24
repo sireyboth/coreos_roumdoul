@@ -131,7 +131,7 @@ export function fillBankSheet(sheet: Worksheet, o: BankFileOptions) {
 }
 
 export async function downloadBankFile(o: BankFileOptions) {
-  await downloadWorkbook(o.filename, (book) => book.worksheet("Sheet1", (sheet) => fillBankSheet(sheet, o)));
+  await downloadWorkbook(o.filename, (book) => book.worksheet("Sheet1", (sheet) => fillBankSheet(sheet, o)), { salary: true });
 }
 
 // ───────────────────────── Several runs in one file ─────────────────────────
@@ -185,7 +185,7 @@ export async function downloadBankWorkbook(
         fillBankSheet(sheet, { ...options, currency: b.currency, transfers: b.transfers, remarks: defaultRemarks(b.run.period_end), filename }),
       );
     }
-  });
+  }, { salary: true });
 }
 
 /**

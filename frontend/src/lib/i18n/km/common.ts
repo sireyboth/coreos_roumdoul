@@ -145,6 +145,18 @@ export const common: Dictionary["common"] = {
     downloaded: "បានទាញយកឯកសារ Excel",
   },
 
+  // ── Share sheet after an export (components/dashboard/shared/share-sheet.tsx) ─
+  shareSheet: {
+    title: "ឯកសាររួចរាល់ហើយ",
+    share: "ចែករំលែក",
+    salaryWarning: "ឯកសារនេះមានព័ត៌មានប្រាក់បៀវត្សរ៍។ សូមពិនិត្យមើលអ្នកទទួល មុនពេលផ្ញើ។",
+    shareHint: "Telegram, Mail និងកម្មវិធីផ្សេងទៀត",
+    downloadHint: "រក្សាទុកក្នុងឧបករណ៍នេះ",
+    downloaded: "បានទាញយកឯកសារ",
+    failed: "មិនអាចចែករំលែកឯកសារបានទេ។",
+    failedHint: "សូមសាកល្បងទាញយកជំនួសវិញ។",
+  },
+
   // ── Camera & QR scan (hooks/use-qr-scanner.ts, qr-scan-dialog.tsx) ─
   camera: {
     unsupported: "កម្មវិធីរុករករបស់លោកអ្នកមិនគាំទ្រការប្រើប្រាស់កាមេរ៉ាទេ។",

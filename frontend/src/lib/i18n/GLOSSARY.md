@@ -44,6 +44,7 @@ change a term, then update en.ts / km.ts to match.
 | Back | ត្រឡប់ក្រោយ |
 | Next / Previous | បន្ទាប់ / មុន |
 | Download | ទាញយក |
+| Share (a file) | ចែករំលែក |
 | Upload | ផ្ទុកឡើង |
 | Import / Export | នាំចូល / នាំចេញ |
 | Print | បោះពុម្ព |

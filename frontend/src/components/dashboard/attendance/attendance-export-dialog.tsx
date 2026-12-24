@@ -22,9 +22,10 @@ import { useStatusCodes } from "@/hooks/use-status-codes";
 import { api, ApiError, Employee } from "@/lib/api";
 import { buildInsights, ISSUES, type IssueKind } from "@/lib/attendance-insights";
 import { withBusy } from "@/lib/busy";
-import { PDF_CALENDAR_MAX_DAYS, printAttendancePdf } from "@/lib/pdf/attendance";
+import { PDF_CALENDAR_MAX_DAYS, saveAttendancePdf } from "@/lib/pdf/attendance";
 import { ATTENDANCE_REPORT_COLUMNS, attendanceReportToExcel, buildAttendanceCalendar, readAttendanceReport } from "@/lib/excel/specs/time";
 import { useT } from "@/lib/i18n";
+import { isFileReadyToShare } from "@/lib/export/download";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
@@ -197,7 +198,7 @@ function ExportForm({
         const report = await readAttendanceReport(blob);
         const chosen = employee?.name ?? employees?.find((e) => e.id === chosenId)?.name;
         const sameMonth = from.slice(0, 7) === to.slice(0, 7) && from.endsWith("-01") && to === monthRange(from.slice(0, 7)).to;
-        await printAttendancePdf({
+        await saveAttendancePdf({
           company: me?.company?.name ?? "Business OS",
           generatedBy: me?.user.name,
           periodLabel: sameMonth
@@ -221,7 +222,8 @@ function ExportForm({
         range: { from, to },
         codes: statusCodes,
       });
-      notifySuccess(t("common.excel.downloaded"), saved);
+      // On phones the share sheet is now asking what to do with it: nothing is downloaded yet.
+      if (!isFileReadyToShare()) notifySuccess(t("common.excel.downloaded"), saved);
       onDone();
     } catch (err) {
       notifyError(err);

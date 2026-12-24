@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useT } from "@/lib/i18n";
+import { saveBlob } from "@/lib/export/download";
 import { notifyError, notifySuccess } from "@/lib/notify";
 
 /**
@@ -56,11 +57,12 @@ export function QrCodeDialog({
     if (!token) return;
     try {
       // Bigger than the on-screen image, so a printed poster stays sharp.
-      const url = await QRCode.toDataURL(token, { width: 1024, margin: 2 });
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `qr-${(name ?? "check-in").trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "check-in"}.png`;
-      link.click();
+      const canvas = document.createElement("canvas");
+      await QRCode.toCanvas(canvas, token, { width: 1024, margin: 2 });
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error(t("common.message.somethingWrong"));
+      const filename = `qr-${(name ?? "check-in").trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").toLowerCase() || "check-in"}.png`;
+      saveBlob(blob, filename);
     } catch (err) {
       notifyError(err);
     }

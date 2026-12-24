@@ -13,6 +13,7 @@ import { MobileTabBar } from "@/components/dashboard/layout/mobile-tab-bar";
 import { PushPrompt } from "@/components/dashboard/layout/push-prompt";
 import { Sidebar, SidebarContent } from "@/components/dashboard/layout/sidebar";
 import { GlassBackdrop, useGlass } from "@/components/glass";
+import { ShareSheet } from "@/components/dashboard/shared/share-sheet";
 import { useT } from "@/lib/i18n";
 import { MeProvider, useMe } from "@/contexts/me-context";
 import { markAppSessionStarted } from "@/lib/app-launch";
@@ -134,6 +135,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <PushPrompt />
+      <ShareSheet />
       <BirthdayCelebration />
       <AiAssistant />
       <MobileTabBar />

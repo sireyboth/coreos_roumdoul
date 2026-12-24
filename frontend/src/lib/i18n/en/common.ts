@@ -144,6 +144,18 @@ export const common = {
     downloaded: "Excel file downloaded",
   },
 
+  // ── Share sheet after an export (components/dashboard/shared/share-sheet.tsx) ─
+  shareSheet: {
+    title: "Your file is ready",
+    share: "Share",
+    salaryWarning: "Contains salary details. Check who you send it to.",
+    shareHint: "Telegram, Mail and more",
+    downloadHint: "Save to this device",
+    downloaded: "File downloaded",
+    failed: "Couldn't share the file.",
+    failedHint: "Try Download instead.",
+  },
+
   // ── Camera & QR scan (hooks/use-qr-scanner.ts, qr-scan-dialog.tsx) ─
   camera: {
     unsupported: "Your browser doesn't support camera access.",

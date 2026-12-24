@@ -185,7 +185,8 @@ export async function exportEmployees({ salary, pay, schedule }: EmployeeSheetOp
       { header: "Notes", value: (e) => e.notes },
       { header: "Has login", value: (e) => yesNo(e.has_login) },
     ],
-  });
+    // Holds national IDs, passports, bank accounts and salaries.
+  }, { downloadOnly: true });
   return filename;
 }
 

@@ -1,15 +1,16 @@
 import { daysWith, duration, ISSUES, totalsOf, type IssueKind, type PersonInsight, type ReportDay } from "@/lib/attendance-insights";
 import { CALENDAR_CODES, calendarLegend, type AttendanceCalendar } from "@/lib/excel/specs/time";
 import { COLOR_FILLS, lookInk } from "@/lib/attendance/status-codes";
-import { escapeHtml, printHtmlDocument, REPORT_FONTS } from "@/lib/pdf/print";
+import { escapeHtml, REPORT_FONTS } from "@/lib/pdf/print";
+import { savePdf } from "@/lib/pdf/save";
 import type { StatusLook } from "@/lib/api";
 
 /**
- * The attendance report as a printed document, saved as PDF by the browser.
+ * The attendance report as a PDF: shared as a file on phones, printed by the
+ * browser everywhere else (see lib/pdf/save.ts).
  *
  * A PDF library can't shape Khmer (names and notes are often Khmer), so the
- * report is laid out as a print-ready page and handed to the browser's own
- * print engine — "Save as PDF" gives selectable text with correct Khmer.
+ * report is laid out as an HTML page and the browser draws it either way.
  */
 
 export type AttendancePdfOptions = {
@@ -303,14 +304,17 @@ const styles = (footer: string) => `
   .definitions dt { font-weight: 600; } .definitions dd { margin: 0; color: #475569; }
 `;
 
+const attendancePdfName = (o: AttendancePdfOptions) => `Attendance report ${o.range.from} to ${o.range.to}`;
+
 /** The whole report as an HTML document. */
 export function attendancePdfHtml(o: AttendancePdfOptions): string {
-  const footer = `"${o.company.replace(/"/g, "'")} · Attendance report · ${o.periodLabel.replace(/"/g, "'")}"`;
-  const title = `Attendance report ${o.range.from} to ${o.range.to}`;
+  const footer = `${o.company} · Attendance report · ${o.periodLabel}`.replace(/"/g, "'");
+  const title = attendancePdfName(o);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta name="report-footer" content="${esc(footer)}">
 ${REPORT_FONTS}
-<style>${styles(footer)}</style></head>
+<style>${styles(`"${footer}"`)}</style></head>
 <body>
   ${header(o)}
   ${kpis(o.people)}
@@ -321,7 +325,7 @@ ${REPORT_FONTS}
 </body></html>`;
 }
 
-/** Lays the report out and opens the print dialog, where "Save as PDF" makes the file. */
-export function printAttendancePdf(o: AttendancePdfOptions): Promise<void> {
-  return printHtmlDocument(attendancePdfHtml(o));
+/** Hands the report over: share sheet on phones, print window elsewhere. */
+export function saveAttendancePdf(o: AttendancePdfOptions): Promise<void> {
+  return savePdf(attendancePdfHtml(o), attendancePdfName(o));
 }

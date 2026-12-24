@@ -220,7 +220,7 @@ export function ExcelImportDialog<Ctx>({
             },
           })),
         ],
-      });
+      }, { downloadOnly: true });
     } catch (err) {
       notifyError(err);
     }

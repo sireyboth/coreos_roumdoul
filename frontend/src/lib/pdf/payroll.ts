@@ -1,10 +1,11 @@
 import type { PayLineKind, PayRunReport, PayRunStatus } from "@/lib/api";
 import { byCurrency, componentTotals, groupTotals, REGISTER_NUMBERS, totalsOf, type RegisterRow, type RegisterTotals } from "@/lib/payroll-report";
-import { escapeHtml as esc, printHtmlDocument, REPORT_FONTS } from "@/lib/pdf/print";
+import { escapeHtml as esc, REPORT_FONTS } from "@/lib/pdf/print";
+import { savePdf } from "@/lib/pdf/save";
 
 /**
- * A pay run as a printed payroll report, saved as PDF by the browser (see
- * lib/pdf/print.ts for why it isn't made with a PDF library).
+ * A pay run as a PDF payroll report: shared as a file on phones, printed by the
+ * browser everywhere else (see lib/pdf/save.ts).
  *
  * Reads like an accountant's pack: summary, payroll register, what each pay
  * component cost, cost by branch and department, an optional payment list,
@@ -324,12 +325,14 @@ const STYLES = (footer: string) => `
   .definitions dt { font-weight: 600; } .definitions dd { margin: 0; color: #475569; }
 `;
 
+const payrollPdfName = (r: PayRunReport) => `Payroll report ${r.pay_group?.name ?? "Payroll"} ${r.period_start} to ${r.period_end}`;
+
 /** The whole report as an HTML document. */
 export function payrollPdfHtml(o: PayrollPdfOptions): string {
   const r = o.report;
   const group = r.pay_group?.name ?? "Payroll";
-  const footer = `"${`${o.company} · Payroll report · ${group} · ${r.period_label}`.replace(/"/g, "'")} · Confidential"`;
-  const title = `Payroll report ${group} ${r.period_start} to ${r.period_end}`;
+  const footer = `${o.company} · Payroll report · ${group} · ${r.period_label} · Confidential`.replace(/"/g, "'");
+  const title = payrollPdfName(r);
   const currencies = byCurrency(r.payslips);
   const multi = currencies.length > 1;
 
@@ -350,8 +353,9 @@ export function payrollPdfHtml(o: PayrollPdfOptions): string {
 
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta name="report-footer" content="${esc(footer)}">
 ${REPORT_FONTS}
-<style>${STYLES(footer)}</style></head>
+<style>${STYLES(`"${footer}"`)}</style></head>
 <body>
   ${header(o)}
   ${body || `<p class="muted">No payslips in this run.</p>`}
@@ -360,7 +364,7 @@ ${REPORT_FONTS}
 </body></html>`;
 }
 
-/** Lays the report out and opens the print dialog, where "Save as PDF" makes the file. */
-export function printPayrollPdf(o: PayrollPdfOptions): Promise<void> {
-  return printHtmlDocument(payrollPdfHtml(o));
+/** Hands the report over: share sheet on phones, print window elsewhere. */
+export function savePayrollPdf(o: PayrollPdfOptions): Promise<void> {
+  return savePdf(payrollPdfHtml(o), payrollPdfName(o.report), { landscape: true, salary: true });
 }

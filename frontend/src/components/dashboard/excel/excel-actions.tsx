@@ -5,6 +5,7 @@ import { FileDown, FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExcelImportDialog } from "@/components/dashboard/excel/excel-import-dialog";
 import type { ImportSpec } from "@/lib/excel/import";
+import { isFileReadyToShare } from "@/lib/export/download";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { useT } from "@/lib/i18n";
 
@@ -36,7 +37,8 @@ export function ExcelActions<Ctx>({
     setExporting(true);
     try {
       const filename = await onExport();
-      notifySuccess(t("common.excel.downloaded"), filename);
+      // On phones the share sheet is now asking what to do with it: nothing is downloaded yet.
+      if (!isFileReadyToShare()) notifySuccess(t("common.excel.downloaded"), filename);
     } catch (err) {
       notifyError(err);
     } finally {

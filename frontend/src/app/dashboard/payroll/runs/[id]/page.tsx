@@ -24,7 +24,7 @@ import { useMe } from "@/contexts/me-context";
 import { api, type PayRunDetail, type PayslipRow } from "@/lib/api";
 import { withBusy } from "@/lib/busy";
 import { saveBlob } from "@/lib/export/download";
-import { printPayrollPdf } from "@/lib/pdf/payroll";
+import { savePayrollPdf } from "@/lib/pdf/payroll";
 import { missingBankDetails } from "@/lib/payroll-report";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { useT } from "@/lib/i18n";
@@ -105,7 +105,7 @@ export default function PayRunPage() {
     setBusy("export");
     try {
       const { blob, filename } = await withBusy(() => api.payroll.exportRun(run.id, run.filename));
-      saveBlob(blob, filename);
+      saveBlob(blob, filename, { salary: true });
     } catch (err) {
       notifyError(err);
     } finally {
@@ -113,7 +113,7 @@ export default function PayRunPage() {
     }
   }
 
-  /** The printed report; "Save as PDF" in the print dialog makes the file. */
+  /** The PDF report: share sheet on phones; elsewhere "Save as PDF" in the print window makes the file. */
   async function exportPdf(includePayments: boolean) {
     if (!run) return;
     setBusy("export");
@@ -139,7 +139,7 @@ export default function PayRunPage() {
         });
         if (!ok) return;
       }
-      await printPayrollPdf({ company: me?.company?.name ?? "Business OS", generatedBy: me?.user.name, report, includePayments });
+      await savePayrollPdf({ company: me?.company?.name ?? "Business OS", generatedBy: me?.user.name, report, includePayments });
     } catch (err) {
       notifyError(err);
     } finally {
