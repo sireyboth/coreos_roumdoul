@@ -1,6 +1,7 @@
 // Profile: your photo as the cover (the brand's espresso look until you add one), who you are,
 // your journey at the company and your awards. Language and light/dark are in the app's top
 // bar; the gear opens the rest of the settings (notifications, password, sign out) in a sheet.
+// With payroll on, a switch under the cover changes to My pay (components/profile/my-pay.tsx).
 //
 // Data: /me (name, photo, company), /profile/employee (job, branch, manager, start date,
 // probation), /leave-balances (annual leave left) and the monthly ranking (awards). The last
@@ -8,30 +9,34 @@
 // the page: that part is just left out.
 import Constants from 'expo-constants';
 import * as ImageManipulator from 'expo-image-manipulator';
-import { router, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { Award, Bell, Building2, Camera, Check, ChevronRight, KeyRound, LogOut, Mail, Phone, Settings, Sparkles, Star, UserCheck, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, RefreshControl, ScrollView, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ActionButton } from '@/components/app/action-button';
-import { initials } from '@/components/app/avatar';
+import { Avatar, initials } from '@/components/app/avatar';
 import { BottomSheet } from '@/components/app/bottom-sheet';
 import { usePhotoSource } from '@/components/app/photo-source';
+import { HeaderButton, SafeTop } from '@/components/app/screen-header';
+import { Segmented } from '@/components/app/segmented';
+import { Skeleton } from '@/components/app/states';
 import { Divider, SurfaceCard } from '@/components/app/surface-card';
 import { useTabBarSpace } from '@/components/app/tab-bar';
 import { Tap } from '@/components/app/tap';
 import { EspressoKbach } from '@/components/brand/espresso-kbach';
+import { MyPay } from '@/components/profile/my-pay';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { clearCache, useLoad } from '@/hooks/use-load';
+import { clearCache, useLoad, useReloadOnFocus } from '@/hooks/use-load';
 import { api, ApiError, MAX_PHOTO_BYTES, photoUrl, type MeResponse, type MyEmployee, type MyRanking } from '@/lib/api';
 import { hasAssistant } from '@/lib/assistant';
 import { GOLD_KBACH, KBACH_FLOWER, useTone } from '@/lib/brand';
 import { useLang, useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { useColors } from '@/lib/theme';
-import { addMonths, monthLabel, monthOf, todayYmd } from '@/lib/time';
+import { addMonths, fullDate, monthLabel, monthOf, todayYmd } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
 const COVER_HEIGHT = 420;
@@ -49,17 +54,37 @@ type ProfileData = {
   rankings: MyRanking[];
 };
 
+/** The company has no payroll, or this account no employee record: nothing to ask the server for. */
+const noPay = async () => null;
+
 export default function Profile() {
   const bottomSpace = useTabBarSpace();
   const t = useT();
+  const colors = useColors();
   const { me, signOut, refreshMe } = useSession();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const photoSource = usePhotoSource();
 
   const hasAttendance = me?.modules?.attendance !== false;
   const load = useCallback(() => loadProfile(hasAttendance), [hasAttendance]);
-  const { data, refreshing, refresh, setData } = useLoad(load, 'profile');
+  const { data, loading, refreshing, refresh, setData } = useLoad(load, 'profile');
+
+  const hasPay = me?.modules?.payroll === true && !!me.employee;
+  const pay = useLoad(hasPay ? api.myPay.get : noPay, hasPay ? 'pay' : 'pay:none');
+  useReloadOnFocus(pay.reload);
+
+  // Home's pay card opens this page on My pay. `at` differs on every press, so pressing it again
+  // works after switching back. Done while rendering, so the other tab never shows for a frame.
+  const params = useLocalSearchParams<{ tab?: string; at?: string }>();
+  const [tab, setTab] = useState<'about' | 'pay'>(params.tab === 'pay' ? 'pay' : 'about');
+  const [openedAt, setOpenedAt] = useState(params.at);
+  if (params.at !== openedAt) {
+    setOpenedAt(params.at);
+    if (params.tab === 'pay') setTab('pay');
+  }
+  const showPay = hasPay && tab === 'pay';
 
   if (!me) return null;
 
@@ -71,14 +96,14 @@ export default function Profile() {
     // Camera or photo library: the sheet asks which. Square, so it fits the round photo too.
     const asset = await photoSource.pick({ allowsEditing: true, aspect: [1, 1], quality: 1 });
     if (!asset) return;
-    const picked = await shrinkPhoto(asset);
-    if (!picked) return;
-    if (picked === 'too-big') {
-      showMessage(t('profile.photoTooBig'));
-      return;
-    }
+    // Shrinking a big photo takes a moment too, so the spinner starts before it.
     setUploading(true);
     try {
+      const picked = await shrinkPhoto(asset);
+      if (picked === 'too-big') {
+        showMessage(t('profile.photoTooBig'));
+        return;
+      }
       const { photo_url } = await api.profile.uploadPhoto(picked);
       // Show the new photo at once, then let /me catch up for the other screens.
       if (data?.employee) setData({ ...data, employee: { ...data.employee, photo_url } });
@@ -91,16 +116,22 @@ export default function Profile() {
     }
   };
 
+  // The server is told first, which can take a while on a slow connection.
+  const leave = () => {
+    setSigningOut(true);
+    void signOut().finally(() => setSigningOut(false));
+  };
+
   const confirmSignOut = () => {
     setSettingsOpen(false);
     // Alert has no buttons on the web preview: ask with the browser's own box there.
     if (Platform.OS === 'web') {
-      if (window.confirm(`${t('profile.signOutTitle')}\n${t('profile.signOutText')}`)) void signOut();
+      if (window.confirm(`${t('profile.signOutTitle')}\n${t('profile.signOutText')}`)) leave();
       return;
     }
     Alert.alert(t('profile.signOutTitle'), t('profile.signOutText'), [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('profile.signOut'), style: 'destructive', onPress: () => void signOut() },
+      { text: t('profile.signOut'), style: 'destructive', onPress: leave },
     ]);
   };
 
@@ -114,22 +145,46 @@ export default function Profile() {
       <ScrollView
         contentContainerStyle={{ paddingBottom: bottomSpace }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-        <Cover
-          me={me}
-          name={name}
-          employee={employee}
-          photo={photo}
-          uploading={uploading}
-          onChangePhoto={employee || me.employee ? changePhoto : undefined}
-          onOpenSettings={() => setSettingsOpen(true)}
-        />
+        refreshControl={<RefreshControl refreshing={showPay ? pay.refreshing : refreshing} onRefresh={showPay ? pay.refresh : refresh} />}>
+        {showPay ? (
+          <SmallHeader name={name} employee={employee} photo={photo} onOpenSettings={() => setSettingsOpen(true)} />
+        ) : (
+          <Cover
+            me={me}
+            name={name}
+            employee={employee}
+            photo={photo}
+            loading={loading}
+            uploading={uploading}
+            onChangePhoto={employee || me.employee ? changePhoto : undefined}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        )}
 
-        <View className="gap-6 px-5 pt-1">
+        {hasPay && (
+          <View className="px-5 pb-5">
+            <Segmented
+              options={[
+                { value: 'about', label: t('pay.aboutMe') },
+                { value: 'pay', label: t('home.myPay') },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+          </View>
+        )}
+
+        {showPay && (
+          <View className="px-5">
+            <MyPay data={pay.data} error={pay.error} onRetry={pay.reload} />
+          </View>
+        )}
+        <View className={cn('gap-6 px-5 pt-1', showPay && 'hidden')}>
+          {loading && <AboutSkeleton />}
           {data && <Stats data={data} />}
           {employee && <Journey employee={employee} />}
           {data && hasAttendance && <Awards rankings={data.rankings} />}
-          <Contact me={me} employee={employee} />
+          {!loading && <Contact me={me} employee={employee} />}
           {hasAssistant(me) && (
             <SurfaceCard className="p-0">
               <LinkRow icon={Sparkles} label={t('assistant.title')} onPress={() => router.push('/assistant')} />
@@ -151,6 +206,11 @@ export default function Profile() {
         </Text>
       </BottomSheet>
       {photoSource.sheet}
+      {signingOut && (
+        <View accessible accessibilityLabel={t('common.loading')} className="absolute inset-0 items-center justify-center bg-background/80">
+          <ActivityIndicator size="large" color={colors.foreground} />
+        </View>
+      )}
     </View>
   );
 }
@@ -236,6 +296,7 @@ function Cover({
   name,
   employee,
   photo,
+  loading,
   uploading,
   onChangePhoto,
   onOpenSettings,
@@ -244,6 +305,7 @@ function Cover({
   name: string;
   employee: MyEmployee | null;
   photo: string | null;
+  loading: boolean;
   uploading: boolean;
   onChangePhoto?: () => void;
   onOpenSettings: () => void;
@@ -318,6 +380,11 @@ function Cover({
               {employee.name_km}
             </Text>
           )}
+          {loading && (
+            <View className="mt-2.5">
+              <Skeleton width={150} height={28} radius={14} />
+            </View>
+          )}
           {!!chip && (
             <View className="mt-2.5 self-start rounded-full bg-card px-3 py-1.5">
               <Text className="text-xs font-semibold text-foreground" numberOfLines={1}>
@@ -335,6 +402,30 @@ function Cover({
         )}
       </View>
     </View>
+  );
+}
+
+/** On My pay the big cover would push the amounts off the screen: a small photo and name instead. */
+function SmallHeader({ name, employee, photo, onOpenSettings }: { name: string; employee: MyEmployee | null; photo: string | null; onOpenSettings: () => void }) {
+  const t = useT();
+  const sub = [employee?.job_title, employee?.employee_code].filter(Boolean).join(' · ');
+  return (
+    <SafeTop>
+      <View className="flex-row items-center gap-3">
+        <Avatar name={name} photo={photo} size={52} color={GOLD_KBACH} />
+        <View className="min-w-0 flex-1">
+          <Text className="text-xl font-bold tracking-tight text-foreground" numberOfLines={1}>
+            {name}
+          </Text>
+          {!!sub && (
+            <Text className="text-[13px] text-muted-foreground" numberOfLines={1}>
+              {sub}
+            </Text>
+          )}
+        </View>
+        <HeaderButton label={t('profile.settings')} onPress={onOpenSettings} icon={<Icon as={Settings} size={18} className="text-foreground" />} />
+      </View>
+    </SafeTop>
   );
 }
 
@@ -371,6 +462,25 @@ function GlassButton({
       }}>
       {children}
     </Pressable>
+  );
+}
+
+// --------------------------------------------------
+// LOADING
+// --------------------------------------------------
+
+/** The page's shape while it loads: the stats, then the journey and the contact list. */
+function AboutSkeleton() {
+  return (
+    <>
+      <Skeleton height={76} radius={16} />
+      {[170, 210].map((height) => (
+        <View key={height} className="gap-2.5">
+          <Skeleton width={120} height={18} />
+          <Skeleton height={height} radius={16} />
+        </View>
+      ))}
+    </>
   );
 }
 
@@ -419,8 +529,6 @@ function Journey({ employee }: { employee: MyEmployee }) {
   const t = useT();
   const lang = useLang();
   const tone = useTone();
-  // "2 March 2024": the weekday means nothing years later.
-  const fullDate = (ymd: string) => `${Number(ymd.slice(8, 10))} ${monthLabel(monthOf(ymd), lang)}`;
   const { probation } = employee;
   const sinceText = tenure(employee.hire_date, t, true);
 
@@ -428,10 +536,10 @@ function Journey({ employee }: { employee: MyEmployee }) {
     <View className="gap-2.5">
       <SectionTitle text={t('profile.journey')} />
       <SurfaceCard className="gap-0 p-4">
-        {employee.hire_date && <Step done title={t('profile.joined')} sub={fullDate(employee.hire_date)} />}
-        {probation.state === 'passed' && <Step done title={t('profile.passedProbation')} sub={probation.end_date ? fullDate(probation.end_date) : undefined} />}
+        {employee.hire_date && <Step done title={t('profile.joined')} sub={fullDate(employee.hire_date, lang)} />}
+        {probation.state === 'passed' && <Step done title={t('profile.passedProbation')} sub={probation.end_date ? fullDate(probation.end_date, lang) : undefined} />}
         {probation.state === 'on' && (
-          <Step title={t('profile.onProbation')} sub={probation.end_date ? t('profile.probationEnds', { date: fullDate(probation.end_date) }) : undefined} />
+          <Step title={t('profile.onProbation')} sub={probation.end_date ? t('profile.probationEnds', { date: fullDate(probation.end_date, lang) }) : undefined} />
         )}
         <View className="flex-row gap-3.5">
           <View className="size-[22px] items-center justify-center rounded-full" style={{ backgroundColor: `${tone.accent}1F` }}>

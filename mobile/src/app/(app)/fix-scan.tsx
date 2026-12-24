@@ -5,7 +5,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScanLine } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { DateSheet } from '@/components/app/date-sheet';
 import { FieldLabel, FormScreen } from '@/components/app/form-screen';
@@ -82,9 +82,12 @@ export default function FixScan() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [month, setMonth] = useState(() => monthOf(today));
   const [sending, setSending] = useState(false);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ correction: AttendanceCorrection; date: string; scans: { type: ScanType; time: string }[]; reason: string } | null>(null);
 
+  // Both lists: without your requests, a day you already asked for would show as still to fix.
+  const loading = days.loading || corrections.loading;
   const pending = new Set((corrections.data ?? []).filter((item) => item.status === 'pending').map((item) => item.date.slice(0, 10)));
   const byDate = new Map((days.data ?? []).map((day) => [day.date, day]));
   // Newest first; a day already asked for waits for its answer instead.
@@ -140,7 +143,18 @@ export default function FixScan() {
   const cancel = (id: number) =>
     confirm({ title: t('request.cancelTitle'), text: t('request.cancelText'), yes: t('request.cancel'), no: t('request.keep') }, () => {
       setError(null);
-      api.corrections.cancel(id).then(corrections.reload, (err: unknown) => setError(err instanceof ApiError ? err.message : t('common.somethingWrong')));
+      setCancellingId(id);
+      api.corrections
+        .cancel(id)
+        .then(
+          () => {
+            // Show it at once; the fresh list follows quietly.
+            corrections.setData((all) => all && all.map((item) => (item.id === id ? { ...item, status: 'cancelled' } : item)));
+            corrections.reload();
+          },
+          (err: unknown) => setError(err instanceof ApiError ? err.message : t('common.somethingWrong')),
+        )
+        .finally(() => setCancellingId(null));
     });
 
   if (sent) {
@@ -168,9 +182,9 @@ export default function FixScan() {
       subtitle={t('fixScan.subtitle')}
       error={error}
       sending={sending}
-      disabled={toAdd.length === 0 || days.loading}
+      disabled={toAdd.length === 0 || loading}
       onSend={send}>
-      {days.loading ? (
+      {loading ? (
         <>
           <Skeleton height={84} radius={22} />
           <Skeleton height={190} radius={26} />
@@ -270,7 +284,7 @@ export default function FixScan() {
             .sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending') || b.id - a.id)
             .slice(0, MAX_REQUESTS)
             .map((item) => (
-              <CorrectionCard key={item.id} correction={item} onCancel={() => cancel(item.id)} />
+              <CorrectionCard key={item.id} correction={item} cancelling={item.id === cancellingId} locked={cancellingId !== null} onCancel={() => cancel(item.id)} />
             ))}
         </>
       )}
@@ -352,11 +366,21 @@ function SlotCell({ slot, chosen, onPress }: { slot: Slot & { leftOut: boolean }
   );
 }
 
+type CorrectionCardProps = {
+  correction: AttendanceCorrection;
+  /** This one is being cancelled now. */
+  cancelling: boolean;
+  /** One cancel at a time: another card's is still running. */
+  locked: boolean;
+  onCancel: () => void;
+};
+
 /** One of your latest asks: the day, the times, its answer, and Cancel while it waits. */
-function CorrectionCard({ correction, onCancel }: { correction: AttendanceCorrection; onCancel: () => void }) {
+function CorrectionCard({ correction, cancelling, locked, onCancel }: CorrectionCardProps) {
   const t = useT();
   const lang = useLang();
   const glass = useGlass();
+  const palette = useTone();
   return (
     <Glass radius={22} style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 4 }}>
       <View className="flex-row items-center justify-between gap-2">
@@ -374,7 +398,14 @@ function CorrectionCard({ correction, onCancel }: { correction: AttendanceCorrec
         </Text>
       )}
       {correction.status === 'pending' && (
-        <Pressable accessibilityRole="button" onPress={onCancel} hitSlop={8} className="self-start pt-1 active:opacity-60">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: locked, busy: cancelling }}
+          disabled={locked}
+          onPress={onCancel}
+          hitSlop={8}
+          className="flex-row items-center gap-2 self-start pt-1 active:opacity-60">
+          {cancelling && <ActivityIndicator size="small" color={palette.red} />}
           <Text className="text-[13px] font-semibold text-destructive">{t('request.cancel')}</Text>
         </Pressable>
       )}

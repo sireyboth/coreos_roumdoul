@@ -1,5 +1,9 @@
-// Khmer text uses Noto Sans Khmer, the same font as the web app, so it looks the same on
-// every phone instead of whatever Khmer font the phone happens to have (some have none).
+// On Android and the web, Khmer text uses Noto Sans Khmer, the same font as the web app,
+// instead of whatever Khmer font the phone happens to have (some have none).
+//
+// iPhones use their own built-in Khmer font: with Noto Sans Khmer an iPhone drew an empty box
+// for the left half of "ោ" in "ត្រឡប់ក្រោយ". The font file has that letter and the same text is
+// right in Chrome, so the fault seems to be in how iOS joins this font's letters.
 //
 // A loaded font file is one weight only: asking a custom font for "bold" doesn't pick its
 // bold file (Android ignores it, browsers fake it by smearing the regular one). So each
@@ -12,9 +16,12 @@ import {
   NotoSansKhmer_700Bold,
   NotoSansKhmer_800ExtraBold,
 } from '@expo-google-fonts/noto-sans-khmer';
+import { Platform } from 'react-native';
 
-/** Passed to useFonts() in the root layout. */
-export const KHMER_FONTS = {
+/** True where Khmer uses the phone's own font (iPhone), so font-* weights work as usual. */
+export const BUILT_IN_KHMER = Platform.OS === 'ios';
+
+const NOTO_FILES = {
   NotoSansKhmer_400Regular,
   NotoSansKhmer_500Medium,
   NotoSansKhmer_600SemiBold,
@@ -22,7 +29,10 @@ export const KHMER_FONTS = {
   NotoSansKhmer_800ExtraBold,
 };
 
-const BY_CLASS: Record<string, keyof typeof KHMER_FONTS> = {
+/** Passed to useFonts() in the root layout. Nothing to load on iPhone. */
+export const KHMER_FONTS: Partial<typeof NOTO_FILES> = BUILT_IN_KHMER ? {} : NOTO_FILES;
+
+const BY_CLASS: Record<string, keyof typeof NOTO_FILES> = {
   'font-thin': 'NotoSansKhmer_400Regular',
   'font-extralight': 'NotoSansKhmer_400Regular',
   'font-light': 'NotoSansKhmer_400Regular',
@@ -34,8 +44,10 @@ const BY_CLASS: Record<string, keyof typeof KHMER_FONTS> = {
   'font-black': 'NotoSansKhmer_800ExtraBold',
 };
 
-/** The Khmer font file for a class list like "text-lg font-bold". The last font-* wins, as in CSS. */
-export function khmerFamily(className: string | undefined): string {
+/** The Khmer font file for a class list like "text-lg font-bold". The last font-* wins, as in CSS.
+ * Undefined on iPhone, which means the phone's own font. */
+export function khmerFamily(className: string | undefined): string | undefined {
+  if (BUILT_IN_KHMER) return undefined;
   const weights = className?.match(/\bfont-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)\b/g);
   return BY_CLASS[weights?.at(-1) ?? 'font-normal'];
 }

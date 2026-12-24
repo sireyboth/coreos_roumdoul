@@ -18,6 +18,7 @@ import Animated, {
 import Sortable, { useItemContext } from 'react-native-sortables';
 
 import { Glass, useGlass } from '@/components/app/glass';
+import { Skeleton } from '@/components/app/states';
 import { Tap } from '@/components/app/tap';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -27,7 +28,8 @@ const HEIGHT = 70;
 const RADIUS = 22;
 const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
-export type GlassTile = { key: string; icon: LucideIcon; title: string; sub: string; onPress: () => void };
+/** `sub` is null while its figure is still loading. */
+export type GlassTile = { key: string; icon: LucideIcon; title: string; sub: string | null; onPress: () => void };
 
 type Props = {
   /** Already in the person's own order. */
@@ -107,7 +109,7 @@ function TileFace({ tile, index, editing, onMove }: { tile: GlassTile; index: nu
         onPress={() => {
           if (!editing) tile.onPress();
         }}
-        accessibilityLabel={`${tile.title}, ${tile.sub}`}
+        accessibilityLabel={`${tile.title}, ${tile.sub ?? t('common.loading')}`}
         accessibilityHint={t('home.moveHint')}
         // Holding and dragging doesn't work with a screen reader: offer the moves as actions.
         accessibilityActions={[
@@ -137,9 +139,15 @@ function TileFace({ tile, index, editing, onMove }: { tile: GlassTile; index: nu
               <Text className="select-none text-sm font-semibold text-foreground" numberOfLines={1}>
                 {tile.title}
               </Text>
-              <Text className="select-none text-xs" style={{ color: glass.muted }} numberOfLines={1}>
-                {tile.sub}
-              </Text>
+              {tile.sub === null ? (
+                <View className="h-4 justify-center">
+                  <Skeleton width={72} height={10} radius={5} />
+                </View>
+              ) : (
+                <Text className="select-none text-xs" style={{ color: glass.muted }} numberOfLines={1}>
+                  {tile.sub}
+                </Text>
+              )}
             </View>
           </View>
         </Glass>

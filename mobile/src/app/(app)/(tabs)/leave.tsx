@@ -27,7 +27,7 @@ import { type Tone, useTone } from '@/lib/brand';
 import { lateEarlyTime, requestAmount, requestTitle, STATUS_TONE } from '@/lib/day';
 import { useLang, useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
-import { dateRange, formatDays, monthLabel, monthOf, shortDate } from '@/lib/time';
+import { dateRange, formatDays, localDay, monthLabel, monthOf, shortDate } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
 /** Leave types get colours in the order the server lists them; late/early requests are blue. */
@@ -172,12 +172,6 @@ export default function Leave() {
       </BottomSheet>
     </SafeAreaView>
   );
-}
-
-/** The phone's own day for a server time, as "YYYY-MM-DD". */
-function localDay(iso: string) {
-  const date = new Date(iso);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 function Stat({ value, label, tone }: { value: string; label: string; tone: Tone }) {

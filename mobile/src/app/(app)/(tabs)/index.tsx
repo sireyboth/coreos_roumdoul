@@ -16,6 +16,7 @@ import { GlassBackdrop } from '@/components/app/glass-backdrop';
 import { GlassTiles, type GlassTile } from '@/components/app/glass-tiles';
 import { RibbonWeek, WeekdayRow } from '@/components/app/month-grid';
 import { HeaderButton, SafeTop } from '@/components/app/screen-header';
+import { Skeleton } from '@/components/app/states';
 import { useTabBarSpace } from '@/components/app/tab-bar';
 import { Tap } from '@/components/app/tap';
 import { useLeaveCard } from '@/components/home/leave-card';
@@ -89,15 +90,16 @@ export default function Home() {
 
   const todayDate = week.today ?? today.data?.date ?? todayYmd();
   const weekDates = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const weekWorked = t('home.weekWorked', { time: hoursMinutes(weekDates.reduce((sum, ymd) => sum + (week.days.get(ymd)?.worked_minutes ?? 0), 0)) });
+  // null until the days are here: "0:00 worked" would be wrong.
+  const weekWorked = week.loading ? null : t('home.weekWorked', { time: hoursMinutes(weekDates.reduce((sum, ymd) => sum + (week.days.get(ymd)?.worked_minutes ?? 0), 0)) });
   const present = week.months?.find((month) => month.month === monthOf(todayDate))?.summary.present;
   const annual = balances.data?.balances[0];
   const unreadCount = unread.data?.count ?? 0;
 
   const shortcuts: GlassTile[] = [
-    { key: 'attendance', icon: History, title: t('home.myAttendance'), sub: present === undefined ? '-' : t('home.daysPresent', { n: present }), onPress: () => router.push('/attendance') },
+    { key: 'attendance', icon: History, title: t('home.myAttendance'), sub: week.loading ? null : present === undefined ? '-' : t('home.daysPresent', { n: present }), onPress: () => router.push('/attendance') },
     { key: 'calendar', icon: CalendarDays, title: t('home.calendar'), sub: weekWorked, onPress: () => router.navigate('/calendar') },
-    { key: 'request-leave', icon: CalendarPlus, title: t('home.requestLeave'), sub: annual ? t('home.leaveLeft', { n: formatDays(annual.available) }) : '-', onPress: () => router.push('/leave-new') },
+    { key: 'request-leave', icon: CalendarPlus, title: t('home.requestLeave'), sub: balances.loading ? null : annual ? t('home.leaveLeft', { n: formatDays(annual.available) }) : '-', onPress: () => router.push('/leave-new') },
     { key: 'fix-scan', icon: ScanLine, title: t('fixScan.title'), sub: t('home.fixScanSub'), onPress: () => router.push('/fix-scan') },
     // Not for a company that turned these requests off.
     ...(lateEarly.data?.is_active === false
@@ -107,7 +109,7 @@ export default function Home() {
     ...(seesPeople ? [{ key: 'colleagues', icon: UsersRound, title: t('colleagues.title'), sub: t('home.colleaguesSub'), onPress: () => router.push('/colleagues') }] : []),
     ...(seesPeople && me?.modules?.id_cards ? [{ key: 'id-card', icon: IdCard, title: t('idCard.title'), sub: t('home.idCardSub'), onPress: () => router.push('/id-card') }] : []),
     ...(seesPeople && me?.modules?.birthdays ? [{ key: 'birthdays', icon: Cake, title: t('birthdays.title'), sub: t('home.birthdaysSub'), onPress: () => router.push('/birthdays') }] : []),
-    { key: 'notifications', icon: Bell, title: t('home.notifications'), sub: unreadCount > 0 ? t('home.unread', { n: unreadCount }) : t('home.noUnread'), onPress: () => router.push('/notifications') },
+    { key: 'notifications', icon: Bell, title: t('home.notifications'), sub: unread.loading ? null : unreadCount > 0 ? t('home.unread', { n: unreadCount }) : t('home.noUnread'), onPress: () => router.push('/notifications') },
     { key: 'profile', icon: UserRound, title: t('home.myProfile'), sub: t('home.myProfileSub'), onPress: () => router.navigate('/profile') },
   ];
   const [order, setOrder] = useTileOrder(me?.user.id, shortcuts.map((tile) => tile.key));
@@ -163,9 +165,13 @@ export default function Home() {
           <Glass radius={24} style={{ paddingHorizontal: 10, paddingTop: 14, paddingBottom: 10, gap: 8 }}>
             <Pressable accessibilityRole="button" onPress={() => router.navigate('/calendar')} className="flex-row items-baseline justify-between px-2 active:opacity-60">
               <Text className="text-[15px] font-semibold text-foreground">{t('home.thisWeek')}</Text>
-              <Text className="text-[13px]" style={{ color: glass.muted }}>
-                {weekWorked}
-              </Text>
+              {weekWorked === null ? (
+                <Skeleton width={84} height={12} radius={6} />
+              ) : (
+                <Text className="text-[13px]" style={{ color: glass.muted }}>
+                  {weekWorked}
+                </Text>
+              )}
             </Pressable>
             <View>
               <WeekdayRow />

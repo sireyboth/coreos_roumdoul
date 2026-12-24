@@ -1,9 +1,11 @@
 // Screens for a signed-in person: the tabs, plus the screens that open on top of them.
 import { Stack, type Href } from 'expo-router';
 import { getFocusedRouteNameFromRoute, type RouteProp, type ParamListBase } from 'expo-router/react-navigation';
+import { Platform } from 'react-native';
 
 import { AppBar } from '@/components/app/app-bar';
 import { NoEmployee } from '@/components/app/no-employee';
+import { PageEnter } from '@/components/app/page-enter';
 import { useSession } from '@/lib/session';
 
 // Where Back goes when there is no screen behind (opened from a link, or reloaded). Home if not listed.
@@ -30,7 +32,14 @@ export default function AppLayout() {
     // Every screen gets the app's one top bar (Back or brand, language, light/dark) above its
     // content. Screens are plain cards, never modals: iOS can't swipe a full-screen modal back.
     // (Android has its own back swipe / button, which works on every screen.)
-    <Stack screenOptions={{ header: ({ route }) => <AppBar back={!isHome(route)} backTo={BACK_TO[route.name]} />, animation: 'slide_from_right' }}>
+    <Stack
+      screenOptions={{ header: ({ route }) => <AppBar back={!isHome(route)} backTo={BACK_TO[route.name]} />, animation: 'slide_from_right' }}
+      // Phones animate the screens themselves; the web preview needs its own.
+      screenLayout={
+        Platform.OS === 'web'
+          ? ({ route, children }) => <PageEnter from={route.name === '(tabs)' ? 'none' : route.name === 'scan' ? 'bottom' : 'right'}>{children}</PageEnter>
+          : undefined
+      }>
       <Stack.Screen name="(tabs)" />
       {/* The scanner covers the whole screen and slides up, like opening the camera: no bar, its own close button. */}
       <Stack.Screen name="scan" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
