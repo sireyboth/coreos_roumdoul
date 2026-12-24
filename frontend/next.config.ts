@@ -5,6 +5,13 @@ const nextConfig: NextConfig = {
   // tunnel (needed to test push on mobile). Without it the page loads but
   // its scripts are blocked, so nothing on it works.
   allowedDevOrigins: ["*.trycloudflare.com"],
+  turbopack: {
+    resolveAlias: {
+      // Excel files are only read and written in the browser. The library's server
+      // version pulls in unzipper, whose optional S3 support breaks the build.
+      exceljs: "exceljs/dist/exceljs.min.js",
+    },
+  },
   async headers() {
     return [
       {

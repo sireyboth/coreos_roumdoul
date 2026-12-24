@@ -89,6 +89,11 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "GHSA-84qc-g7hh-cwgg": "openspout 4: a crafted spreadsheet can hang the reader. Only Filament needs it, the app never reads files with it, and no Filament version accepts the fixed openspout 5 yet. Do not add Filament imports. Remove this entry once Filament accepts openspout 5."
+            }
         }
     },
     "minimum-stability": "stable",
