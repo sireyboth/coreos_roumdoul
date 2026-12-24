@@ -3,13 +3,14 @@
 // kind of day in the weeks; tap a day there for its details, or to fix a missed scan.
 // Data: GET /calendar?month= — the server only ever returns the signed-in person's own days.
 import { router } from 'expo-router';
-import { CalendarX2, ChevronLeft, ChevronRight, ScanLine } from 'lucide-react-native';
+import { CalendarX2, ChevronLeft, ChevronRight, Download, ScanLine } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ActionButton } from '@/components/app/action-button';
 import { DayClock } from '@/components/app/day-clock';
+import { ExportSheet } from '@/components/app/export-sheet';
 import { Glass, useGlass } from '@/components/app/glass';
 import { GlassBackdrop } from '@/components/app/glass-backdrop';
 import { MonthHours } from '@/components/app/month-hours';
@@ -25,7 +26,7 @@ import { useReloadOnFocus } from '@/hooks/use-load';
 import { useNow } from '@/hooks/use-now';
 import type { CalendarDay } from '@/lib/api';
 import { useTone, type Tone } from '@/lib/brand';
-import { dayLook, firstAndLast, isOffDay, isWorkingNow, shiftHours } from '@/lib/day';
+import { dayStatus, firstAndLast, isOffDay, isWorkingNow, shiftHours } from '@/lib/day';
 import { useLang, useT, type TFunction } from '@/lib/i18n';
 import { clockLine, minutesSoFar, monthSpan } from '@/lib/shift-times';
 import { addMonths, dayNumber, formatMinutes, longDate, monthLabel, monthName, monthOf, startOfWeek, todayYmd, weekdayShort } from '@/lib/time';
@@ -48,6 +49,7 @@ export default function MyAttendance() {
   const [chosen, setChosen] = useState<string | null>(null);
   const [filter, setFilter] = useState<Kind | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const clock = useNow(15000);
   const now = clock.getHours() * 60 + clock.getMinutes();
   const { months, today, loading, error, refreshing, refresh, reload } = useCalendar([month]);
@@ -95,8 +97,9 @@ export default function MyAttendance() {
           subtitle={monthLabel(month, lang)}
           right={
             <View className="flex-row gap-2">
-              <Arrow icon={ChevronLeft} label={t('attendance.monthBefore')} onPress={() => go(-1)} />
-              <Arrow icon={ChevronRight} label={t('attendance.monthAfter')} onPress={() => go(1)} disabled={isCurrent} />
+              <RoundButton icon={Download} label={t('export.title')} onPress={() => setExporting(true)} />
+              <RoundButton icon={ChevronLeft} label={t('attendance.monthBefore')} onPress={() => go(-1)} />
+              <RoundButton icon={ChevronRight} label={t('attendance.monthAfter')} onPress={() => go(1)} disabled={isCurrent} />
             </View>
           }
         />
@@ -130,30 +133,19 @@ export default function MyAttendance() {
           )}
         </View>
       </ScrollView>
+      <ExportSheet open={exporting} month={month} today={todayDate} onClose={() => setExporting(false)} />
     </View>
   );
 }
 
 const dayCount = (n: number, t: TFunction) => (n === 1 ? t('common.day') : t('common.days', { n }));
 
-/** A day's word and colour. More exact than the calendar's: which scan is missing, left early. */
-function statusOf(day: CalendarDay, today: string, t: TFunction): { tone: Tone; label: string } {
-  if (day.date === today && isWorkingNow(day)) return { tone: day.attendance === 'late' ? 'amber' : 'accent', label: t('attendance.working') };
-  if (day.attendance === 'incomplete') {
-    if (day.exceptions?.includes('missing_in')) return { tone: 'red', label: t('fixScan.noIn') };
-    if (day.exceptions?.includes('missing_out')) return { tone: 'red', label: t('fixScan.noOut') };
-  }
-  if (day.attendance === 'present') return day.early_leave_minutes ? { tone: 'amber', label: t('lateEarly.titleEarly') } : { tone: 'green', label: t('common.onTime') };
-  if (day.type === 'work' && !day.attendance) return { tone: 'gray', label: t('attendance.comingUp') };
-  return dayLook(day, t);
-}
-
 /** "7 min late · Shift 08:00 – 17:00". The minutes already say late or early, so the word is left out. */
 function notesOf(day: CalendarDay, today: string, t: TFunction): string {
   const late = day.late_minutes ? t('common.minLate', { n: day.late_minutes }) : null;
   const early = day.early_leave_minutes ? t('common.minEarly', { n: day.early_leave_minutes }) : null;
   const hours = shiftHours(day);
-  return [late || early ? null : statusOf(day, today, t).label, late, early, hours && `${t('calendar.shift')} ${hours}`].filter(Boolean).join(' · ');
+  return [late || early ? null : dayStatus(day, today, t).label, late, early, hours && `${t('calendar.shift')} ${hours}`].filter(Boolean).join(' · ');
 }
 
 type CardProps = { days: CalendarDay[]; day: CalendarDay; today: string; now: number };
@@ -163,7 +155,7 @@ function ChartCard({ days, day, today, now, onSelect }: CardProps & { onSelect: 
   const lang = useLang();
   const glass = useGlass();
   const palette = useTone();
-  const status = statusOf(day, today, t);
+  const status = dayStatus(day, today, t);
   const minutes = day.date === today && isWorkingNow(day) ? minutesSoFar(day, now) : day.worked_minutes;
   // Without hours the big line says what the day is, and the pill would only repeat it.
   const planned = day.type === 'work' && !day.attendance ? shiftHours(day) : null;
@@ -202,7 +194,7 @@ function DayCard({ days, day, today, now, canFix }: CardProps & { canFix: boolea
   const lang = useLang();
   const glass = useGlass();
   const palette = useTone();
-  const status = statusOf(day, today, t);
+  const status = dayStatus(day, today, t);
   const working = day.date === today && isWorkingNow(day);
   const { first, last } = firstAndLast(day);
   const scans = day.scans ?? [];
@@ -278,7 +270,7 @@ function DayRow({ days, day, today, now, open, canFix, onPress }: CardProps & { 
   const lang = useLang();
   const glass = useGlass();
   const scans = day.scans ?? [];
-  const status = statusOf(day, today, t);
+  const status = dayStatus(day, today, t);
   // A plain day off is a thin row: it is there to explain the gap, not to be read.
   const rest = (day.type === 'weekly_off' || day.type === 'day_off') && scans.length === 0;
 
@@ -389,7 +381,8 @@ function Fact({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function Arrow({ icon, label, onPress, disabled }: { icon: typeof ChevronLeft; label: string; onPress: () => void; disabled?: boolean }) {
+/** A round glass button in the header: export, and the arrows to another month. */
+function RoundButton({ icon, label, onPress, disabled }: { icon: typeof ChevronLeft; label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Tap accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} onPress={onPress} disabled={disabled} scaleTo={0.9} style={{ opacity: disabled ? 0.4 : 1 }}>
       <Glass radius={22} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>

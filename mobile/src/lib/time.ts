@@ -178,6 +178,17 @@ export function dateRange(start: string, end: string, lang: Lang = 'en'): string
   return `${short(start)} – ${short(end)} ${end.slice(0, 4)}`;
 }
 
+/** The phone's own day for a server time, as "YYYY-MM-DD". */
+export function localDay(iso: string): string {
+  const date = new Date(iso);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+/** "2 March 2024": a date where the weekday means nothing (a start date, a payday). */
+export function fullDate(ymd: string, lang: Lang = 'en'): string {
+  return `${dayNumber(ymd)} ${monthLabel(monthOf(ymd), lang)}`;
+}
+
 /** Minutes between two moments; `to` defaults to now. */
 export function minutesBetween(fromIso: string, to: Date = new Date()): number {
   return Math.max(0, (to.getTime() - Date.parse(fromIso)) / 60000);

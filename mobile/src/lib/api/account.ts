@@ -52,7 +52,8 @@ export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 export type Notification = {
   id: number;
   type: string;
-  data: { title: string; body?: string };
+  /** employee_id: whose request or attendance it is, when the server says. */
+  data: { title: string; body?: string; employee_id?: number };
   /** Where it points in the web app, if anywhere. */
   link: string | null;
   actor: string | null;

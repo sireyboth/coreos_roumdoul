@@ -1,29 +1,55 @@
-// Notifications: the newest 30 alerts (leave answered, reminders, news), unread ones marked.
-// Tapping one marks it read; one about a request opens the Leave tab.
+// Notifications: the newest 30 alerts by day, with filters (approved design "A. By day").
+// Tapping one marks it read and opens its full message, with a button to what it's about.
 // Phone push notifications need a server change (it sends browser push only today), so for now
 // the app shows these when opened, with the count on Home's bell.
-import { router } from 'expo-router';
-import { Bell, BellOff, CheckCheck } from 'lucide-react-native';
-import { RefreshControl, ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, type Href } from 'expo-router';
+import { Bell, BellOff, Cake, Check, CheckCheck, Clock, PencilLine, X, type LucideIcon } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
+import { ActionButton } from '@/components/app/action-button';
+import { Glass, useGlass } from '@/components/app/glass';
+import { GlassBackdrop } from '@/components/app/glass-backdrop';
+import { GlassChip } from '@/components/app/glass-chip';
 import { Pill } from '@/components/app/pill';
 import { HeaderButton, ScreenHeader } from '@/components/app/screen-header';
 import { EmptyState, ErrorState, SkeletonList } from '@/components/app/states';
-import { Tap } from '@/components/app/tap';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { clearCache, useLoad } from '@/hooks/use-load';
 import { api, type Notification } from '@/lib/api';
-import { useTone } from '@/lib/brand';
+import { useTone, type Tone } from '@/lib/brand';
 import { useT, type TFunction } from '@/lib/i18n';
+import { useSession } from '@/lib/session';
+import { addDays, localDay, todayYmd } from '@/lib/time';
+import { cn } from '@/lib/utils';
+
+const TOPICS = ['requests', 'attendance', 'birthdays'] as const;
+type Topic = (typeof TOPICS)[number];
+type Filter = 'all' | 'unread' | Topic;
+
+const DAYS = ['today', 'yesterday', 'earlier'] as const;
 
 export default function Notifications() {
   const palette = useTone();
   const t = useT();
+  const { me } = useSession();
   const { data, error, loading, refreshing, refresh, reload, setData } = useLoad(api.notifications.list, 'notifications');
-  const unread = (data ?? []).filter((n) => !n.read_at).length;
+  const [filter, setFilter] = useState<Filter>('all');
+  const [openId, setOpenId] = useState<number | null>(null);
+
+  const all = data ?? [];
+  const unread = all.filter((n) => !n.read_at).length;
+  const has = (topic: Topic) => all.some((n) => topicOf(n) === topic);
+  // A refresh can take away the last alert of the chosen topic, and its chip with it.
+  const kept = filter === 'all' || filter === 'unread' || has(filter) ? filter : 'all';
+  const shown = all.filter((n) => {
+    if (kept === 'all') return true;
+    // Opening an alert marks it read: keep it in "Unread" while it is open, or it would vanish.
+    if (kept === 'unread') return !n.read_at || n.id === openId;
+    return topicOf(n) === kept;
+  });
 
   // Mark read on screen at once; the server catches up in the background.
   const markRead = (id: number) => {
@@ -37,83 +63,162 @@ export default function Notifications() {
     void api.notifications.markAllAsRead().catch(() => {});
   };
 
-  const open = (item: Notification) => {
+  const toggle = (item: Notification) => {
     if (!item.read_at) markRead(item.id);
-    // Links point at the web app; the ones about leave have a home in the app.
-    if (item.link?.includes('/requests')) router.navigate('/leave');
-    // An answer to your own ask. (A manager's alert about someone else's has the same link.)
-    else if (item.type === 'attendance.correction_decided') router.push('/fix-scan');
-    else if (item.type === 'birthday') router.push('/birthdays');
-    else if (item.link?.includes('/attendance')) router.push('/attendance');
+    setOpenId(openId === item.id ? null : item.id);
+  };
+  const choose = (next: Filter) => {
+    setFilter(next);
+    setOpenId(null);
   };
 
   return (
-    <SafeAreaView edges={['bottom']} className="flex-1 bg-background">
+    <View className="flex-1 bg-background">
+      <GlassBackdrop />
       <ScrollView
-        contentContainerClassName="pb-8"
+        contentContainerClassName="pb-10"
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} tintColor={palette.accent} colors={[palette.accent]} onRefresh={refresh} />}>
         <ScreenHeader
           title={t('notifications.title')}
+          subtitle={unread > 0 ? t('home.unread', { n: unread }) : null}
           right={unread > 0 ? <HeaderButton label={t('notifications.markAll')} onPress={markAll} icon={<Icon as={CheckCheck} size={19} className="text-foreground" />} /> : undefined}
         />
 
-        <View className="gap-2 px-5">
+        <View className="gap-3.5 px-4">
           {loading ? (
-            <SkeletonList rows={5} height={76} />
-          ) : error && !data ? (
-            <View className="rounded-2xl border border-border/70 bg-card">
-              <ErrorState message={error} onRetry={reload} />
-            </View>
-          ) : (data ?? []).length === 0 ? (
-            <View className="rounded-2xl border border-border/70 bg-card">
-              <EmptyState icon={BellOff} title={t('notifications.empty')} text={t('notifications.emptyText')} />
-            </View>
+            <SkeletonList rows={6} height={68} />
+          ) : !data ? (
+            <ErrorState message={error ?? ''} onRetry={reload} />
+          ) : all.length === 0 ? (
+            <EmptyState icon={BellOff} title={t('notifications.empty')} text={t('notifications.emptyText')} />
           ) : (
-            (data ?? []).map((item, i) => (
-              <Animated.View key={item.id}>
-                <Row item={item} onPress={() => open(item)} />
-              </Animated.View>
-            ))
+            <>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-2 px-4">
+                <GlassChip text={t('notifications.all')} on={kept === 'all'} onPress={() => choose('all')} />
+                <GlassChip text={unread > 0 ? t('notifications.unreadCount', { n: unread }) : t('notifications.unread')} on={kept === 'unread'} onPress={() => choose('unread')} />
+                {TOPICS.filter(has).map((topic) => (
+                  <GlassChip key={topic} text={t(`notifications.${topic}`)} on={kept === topic} onPress={() => choose(topic)} />
+                ))}
+              </ScrollView>
+
+              {shown.length === 0 && <EmptyState icon={BellOff} title={t('notifications.empty')} text={t('notifications.emptyText')} />}
+              {DAYS.map((day) => {
+                const items = shown.filter((n) => dayOf(n) === day);
+                if (items.length === 0) return null;
+                return (
+                  <View key={day} className="gap-2">
+                    <Text className="px-1.5 text-sm font-semibold text-foreground">{t(day === 'today' ? 'common.today' : `notifications.${day}`)}</Text>
+                    <Glass radius={24} style={{ paddingHorizontal: 14, paddingVertical: 2 }}>
+                      {items.map((item, i) => (
+                        <Row key={item.id} item={item} first={i === 0} open={item.id === openId} target={targetOf(item, me?.employee?.id)} onPress={() => toggle(item)} />
+                      ))}
+                    </Glass>
+                  </View>
+                );
+              })}
+            </>
           )}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-function Row({ item, onPress }: { item: Notification; onPress: () => void }) {
+function Row({ item, first, open, target, onPress }: { item: Notification; first: boolean; open: boolean; target: Target | null; onPress: () => void }) {
   const palette = useTone();
+  const glass = useGlass();
   const t = useT();
   const fresh = !item.read_at;
+  const { icon, tone } = lookOf(item);
+  const title = plain(item.data.title);
+  const body = plain(item.data.body ?? '');
+  const when = timeAgo(item.created_at, t);
 
   return (
-    <Tap onPress={onPress}>
-      <View className="flex-row gap-3 rounded-2xl border border-border/70 bg-card p-3.5">
-        <View className="size-9 items-center justify-center rounded-[10px] bg-muted">
-          <Icon as={Bell} size={17} strokeWidth={1.9} className={fresh ? 'text-foreground' : 'text-muted-foreground'} />
+    <View style={first ? undefined : { borderTopWidth: 1, borderColor: glass.border }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[fresh && t('notifications.unread'), title, body, when].filter(Boolean).join(', ')}
+        accessibilityState={{ expanded: open }}
+        onPress={onPress}
+        className="flex-row items-center gap-3 py-3 active:opacity-60">
+        <View className="size-10 items-center justify-center rounded-[13px]" style={{ backgroundColor: `${palette[tone]}24` }}>
+          <Icon as={icon} size={19} strokeWidth={2.1} color={palette[tone]} />
         </View>
-        <View className="min-w-0 flex-1 gap-0.5">
-          <View className="flex-row items-start gap-2">
-            <Text className={fresh ? 'flex-1 text-[15px] font-semibold text-foreground' : 'flex-1 text-[15px] text-muted-foreground'} numberOfLines={2}>
-              {plain(item.data.title)}
+        <View className="min-w-0 flex-1">
+          <Text className={cn('text-[15px] text-foreground', fresh ? 'font-semibold' : 'font-medium')} numberOfLines={open ? undefined : 2}>
+            {title}
+          </Text>
+          {/* Open, the whole message is below instead. */}
+          {!!body && !open && (
+            <Text className="text-[13px]" style={{ color: glass.muted }} numberOfLines={1}>
+              {body}
             </Text>
-            {fresh && <View className="mt-1.5 size-2 rounded-full" style={{ backgroundColor: palette.accent }} />}
-          </View>
-          {item.data.body ? (
-            <Text className="text-sm leading-5 text-muted-foreground" numberOfLines={3}>
-              {plain(item.data.body)}
-            </Text>
-          ) : null}
-          <View className="mt-1 flex-row items-center gap-2">
-            <Text className="text-[11px] text-muted-foreground">{timeAgo(item.created_at, t)}</Text>
-            {item.resolution === 'approved' && <Pill text={t('notifications.approved')} tone="green" />}
-            {item.resolution === 'rejected' && <Pill text={t('notifications.rejected')} tone="red" />}
-          </View>
+          )}
         </View>
-      </View>
-    </Tap>
+        <View className="items-end gap-1.5">
+          <Text className="text-xs" style={{ color: glass.muted }}>
+            {when}
+          </Text>
+          {fresh && <View className="size-2 rounded-full" style={{ backgroundColor: palette.accent }} />}
+        </View>
+      </Pressable>
+      {open && (
+        <Animated.View entering={FadeIn.duration(220)} style={{ paddingLeft: 52, paddingBottom: 14, gap: 12 }}>
+          {!!body && <Text className="text-sm leading-[21px] text-foreground">{body}</Text>}
+          {item.resolution === 'approved' && <Pill text={t('notifications.approved')} tone="green" />}
+          {item.resolution === 'rejected' && <Pill text={t('notifications.rejected')} tone="red" />}
+          {target && <ActionButton compact text={t(target.label)} onPress={() => router.navigate(target.href)} />}
+        </Animated.View>
+      )}
+    </View>
   );
+}
+
+// ── What an alert is about ─────────────────────────────────────────
+
+function topicOf({ type }: Notification): Topic | null {
+  if (type.startsWith('request.')) return 'requests';
+  if (type.startsWith('attendance.')) return 'attendance';
+  return type === 'birthday' ? 'birthdays' : null;
+}
+
+function lookOf({ type, data }: Notification): { icon: LucideIcon; tone: Tone } {
+  if (type === 'birthday') return { icon: Cake, tone: 'violet' };
+  if (type === 'attendance.late_warning') return { icon: Clock, tone: 'amber' };
+  // The answer itself is only in the title: "Leave approved", "Correction rejected".
+  if (type.endsWith('_decided')) return /rejected/i.test(data.title) ? { icon: X, tone: 'red' } : { icon: Check, tone: 'green' };
+  if (type.endsWith('_cancelled')) return { icon: X, tone: 'gray' };
+  if (type.endsWith('_changed') && type.startsWith('request.')) return { icon: PencilLine, tone: 'blue' };
+  if (type.endsWith('_requested')) return { icon: Clock, tone: 'accent' };
+  return { icon: Bell, tone: 'gray' };
+}
+
+type Target = { label: 'notifications.seeRequest' | 'notifications.seeCorrection' | 'notifications.seeAttendance' | 'notifications.seeBirthdays'; href: Href };
+
+/**
+ * The app screen for an alert, or null. The app only shows a person their own requests and
+ * attendance, so a manager's alert about someone else has no screen here (they use the web app).
+ */
+function targetOf({ type, data }: Notification, myEmployeeId: number | undefined): Target | null {
+  if (type === 'birthday') return { label: 'notifications.seeBirthdays', href: '/birthdays' };
+  const aboutMe = myEmployeeId !== undefined && (data.employee_id === undefined || data.employee_id === myEmployeeId);
+  if (!aboutMe) return null;
+  if (type.startsWith('request.')) return { label: 'notifications.seeRequest', href: '/leave' };
+  if (type === 'attendance.late_warning') return { label: 'notifications.seeAttendance', href: '/attendance' };
+  if (type === 'attendance.correction_decided' || type === 'attendance.correction_cancelled') return { label: 'notifications.seeCorrection', href: '/fix-scan' };
+  return null;
+}
+
+// ── Words and dates ────────────────────────────────────────────────
+
+/** By the phone's own days, not by hours: last night is "Yesterday" this morning. */
+function dayOf(item: Notification): (typeof DAYS)[number] {
+  const day = localDay(item.created_at);
+  const today = todayYmd();
+  if (day >= today) return 'today';
+  return day === addDays(today, -1) ? 'yesterday' : 'earlier';
 }
 
 // The server's messages carry emoji and arrows for Telegram and the web. The Khmer font has

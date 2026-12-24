@@ -38,6 +38,18 @@ export function dayLook(day: CalendarDay, t: TFunction): DayLook {
   }
 }
 
+/** A day's word and colour. More exact than the calendar's: which scan is missing, left early. */
+export function dayStatus(day: CalendarDay, today: string, t: TFunction): DayLook {
+  if (day.date === today && isWorkingNow(day)) return { tone: day.attendance === 'late' ? 'amber' : 'accent', label: t('attendance.working') };
+  if (day.attendance === 'incomplete') {
+    if (day.exceptions?.includes('missing_in')) return { tone: 'red', label: t('fixScan.noIn') };
+    if (day.exceptions?.includes('missing_out')) return { tone: 'red', label: t('fixScan.noOut') };
+  }
+  if (day.attendance === 'present') return day.early_leave_minutes ? { tone: 'amber', label: t('lateEarly.titleEarly') } : { tone: 'green', label: t('common.onTime') };
+  if (day.type === 'work' && !day.attendance) return { tone: 'gray', label: t('attendance.comingUp') };
+  return dayLook(day, t);
+}
+
 /** "08:00 – 17:00": the first IN and last OUT of the day's shift, or null with no shift. */
 export function shiftHours(day: CalendarDay): string | null {
   const slots = day.schedule?.slots ?? [];

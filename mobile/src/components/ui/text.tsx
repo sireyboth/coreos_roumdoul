@@ -1,4 +1,4 @@
-import { khmerFamily, khmerRoom } from '@/lib/fonts';
+import { BUILT_IN_KHMER, khmerFamily, khmerRoom } from '@/lib/fonts';
 import { useLang } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Slot } from '@rn-primitives/slot';
@@ -91,14 +91,16 @@ function Text({
   const classes = cn(textVariants({ variant }), textClass, className);
   // In Khmer, use the Noto Sans Khmer file for this weight (see lib/fonts.ts). fontWeight goes
   // back to normal because the file already is that weight; asking for bold again would fake
-  // an extra-thick bold on the web.
+  // an extra-thick bold on the web. iPhones use their built-in font and keep the asked weight.
   // Khmer words inside the English app (the "ខ្មែរ" language button, a Khmer leave type or
   // notification from the server) need the Khmer font too: the English font has no Khmer
   // letters, and the fallback puts vowels and subscripts in the wrong place.
   const lang = useLang();
   const khmerText = hasKhmer(props.children);
   const khmer =
-    lang === 'km' || khmerText ? { fontFamily: khmerFamily(classes), fontWeight: 'normal' as const } : null;
+    !BUILT_IN_KHMER && (lang === 'km' || khmerText)
+      ? { fontFamily: khmerFamily(classes), fontWeight: 'normal' as const }
+      : null;
   // Real Khmer letters also need normal letter spacing (squeezing pulls vowels and subscripts
   // off their letter) and taller lines (else the lowest vowels are cut off, e.g. in "ធ្នូ").
   const khmerShape = khmerText ? { letterSpacing: 0, ...khmerRoom(classes, !!props.numberOfLines) } : null;
@@ -108,7 +110,7 @@ function Text({
       role={variant ? ROLE[variant] : undefined}
       aria-level={variant ? ARIA_LEVEL[variant] : undefined}
       {...props}
-      style={khmer ? [props.style, khmer, khmerShape] : props.style}
+      style={khmer || khmerShape ? [props.style, khmer, khmerShape] : props.style}
     />
   );
 }
