@@ -74,7 +74,7 @@ function duration(row: Row, lang: Lang): string {
  * Only the days something happens — holidays, days off, leave, absences —
  * as one list over a whole range, so nobody has to page month by month.
  */
-export function CalendarAgenda({ canManage, employees }: { canManage: boolean; employees: Employee[] }) {
+export function CalendarAgenda({ canManage, employees, refreshKey = 0 }: { canManage: boolean; employees: Employee[]; refreshKey?: number }) {
   const t = useT();
   const lang = useLang();
   const [range, setRange] = useState<Range>("year");
@@ -86,7 +86,7 @@ export function CalendarAgenda({ canManage, employees }: { canManage: boolean; e
 
   const { data, error, loading } = useApi<CalendarEvents>(
     () => api.calendar.events(from, to, employeeId ? Number(employeeId) : undefined),
-    [from, to, employeeId],
+    [from, to, employeeId, refreshKey],
     { errorMessage: t("calendar.agenda.loadFailed") },
   );
   const showPeople = canManage && !employeeId;

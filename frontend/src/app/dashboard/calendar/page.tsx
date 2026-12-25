@@ -137,7 +137,7 @@ export default function CalendarPage() {
 
         {showTeam && <TeamCalendar canManage={canManage} refreshKey={reloads} />}
 
-        {activeView === "agenda" && <CalendarAgenda canManage={canManage} employees={employees} />}
+        {activeView === "agenda" && <CalendarAgenda canManage={canManage} employees={employees} refreshKey={reloads} />}
 
         {activeView === "individual" && (
           <>
