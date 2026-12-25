@@ -8,7 +8,7 @@ import type { TKey } from "@/lib/i18n";
  * tiles and its Excel export all read from here.
  */
 
-export type IssueKind = "late" | "early" | "missed" | "absent";
+export type IssueKind = "late" | "early" | "missed" | "absent" | "leave";
 
 // `label` goes into the exported files (English); screens show t(key).
 export const ISSUES: { kind: IssueKind; label: string; key: TKey }[] = [
@@ -16,7 +16,10 @@ export const ISSUES: { kind: IssueKind; label: string; key: TKey }[] = [
   { kind: "early", label: "Early leave", key: "attendance.report.issue.early" },
   { kind: "missed", label: "Missed scan", key: "attendance.report.issue.missed" },
   { kind: "absent", label: "Absent", key: "attendance.report.issue.absent" },
+  { kind: "leave", label: "Leave", key: "attendance.report.issue.leave" },
 ];
+
+export const ALL_ISSUES: IssueKind[] = ISSUES.map((issue) => issue.kind);
 
 export type ReportDay = {
   date: string;
@@ -36,6 +39,7 @@ export type ReportDay = {
   late: number;
   early: number;
   note: string;
+  /** The leave type or holiday name, e.g. "Annual leave (am)". */
   leave: string;
   /** Which of the issues the day has (late ignores the minimum set by the reviewer). */
   issues: IssueKind[];
@@ -63,6 +67,8 @@ export type PersonInsight = {
   missedDays: number;
   absentDays: number;
   leaveDays: number;
+  /** The same leave days split by type, most first; half days count 0.5. */
+  leaveByType: { type: string; days: number }[];
   /** Late days ÷ days attended, 0–100. */
   latePct: number;
   /** Absent days ÷ work days, 0–100. */
@@ -89,6 +95,15 @@ export type ReportTotals = {
   latePct: number;
   absencePct: number;
 };
+
+/** A half day of leave on a work day ends with the half taken: "Annual leave (am)". */
+const HALF_DAY = / \((am|pm|morning|afternoon)\)$/;
+
+/** How much of the day was leave: 1, 0.5 or 0. */
+function leavePortion(dayType: string, leave: string): number {
+  if (dayType === "Leave") return 1;
+  return dayType === "Work" && HALF_DAY.test(leave) ? 0.5 : 0;
+}
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0);
 
@@ -130,7 +145,7 @@ export function buildInsights(report: AttendanceReport, minLate = 1): PersonInsi
         key, employeeId: Number.isFinite(id) && id > 0 ? id : null,
         code: at(row, c.code), name: at(row, c.name), branch: at(row, c.branch), department: at(row, c.department),
         days: [], workDays: 0, attended: 0, lateDays: 0, lateMinutes: 0, longestLate: 0, earlyDays: 0, earlyMinutes: 0,
-        missedDays: 0, absentDays: 0, leaveDays: 0, latePct: 0, absencePct: 0, bradford: 0, lateWeekday: null,
+        missedDays: 0, absentDays: 0, leaveDays: 0, leaveByType: [], latePct: 0, absencePct: 0, bradford: 0, lateWeekday: null,
       };
       people.set(key, person);
     }
@@ -148,6 +163,7 @@ export function buildInsights(report: AttendanceReport, minLate = 1): PersonInsi
     if (early > 0) issues.push("early");
     if (status === "Incomplete") issues.push("missed");
     if (status === "Absent") issues.push("absent");
+    if (leavePortion(at(row, c.dayType), at(row, c.leave)) > 0) issues.push("leave");
 
     person.days.push({
       date, weekday: new Date(`${date}T00:00:00Z`).getUTCDay(), dayType: at(row, c.dayType), status,
@@ -160,13 +176,17 @@ export function buildInsights(report: AttendanceReport, minLate = 1): PersonInsi
   for (const person of people.values()) {
     person.days.sort((a, b) => a.date.localeCompare(b.date));
     const byWeekday = new Array(7).fill(0);
+    const byType = new Map<string, number>();
     let spells = 0;
     let previousAbsent = false;
 
     for (const day of person.days) {
-      // A whole day on leave, or half of a work day ("Annual leave (am)").
-      if (day.dayType === "Leave") person.leaveDays += 1;
-      else if (day.dayType === "Work" && /\((am|pm|morning|afternoon)\)$/.test(day.leave)) person.leaveDays += 0.5;
+      const portion = leavePortion(day.dayType, day.leave);
+      if (portion > 0) {
+        const type = day.leave.replace(HALF_DAY, "") || "Leave";
+        person.leaveDays += portion;
+        byType.set(type, (byType.get(type) ?? 0) + portion);
+      }
       if (!day.workDay) continue;
 
       person.workDays++;
@@ -193,6 +213,7 @@ export function buildInsights(report: AttendanceReport, minLate = 1): PersonInsi
       if (day.status === "Incomplete") person.missedDays++;
     }
 
+    person.leaveByType = [...byType].map(([type, days]) => ({ type, days })).sort((a, b) => b.days - a.days || a.type.localeCompare(b.type));
     person.latePct = pct(person.lateDays, person.attended);
     person.absencePct = pct(person.absentDays, person.workDays);
     person.bradford = spells * spells * person.absentDays;
@@ -227,11 +248,24 @@ export function totalsOf(people: PersonInsight[]): ReportTotals {
   };
 }
 
-/** The days a reviewer asked to see: any of the chosen issues, with lateness from `minLate` minutes. */
-export function daysWith(person: PersonInsight, kinds: IssueKind[], minLate: number): ReportDay[] {
+/**
+ * The days a reviewer asked to see: any of the chosen issues, with lateness
+ * from `minLate` minutes — or, with `allDays`, every day up to today.
+ */
+export function daysWith(person: PersonInsight, kinds: IssueKind[], minLate: number, allDays = false): ReportDay[] {
+  if (allDays) return person.days.filter((day) => day.status !== "Upcoming");
   return person.days.filter((day) =>
     day.issues.some((issue) => kinds.includes(issue) && (issue !== "late" || day.late >= minLate)),
   );
+}
+
+/** "Annual leave 2, Sick leave 0.5" */
+export const leaveSummary = (person: PersonInsight) => person.leaveByType.map(({ type, days }) => `${type} ${days}`).join(", ");
+
+/** Why nobody was expected that day, for the full list of days. */
+export function offReason(day: ReportDay): "holiday" | "off" | null {
+  if (day.dayType === "Holiday") return "holiday";
+  return day.dayType === "Day off" || day.dayType === "Weekly off" ? "off" : null;
 }
 
 /** Minutes as "1h 05m" / "35m". */

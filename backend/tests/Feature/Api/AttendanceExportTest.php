@@ -15,6 +15,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use App\Models\WorkSchedule;
 use App\Services\Attendance\AttendanceRecorder;
+use App\Services\Attendance\AttendanceService;
 use App\Services\Company\CompanyProvisioner;
 use Carbon\Carbon;
 use Database\Seeders\ModuleSeeder;
@@ -233,6 +234,30 @@ class AttendanceExportTest extends TestCase
 
         // Without asking, the internal id stays out of the file.
         $this->assertNotContains('Employee key', $this->rows($this->actingAs($this->admin)->get('/api/attendance/export?from=2026-09-01&to=2026-09-30'))[0]);
+    }
+
+    /** Both scans of a corrected or adjusted day carry the same reason; the report says it once. */
+    public function test_the_note_says_each_reason_once(): void
+    {
+        $employee = $this->employee('Sok Dara');
+        $correction = AttendanceCorrection::query()->create([
+            'company_id' => $this->company->id, 'employee_id' => $employee->id, 'date' => '2026-09-10',
+            'requested_by' => $this->admin->id, 'reason' => 'Phone was broken', 'status' => 'pending',
+            'requested_scans' => ['2026-09-10T01:00:00Z', '2026-09-10T10:00:00Z'],
+        ]);
+        $service = app(AttendanceService::class);
+        $service->approveCorrection($correction, $this->admin->id);
+        $service->adjustDay($employee, '2026-09-11', [Carbon::parse('2026-09-11 01:00:00', 'UTC'), Carbon::parse('2026-09-11 10:00:00', 'UTC')], [], 'Gate reader was down', $this->admin->id);
+        // A note typed on a scan by hand is still shown next to the reason.
+        $this->shiftFor($employee, '2026-09-14');
+        AttendanceEvent::query()->where('employee_id', $employee->id)->whereDate('event_time', '2026-09-14')->orderBy('event_time')->firstOrFail()->update(['notes' => 'Came with a client']);
+
+        $days = $this->byDay($this->rows($this->actingAs($this->admin)->get('/api/attendance/export?from=2026-09-01&to=2026-09-30')));
+
+        $this->assertSame('IN 08:00 (correction), OUT 17:00 (correction)', $days['Sok Dara|2026-09-10']['Scans']);
+        $this->assertSame('Correction: Phone was broken', $days['Sok Dara|2026-09-10']['Note']);
+        $this->assertSame('Adjusted by admin: Gate reader was down', $days['Sok Dara|2026-09-11']['Note']);
+        $this->assertSame('Came with a client', $days['Sok Dara|2026-09-14']['Note']);
     }
 
     /**

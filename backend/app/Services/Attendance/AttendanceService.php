@@ -161,7 +161,7 @@ class AttendanceService
                     'method' => 'correction',
                     'event_time' => $time,
                     'recorded_by' => $reviewerId,
-                    'notes' => "Correction #{$correction->id}: {$correction->reason}",
+                    'notes' => $correction->scanNote(),
                 ]);
             }
         });

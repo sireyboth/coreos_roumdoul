@@ -86,5 +86,6 @@ export const report = {
     early: "Early leave",
     missed: "Missed scan",
     absent: "Absent",
+    leave: "Leave",
   },
 };

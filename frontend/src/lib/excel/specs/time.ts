@@ -17,7 +17,7 @@ import {
 import type { DayStatus, ReportCodes, StatusLook } from "@/lib/api";
 import { COLOR_FILLS, DEFAULT_REPORT_CODES, leaveLook, lookInk } from "@/lib/attendance/status-codes";
 import { dateOnly } from "@/lib/date";
-import { daysWith, ISSUES, type IssueKind, type PersonInsight } from "@/lib/attendance-insights";
+import { daysWith, ISSUES, leaveSummary, type IssueKind, type PersonInsight } from "@/lib/attendance-insights";
 import { barChartImage, type Bar } from "@/lib/excel/chart-image";
 import type { Worksheet } from "exceljs";
 import { downloadSheet, downloadWorkbook, styleHeader, today, type SheetColumn } from "@/lib/excel";
@@ -1000,14 +1000,14 @@ export async function attendanceReportToExcel(csv: Blob, filename: string, optio
 /**
  * The Late detail view as a workbook: an Overview sheet (one row per
  * person, worst first as shown) and a Detail sheet with every day that
- * matched the chosen issues, flat so it filters and sorts in Excel.
+ * matched the chosen issues (or all days), flat so it filters and sorts in Excel.
  */
 export async function exportLateDetail(
   people: PersonInsight[],
-  options: { kinds: IssueKind[]; minLate: number; from: string; to: string },
+  options: { kinds: IssueKind[]; minLate: number; allDays?: boolean; from: string; to: string },
 ): Promise<string> {
   const issueLabel = (kind: IssueKind) => ISSUES.find((i) => i.kind === kind)!.label;
-  const rows = people.flatMap((person) => daysWith(person, options.kinds, options.minLate).map((day) => ({ person, day })));
+  const rows = people.flatMap((person) => daysWith(person, options.kinds, options.minLate, options.allDays).map((day) => ({ person, day })));
   type Line = (typeof rows)[number];
 
   const filename = `attendance-detail-${options.from}-to-${options.to}.xlsx`;
@@ -1032,6 +1032,7 @@ export async function exportLateDetail(
         { header: "Absent", value: (p) => p.absentDays, type: "number" },
         { header: "Absence %", value: (p) => p.absencePct, type: "number", format: "0.0" },
         { header: "Leave days", value: (p) => p.leaveDays, type: "number" },
+        { header: "Leave by type", value: leaveSummary },
         { header: "Bradford score", value: (p) => p.bradford, type: "number" },
         { header: "Late pattern", value: (p) => (p.lateWeekday ? `${WEEKDAY_NAMES[p.lateWeekday.weekday]} (${p.lateWeekday.count}×)` : "") },
       ],
@@ -1046,6 +1047,8 @@ export async function exportLateDetail(
         { header: "Branch", value: (l) => l.person.branch },
         { header: "Date", value: (l) => l.day.date, type: "date" },
         { header: "Day", value: (l) => WEEKDAY_NAMES[l.day.weekday] },
+        { header: "Day type", value: (l) => l.day.dayType },
+        { header: "Leave / holiday", value: (l) => l.day.leave },
         { header: "Schedule", value: (l) => l.day.schedule },
         { header: "Expected in", value: (l) => l.day.expectedIn },
         { header: "Expected out", value: (l) => l.day.expectedOut },

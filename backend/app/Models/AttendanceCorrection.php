@@ -106,6 +106,12 @@ class AttendanceCorrection extends Model
         return $scans;
     }
 
+    /** The note put on every scan this correction adds, so the scan says where it came from. */
+    public function scanNote(): string
+    {
+        return "Correction #{$this->id}: {$this->reason}";
+    }
+
     /**
      * Records the decision only if the request is still pending, in one
      * conditional UPDATE — so of two managers deciding at the same moment,

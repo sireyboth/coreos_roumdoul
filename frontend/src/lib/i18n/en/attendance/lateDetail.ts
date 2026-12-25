@@ -4,6 +4,8 @@ export const lateDetail = {
   // ── Toolbar ───────────────────────────────────────────────────────
   toolbar: {
     show: "Show",
+    allDays: "All days",
+    allDaysHint: "List every day up to today, not only the ones ticked",
     lateFrom: "Late ≥",
     min: "min",
     lateFromAria: "Count lateness from this many minutes",
@@ -15,6 +17,7 @@ export const lateDetail = {
     lateDays: "Late days",
     lateMinutes: "Total late",
     latePct: "Late %",
+    leaveDays: "Leave days",
     bradford: "Bradford score",
     name: "Name",
   },
@@ -42,6 +45,7 @@ export const lateDetail = {
     missed: "Missed",
     absent: "Absent",
     absencePct: "Absence %",
+    leave: "Leave",
     bradford: "Bradford",
     bradfordHint: "Separate absence spells² × days absent. Many short absences score higher than one long one — worth a conversation, not a verdict.",
     pattern: "Pattern",

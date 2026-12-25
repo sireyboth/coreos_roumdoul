@@ -88,5 +88,6 @@ export const report: Dictionary["attendance"]["report"] = {
     early: "ចេញមុនម៉ោង",
     missed: "ខកខានស្កេន",
     absent: "អវត្តមាន",
+    leave: "ច្បាប់ឈប់សម្រាក",
   },
 };

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, FileDown, FileText, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { daysWith, ISSUES, type IssueKind, type PersonInsight, type ReportDay } from "@/lib/attendance-insights";
+import { ALL_ISSUES, daysWith, ISSUES, offReason, type IssueKind, type PersonInsight, type ReportDay } from "@/lib/attendance-insights";
 import { useMe } from "@/contexts/me-context";
 import { dateLocale, useLang, useT, type Lang } from "@/lib/i18n";
 import { saveAttendancePdf } from "@/lib/pdf/attendance";
@@ -16,10 +16,10 @@ import { cn } from "@/lib/utils";
 
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
-type SortKey = "lateDays" | "lateMinutes" | "latePct" | "bradford" | "name";
+type SortKey = "lateDays" | "lateMinutes" | "latePct" | "leaveDays" | "bradford" | "name";
 
 // Labels in attendance.lateDetail.sort.<key>.
-const SORTS: SortKey[] = ["lateDays", "lateMinutes", "latePct", "bradford", "name"];
+const SORTS: SortKey[] = ["lateDays", "lateMinutes", "latePct", "leaveDays", "bradford", "name"];
 
 const SELECT_CLASS = "h-9 rounded-md border border-input bg-transparent px-3 text-sm outline-none";
 
@@ -41,14 +41,16 @@ const ISSUE_BADGE: Record<Exclude<IssueKind, "late">, string> = {
   early: "bg-info/15 text-info",
   missed: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
   absent: "bg-destructive/15 text-destructive",
+  leave: "bg-violet-500/10 text-violet-700 dark:text-violet-300",
 };
 
 const dash = <span className="text-muted-foreground">—</span>;
 
 /**
- * Who was late (or left early, missed a scan, was absent) and when: an
- * overview table ranked worst first, then a section per person with each
- * day, grouped by month. Prints cleanly and exports to Excel.
+ * Who was late (or left early, missed a scan, was absent, on leave) and
+ * when: an overview table ranked worst first, then a section per person with
+ * each day, grouped by month. "All days" lists every day instead of only the
+ * chosen ones. Prints cleanly and exports to Excel.
  */
 export function AttendanceLateDetail({
   people,
@@ -74,24 +76,28 @@ export function AttendanceLateDetail({
   onOpenDay?: (person: PersonInsight, date: string) => void;
 }) {
   const t = useT();
-  const [kinds, setKinds] = useState<IssueKind[]>(["late"]);
+  const [picked, setPicked] = useState<IssueKind[]>(["late"]);
+  const [allDays, setAllDays] = useState(false);
+  // Every day is listed, so everything that happened on it is shown too.
+  const kinds = allDays ? ALL_ISSUES : picked;
   const [sort, setSort] = useState<SortKey>("lateDays");
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  // Sections start open — but closed with All days, where a whole company would be thousands of rows.
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
 
   const ranked = useMemo(() => {
     const withDays = people
-      .map((person) => ({ person, days: daysWith(person, kinds, minLate) }))
+      .map((person) => ({ person, days: daysWith(person, kinds, minLate, allDays) }))
       .filter((entry) => entry.days.length > 0);
     return withDays.sort((a, b) =>
       sort === "name" ? a.person.name.localeCompare(b.person.name) : b.person[sort] - a.person[sort] || a.person.name.localeCompare(b.person.name),
     );
-  }, [people, kinds, minLate, sort]);
+  }, [people, kinds, minLate, allDays, sort]);
 
   const toggleKind = (kind: IssueKind) =>
-    setKinds((current) => (current.includes(kind) ? current.filter((k) => k !== kind) : [...current, kind]));
+    setPicked((current) => (current.includes(kind) ? current.filter((k) => k !== kind) : [...current, kind]));
 
   const toggleSection = (key: string) =>
-    setCollapsed((current) => {
+    setToggled((current) => {
       const next = new Set(current);
       if (next.has(key)) next.delete(key);
       else next.add(key);
@@ -99,7 +105,7 @@ export function AttendanceLateDetail({
     });
 
   const filterText = [
-    kinds.map((k) => t(ISSUES.find((i) => i.kind === k)!.key)).join(", "),
+    allDays ? t("attendance.lateDetail.toolbar.allDays") : kinds.map((k) => t(ISSUES.find((i) => i.kind === k)!.key)).join(", "),
     kinds.includes("late") ? t("attendance.lateDetail.heading.lateFilter", { n: minLate }) : null,
   ]
     .filter(Boolean)
@@ -109,7 +115,7 @@ export function AttendanceLateDetail({
     try {
       const filename = await exportLateDetail(
         ranked.map((entry) => entry.person),
-        { kinds, minLate, ...range },
+        { kinds, minLate, allDays, ...range },
       );
       // On phones the share sheet is now asking what to do with it: nothing is downloaded yet.
       if (!isFileReadyToShare()) notifySuccess(t("common.excel.downloaded"), filename);
@@ -130,7 +136,7 @@ export function AttendanceLateDetail({
         range,
         scope,
         people: ranked.map((entry) => entry.person),
-        detail: { kinds, minLate },
+        detail: { kinds, minLate, allDays },
         minLate,
       });
     } catch (err) {
@@ -143,11 +149,23 @@ export function AttendanceLateDetail({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
         <span className="text-sm font-medium">{t("attendance.lateDetail.toolbar.show")}</span>
         {ISSUES.map((issue) => (
-          <label key={issue.kind} className="flex items-center gap-1.5 text-sm">
-            <input type="checkbox" checked={kinds.includes(issue.kind)} onChange={() => toggleKind(issue.kind)} className="size-4 rounded border-input" />
+          <label key={issue.kind} className={cn("flex items-center gap-1.5 text-sm", allDays && "text-muted-foreground")}>
+            <input type="checkbox" checked={kinds.includes(issue.kind)} disabled={allDays} onChange={() => toggleKind(issue.kind)} className="size-4 rounded border-input" />
             {t(issue.key)}
           </label>
         ))}
+        <label className="flex items-center gap-1.5 border-l border-border pl-4 text-sm" title={t("attendance.lateDetail.toolbar.allDaysHint")}>
+          <input
+            type="checkbox"
+            checked={allDays}
+            onChange={(e) => {
+              setAllDays(e.target.checked);
+              setToggled(new Set());
+            }}
+            className="size-4 rounded border-input"
+          />
+          {t("attendance.lateDetail.toolbar.allDays")}
+        </label>
         <label className="flex items-center gap-1.5 text-sm">
           {t("attendance.lateDetail.toolbar.lateFrom")}
           <Input
@@ -205,7 +223,7 @@ export function AttendanceLateDetail({
               days={days}
               kinds={kinds}
               minLate={minLate}
-              collapsed={collapsed.has(person.key)}
+              collapsed={toggled.has(person.key) !== allDays}
               onToggle={() => toggleSection(person.key)}
               onOpenDay={onOpenDay && person.employeeId ? (date) => onOpenDay(person, date) : undefined}
             />
@@ -240,6 +258,7 @@ function Overview({ entries }: { entries: { person: PersonInsight; days: ReportD
             <th className={cn(th, "text-right")}>{t("attendance.lateDetail.overview.missed")}</th>
             <th className={cn(th, "text-right")}>{t("attendance.lateDetail.overview.absent")}</th>
             <th className={cn(th, "text-right")}>{t("attendance.lateDetail.overview.absencePct")}</th>
+            <th className={cn(th, "text-right")}>{t("attendance.lateDetail.overview.leave")}</th>
             <th className={cn(th, "text-right")} title={t("attendance.lateDetail.overview.bradfordHint")}>
               {t("attendance.lateDetail.overview.bradford")}
             </th>
@@ -269,6 +288,14 @@ function Overview({ entries }: { entries: { person: PersonInsight; days: ReportD
               <td className={cn(td, "text-right")}>{num(p.missedDays)}</td>
               <td className={cn(td, "text-right")}>{num(p.absentDays)}</td>
               <td className={cn(td, "text-right")}>{p.absentDays ? `${p.absencePct}%` : num(0)}</td>
+              <td className={cn(td, "text-right")}>
+                {num(p.leaveDays)}
+                {p.leaveByType.map(({ type, days }) => (
+                  <div key={type} className="whitespace-nowrap text-[11px] text-muted-foreground">
+                    {type} {days}
+                  </div>
+                ))}
+              </td>
               <td className={cn(td, "text-right")}>
                 {p.bradford ? <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">{p.bradford}</span> : num(0)}
               </td>
@@ -422,12 +449,17 @@ function PersonSection({
                           .filter((k): k is Exclude<IssueKind, "late"> => k !== "late" && kinds.includes(k))
                           .map((k) => (
                             <span key={k} className={cn("rounded px-1.5 py-0.5 text-[11px] font-medium", ISSUE_BADGE[k])}>
-                              {k === "early" ? t("attendance.lateDetail.day.early", { time: duration(day.early) }) : t(ISSUES.find((i) => i.kind === k)!.key)}
+                              {k === "early"
+                                ? t("attendance.lateDetail.day.early", { time: duration(day.early) })
+                                : k === "leave" && day.leave
+                                  ? day.leave
+                                  : t(ISSUES.find((i) => i.kind === k)!.key)}
                             </span>
                           ))}
+                        {offReason(day) && <span className="text-xs text-muted-foreground">{t(`attendance.report.code.${offReason(day)!}.total`)}</span>}
                       </span>
                     </td>
-                    <td className="border-b border-border/60 px-2 py-1.5 text-xs text-muted-foreground">{day.note || day.leave}</td>
+                    <td className="border-b border-border/60 px-2 py-1.5 text-xs text-muted-foreground">{day.note || (day.issues.includes("leave") && kinds.includes("leave") ? "" : day.leave)}</td>
                   </tr>
                 ))}
               </tbody>

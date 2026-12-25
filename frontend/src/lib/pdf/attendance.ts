@@ -1,4 +1,4 @@
-import { daysWith, duration, ISSUES, totalsOf, type IssueKind, type PersonInsight, type ReportDay } from "@/lib/attendance-insights";
+import { daysWith, duration, ISSUES, leaveSummary, offReason, totalsOf, type IssueKind, type PersonInsight, type ReportDay } from "@/lib/attendance-insights";
 import { CALENDAR_CODES, calendarLegend, type AttendanceCalendar } from "@/lib/excel/specs/time";
 import { COLOR_FILLS, lookInk } from "@/lib/attendance/status-codes";
 import { escapeHtml, REPORT_FONTS } from "@/lib/pdf/print";
@@ -25,7 +25,7 @@ export type AttendancePdfOptions = {
   /** The month grid; left out when not asked for or too long to fit a page. */
   calendar?: AttendanceCalendar | null;
   /** Per-person day lists; left out when not asked for. */
-  detail?: { kinds: IssueKind[]; minLate: number } | null;
+  detail?: { kinds: IssueKind[]; minLate: number; allDays?: boolean } | null;
   /** Lateness under this many minutes isn't counted (matches the detail's setting). */
   minLate: number;
 };
@@ -55,7 +55,7 @@ function lateChip(minutes: number): string {
   return `<span class="chip ${cls}">${esc(duration(minutes))}</span>`;
 }
 
-const ISSUE_CLASS: Record<IssueKind, string> = { late: "", early: "tag-early", missed: "tag-missed", absent: "tag-absent" };
+const ISSUE_CLASS: Record<IssueKind, string> = { late: "", early: "tag-early", missed: "tag-missed", absent: "tag-absent", leave: "tag-leave" };
 
 function header(o: AttendancePdfOptions): string {
   const generated = new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -171,7 +171,7 @@ function detailSection(person: PersonInsight, days: ReportDay[], kinds: IssueKin
     person.lateDays ? `late ${person.lateDays}× (${person.latePct}%) · ${duration(person.lateMinutes)}` : "never late",
     person.missedDays ? `${person.missedDays} missed ${person.missedDays === 1 ? "scan" : "scans"}` : "",
     person.absentDays ? `${person.absentDays} absent` : "",
-    person.leaveDays ? `${person.leaveDays} leave` : "",
+    person.leaveDays ? `${person.leaveDays} leave (${leaveSummary(person)})` : "",
   ].filter(Boolean);
 
   const body = [...months]
@@ -182,16 +182,18 @@ function detailSection(person: PersonInsight, days: ReportDay[], kinds: IssueKin
         .map((d) => {
           const tags = d.issues
             .filter((k) => k !== "late" && kinds.includes(k))
-            .map((k) => `<span class="tag ${ISSUE_CLASS[k]}">${k === "early" ? `Early ${esc(duration(d.early))}` : esc(ISSUES.find((i) => i.kind === k)!.label)}</span>`)
+            .map((k) => `<span class="tag ${ISSUE_CLASS[k]}">${k === "early" ? `Early ${esc(duration(d.early))}` : esc((k === "leave" && d.leave) || ISSUES.find((i) => i.kind === k)!.label)}</span>`)
             .join(" ");
+          const off = offReason(d);
+          const note = d.note || (d.issues.includes("leave") && kinds.includes("leave") ? "" : d.leave);
           return `<tr>
             <td class="nowrap"><strong>${esc(shortDate(d.date))}</strong></td>
             <td class="nowrap muted">${d.expectedIn ? `${esc(d.expectedIn)}–${esc(d.expectedOut ?? "")}` : "—"}</td>
             <td class="nowrap mono">${esc(d.in ?? "—")}</td>
             <td class="nowrap mono">${esc(d.out ?? "—")}${d.edited ? ` <span class="edited" title="Edited">✎</span>` : ""}</td>
             <td class="nowrap">${d.late > 0 ? lateChip(d.late) : `<span class="muted">—</span>`}</td>
-            <td class="nowrap">${tags}</td>
-            <td class="note">${esc(d.note || d.leave)}</td>
+            <td class="nowrap">${tags}${off ? ` <span class="muted small">${off === "holiday" ? "Holiday" : "Day off"}</span>` : ""}</td>
+            <td class="note">${esc(note)}</td>
           </tr>`;
         })
         .join("");
@@ -217,12 +219,12 @@ function detailSection(person: PersonInsight, days: ReportDay[], kinds: IssueKin
 
 function detail(o: AttendancePdfOptions): string {
   if (!o.detail || o.detail.kinds.length === 0) return "";
-  const { kinds, minLate } = o.detail;
+  const { kinds, minLate, allDays = false } = o.detail;
   const entries = o.people
-    .map((p) => ({ p, days: daysWith(p, kinds, minLate) }))
+    .map((p) => ({ p, days: daysWith(p, kinds, minLate, allDays) }))
     .filter((e) => e.days.length > 0)
     .sort((a, b) => b.p.lateDays - a.p.lateDays || a.p.name.localeCompare(b.p.name));
-  const what = kinds.map((k) => ISSUES.find((i) => i.kind === k)!.label.toLowerCase()).join(", ");
+  const what = allDays ? "all days" : kinds.map((k) => ISSUES.find((i) => i.kind === k)!.label.toLowerCase()).join(", ");
 
   return `<section class="detail-start">
     <h2>Daily detail <span class="h2-note">${esc(what)}${kinds.includes("late") ? ` · late ≥ ${minLate} min` : ""}</span></h2>
@@ -296,7 +298,7 @@ const styles = (footer: string) => `
   .chip { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 7.5pt; font-variant-numeric: tabular-nums; }
   .sev1 { background: #fef3c7; color: #92400e; } .sev2 { background: #fde68a; color: #78350f; font-weight: 700; } .sev3 { background: #fee2e2; color: #991b1b; font-weight: 700; }
   .tag { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 7pt; font-weight: 600; }
-  .tag-early { background: #dbeafe; color: #1e40af; } .tag-missed { background: #ffedd5; color: #9a3412; } .tag-absent { background: #fee2e2; color: #991b1b; }
+  .tag-early { background: #dbeafe; color: #1e40af; } .tag-missed { background: #ffedd5; color: #9a3412; } .tag-absent { background: #fee2e2; color: #991b1b; } .tag-leave { background: #ede9fe; color: #5b21b6; }
   .edited { color: #64748b; }
   .definitions { break-inside: avoid; margin-top: 22px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
   .definitions h2 { font-size: 9pt; margin-top: 0; }

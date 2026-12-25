@@ -315,10 +315,18 @@ class AttendanceController extends Controller
                     ->whereNotNull('notes')->where('notes', '!=', '')
                     ->pluck('notes', 'id');
 
-                $note = fn (string $key, ?array $permission, array $scans = []) => $permits($permission)
-                    ->merge(($corrections->get($key) ?? collect())->map(fn (AttendanceCorrection $c) => 'Correction: '.$c->reason))
-                    ->merge(collect($scans)->map(fn ($scan) => $scanNotes->get($scan['scan_id'] ?? null))->filter())
-                    ->join(' | ');
+                $note = function (string $key, ?array $permission, array $scans = []) use ($permits, $corrections, $scanNotes) {
+                    $approved = $corrections->get($key) ?? collect();
+                    // Approving a correction copies its reason onto every scan it adds; the reason is already listed once.
+                    $copied = $approved->map(fn (AttendanceCorrection $c) => $c->scanNote());
+
+                    return $permits($permission)
+                        ->merge($approved->map(fn (AttendanceCorrection $c) => 'Correction: '.$c->reason))
+                        ->merge(collect($scans)->map(fn ($scan) => $scanNotes->get($scan['scan_id'] ?? null))->filter()->diff($copied))
+                        // One admin adjustment can add several scans with the same note.
+                        ->unique()
+                        ->join(' | ');
+                };
 
                 foreach ($people as $employee) {
                     $person = [

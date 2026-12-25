@@ -6,6 +6,8 @@ export const lateDetail: Dictionary["attendance"]["lateDetail"] = {
   // ── Toolbar ───────────────────────────────────────────────────────
   toolbar: {
     show: "បង្ហាញ",
+    allDays: "គ្រប់ថ្ងៃ",
+    allDaysHint: "បង្ហាញគ្រប់ថ្ងៃរហូតដល់ថ្ងៃនេះ មិនមែនតែថ្ងៃដែលបានជ្រើសរើសទេ",
     lateFrom: "មកយឺត ≥",
     min: "នាទី",
     lateFromAria: "គិតការមកយឺតចាប់ពីចំនួននាទីនេះ",
@@ -17,6 +19,7 @@ export const lateDetail: Dictionary["attendance"]["lateDetail"] = {
     lateDays: "ចំនួនថ្ងៃមកយឺត",
     lateMinutes: "រយៈពេលមកយឺតសរុប",
     latePct: "% មកយឺត",
+    leaveDays: "ចំនួនថ្ងៃច្បាប់ឈប់សម្រាក",
     bradford: "ពិន្ទុ Bradford",
     name: "ឈ្មោះ",
   },
@@ -44,6 +47,7 @@ export const lateDetail: Dictionary["attendance"]["lateDetail"] = {
     missed: "ខកខានស្កេន",
     absent: "អវត្តមាន",
     absencePct: "% អវត្តមាន",
+    leave: "ច្បាប់ឈប់សម្រាក",
     bradford: "Bradford",
     bradfordHint: "ចំនួនដងនៃអវត្តមានដាច់ដោយឡែក² × ចំនួនថ្ងៃអវត្តមាន។ អវត្តមានខ្លីៗច្រើនដង ទទួលបានពិន្ទុខ្ពស់ជាងអវត្តមានវែងតែម្តង — ជាមូលដ្ឋានសម្រាប់ការពិភាក្សា មិនមែនជាការសម្រេចចុងក្រោយទេ។",
     pattern: "លំនាំ",
