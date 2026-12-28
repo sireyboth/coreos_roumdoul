@@ -7,7 +7,8 @@ export const sidebar: Dictionary["sidebar"] = {
   group: {
     overview: "ទិដ្ឋភាពទូទៅ",
     attendance: "វត្តមាន",
-    leave: "ច្បាប់ឈប់សម្រាក",
+    // \u200b: an invisible break point, so the narrow menu strip splits it between words.
+    leave: "ច្បាប់\u200bឈប់សម្រាក",
     schedules: "កាលវិភាគ",
     payroll: "ប្រាក់បៀវត្សរ៍",
     people: "បុគ្គលិក",

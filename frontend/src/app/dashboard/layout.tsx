@@ -40,7 +40,7 @@ function MobileSidebar({ open, onClose }: { open: boolean; onClose: () => void }
         onClick={onClose}
       />
       <div
-        className={`absolute inset-y-0 left-0 w-64 bg-sidebar shadow-2xl transition-transform duration-300 ease-in-out ${
+        className={`absolute inset-y-0 left-0 w-72 max-w-[88vw] bg-menu-panel shadow-2xl transition-transform duration-300 ease-in-out ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >

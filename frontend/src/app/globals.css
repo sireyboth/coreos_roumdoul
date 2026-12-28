@@ -179,6 +179,13 @@
 :root {
   --brand: #a3561c; /* caramel: the one accent — CTA, progress, active tab */
   --brand-foreground: #fffaf4;
+  /* The web menu: an espresso rail with the areas, a cream panel with the pages. */
+  --rail: #2b1b12;
+  --rail-foreground: #f6ece2;
+  --rail-active: #543820;
+  --rail-active-foreground: #f3c084;
+  --menu-panel: #fbf4ea;
+  --menu-active: #7e3f12; /* darker than brand: small text on a caramel tint needs it to pass AA */
   --ink: #2b1b12; /* espresso text */
   --ink-muted: #5f4636;
   --surface: #fffefb; /* solid content cards — a step whiter than the cream mesh so tiles read crisply */
@@ -204,6 +211,10 @@
 .dark {
   --brand: #e3a462;
   --brand-foreground: #22140a;
+  --rail: #0f0906;
+  --rail-active: #46301d;
+  --menu-panel: #1f1510;
+  --menu-active: #f0b878;
   --ink: #f6ece2;
   --ink-muted: #cdb8a6;
   --surface: #2e2119; /* lifted off the espresso base so tiles don't sink into it */
@@ -227,6 +238,12 @@
 @theme inline {
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-rail: var(--rail);
+  --color-rail-foreground: var(--rail-foreground);
+  --color-rail-active: var(--rail-active);
+  --color-rail-active-foreground: var(--rail-active-foreground);
+  --color-menu-panel: var(--menu-panel);
+  --color-menu-active: var(--menu-active);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-surface: var(--surface);

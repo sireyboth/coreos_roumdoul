@@ -17,11 +17,11 @@ Sidebar groups (you only see what your role allows):
 - **Organization**: "Branches", "Departments", "Teams", "Work Locations".
 - **Access**: "Users", "Roles", "Activity Log", "Telegram".
 
-On a computer, the button next to "Business OS" at the top of the sidebar ("Minimize menu") shrinks the sidebar to a strip of icons; hover an icon to see its name, and click the same button ("Expand menu") to open it again. Click a group name (e.g. "Payroll") to fold or unfold it; the number beside it is how many pages it holds. The group of the page you are on always stays open. "Modules" at the bottom folds out to show which modules the company has. These choices are remembered on that device. On a phone the menu always opens in full.
+The menu has two parts. The dark strip on the left shows the groups (e.g. "Payroll"); click one to see its pages beside it. Looking at another group does not leave the page you are on; a small dot marks the group you are in. "Overview" has only one page, so it opens the Dashboard straight away. On a computer, the button at the top of the page list ("Minimize menu") hides the page list and leaves only the groups; click "Expand menu" or any group to bring it back. "Modules" at the bottom folds out to show which modules the company has. These choices are remembered on that device. On a phone the menu always opens in full.
 
 Some areas depend on your plan: Attendance, Leave & Requests and Leave Policy need the attendance module; the Payroll group needs the payroll module; ID Cards needs the ID cards module. The "Help" button (this help assistant) needs the help assistant module and a paid plan; it isn't available during the free trial. The "Modules" list in the sidebar shows which are on (green dot) or locked. If a menu item is missing, your role doesn't include it or your plan doesn't have that module.
 
-Your profile is opened from your avatar or name card. "Sign out" is the icon next to your name at the bottom of the sidebar. The top bar on every page holds the language switch (ខ្មែរ / EN; on phones one small button that switches to the other language) and the sun/moon icon that switches light and dark mode.
+Your profile is opened from your avatar or name card. "Sign out" is the icon under your avatar at the bottom of the dark strip. The top bar on every page holds the language switch (ខ្មែរ / EN; on phones one small button that switches to the other language) and the sun/moon icon that switches light and dark mode.
 
 **Signing up**: on "Create your company" enter Company name, Your name, Email and Password (at least 8 characters). This starts a free 14-day trial and makes you the company-admin. A banner warns when the trial is ending; contact support to switch to a paid plan.
 
