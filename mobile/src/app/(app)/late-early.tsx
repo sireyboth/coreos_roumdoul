@@ -26,7 +26,7 @@ import { clearCache } from '@/hooks/use-load';
 import { usePreview } from '@/hooks/use-preview';
 import { api, ApiError, type CalendarDay, type EmployeeRequest, type LateEarlyInput, type LateEarlyPreview, type PickedFile } from '@/lib/api';
 import { useTone } from '@/lib/brand';
-import { requestAmount, requestTitle } from '@/lib/day';
+import { lateEarlyOf, requestAmount, requestTitle } from '@/lib/day';
 import { useLang, useT, type TFunction } from '@/lib/i18n';
 import { goBack } from '@/lib/nav';
 import { addDays, clockOf, dateRange, minutesOf, monthOf, shortDate, todayYmd } from '@/lib/time';
@@ -120,6 +120,7 @@ export default function LateEarly() {
 
   if (sent) {
     const { request } = sent;
+    const asked = lateEarlyOf(request);
     return (
       <RequestSent
         name={requestTitle(request, lang, t)}
@@ -129,9 +130,7 @@ export default function LateEarly() {
         status={request.status}
         waitingOn={request.waiting_on?.name}
         rows={[
-          ...(request.details
-            ? [{ label: t(request.details.kind === 'late' ? 'lateEarly.arriveAt' : 'lateEarly.leaveAt'), value: `${request.details.time} (${requestAmount(request, t)})` }]
-            : []),
+          ...(asked ? [{ label: t(asked.kind === 'late' ? 'lateEarly.arriveAt' : 'lateEarly.leaveAt'), value: `${asked.time} (${requestAmount(request, t)})` }] : []),
           { label: t('request.reason'), value: sent.reason },
           ...(sent.file ? [{ label: t('newLeave.document'), value: sent.file.name, icon: Paperclip }] : []),
         ]}

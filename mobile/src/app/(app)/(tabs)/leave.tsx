@@ -19,12 +19,13 @@ import { SafeTop } from '@/components/app/screen-header';
 import { useTabBarSpace } from '@/components/app/tab-bar';
 import { EmptyState, ErrorState, Skeleton, SkeletonList } from '@/components/app/states';
 import { Tap } from '@/components/app/tap';
+import { WaitingBanner } from '@/components/app/waiting-banner';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useLoad, useReloadOnFocus } from '@/hooks/use-load';
 import { api, type EmployeeRequest, type RequestStatus } from '@/lib/api';
 import { type Tone, useTone } from '@/lib/brand';
-import { lateEarlyTime, requestAmount, requestTitle, STATUS_TONE } from '@/lib/day';
+import { lateEarlyOf, lateEarlyTime, requestAmount, requestTitle, STATUS_TONE } from '@/lib/day';
 import { useLang, useT } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 import { dateRange, formatDays, localDay, monthLabel, monthOf, shortDate } from '@/lib/time';
@@ -46,12 +47,21 @@ export default function Leave() {
   const { me } = useSession();
   const requests = useLoad(api.requests.mine, 'requests');
   const types = useLoad(api.leave.types, 'leave-types');
+  // Requests from my team waiting on me (0 for anyone who approves nothing).
+  const waiting = useLoad(api.requests.waitingCount, 'waiting-count');
   const [filter, setFilter] = useState<string>('all');
   const [openId, setOpenId] = useState<number | null>(null);
 
   const { reload: reloadRequests } = requests;
+  const { reload: reloadWaiting } = waiting;
   // Back from the leave form or a request: show the new state.
-  useReloadOnFocus(useCallback(() => reloadRequests(), [reloadRequests]));
+  useReloadOnFocus(
+    useCallback(() => {
+      reloadRequests();
+      reloadWaiting();
+    }, [reloadRequests, reloadWaiting]),
+  );
+  const waitingCount = waiting.data?.count ?? 0;
 
   const all = useMemo(() => requests.data ?? [], [requests.data]);
   const toneOf = useCallback(
@@ -84,7 +94,17 @@ export default function Leave() {
       <ScrollView
         contentContainerStyle={{ paddingBottom: bottomSpace }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={requests.refreshing} tintColor={palette.accent} colors={[palette.accent]} onRefresh={requests.refresh} />}>
+        refreshControl={
+          <RefreshControl
+            refreshing={requests.refreshing}
+            tintColor={palette.accent}
+            colors={[palette.accent]}
+            onRefresh={() => {
+              requests.refresh();
+              waiting.reload();
+            }}
+          />
+        }>
         <SafeTop>
           <View className="flex-row items-end gap-3">
             <View className="min-w-0 flex-1">
@@ -102,6 +122,7 @@ export default function Leave() {
         </SafeTop>
 
         <View className="-mt-2 gap-3 px-4">
+          <WaitingBanner count={waitingCount} />
           {!me?.employee ? (
             <View className="rounded-3xl bg-card">
               <EmptyState icon={CalendarHeart} title={t('common.noEmployeeTitle')} text={t('common.noEmployeeText')} />
@@ -233,6 +254,7 @@ function TimelineItem({ request, tone, onPress }: { request: EmployeeRequest; to
   const lang = useLang();
   const statusColor = palette[STATUS_TONE[request.status]];
   const typeColor = palette[tone];
+  const asked = lateEarlyOf(request);
 
   return (
     <View className="flex-row gap-3.5">
@@ -256,7 +278,7 @@ function TimelineItem({ request, tone, onPress }: { request: EmployeeRequest; to
           </View>
           <Text className="text-[13px] text-muted-foreground">
             {dateRange(request.start_date, request.end_date, lang)}
-            {request.details ? ` · ${lateEarlyTime(request.details, t)}` : ''}
+            {asked ? ` · ${lateEarlyTime(asked, t)}` : ''}
           </Text>
           <Text className="text-xs font-semibold" style={{ color: statusColor }} numberOfLines={1}>
             {answerLine(request, t, lang)}

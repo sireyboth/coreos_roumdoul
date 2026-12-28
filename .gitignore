@@ -8,3 +8,5 @@
 *.session.sql
 *.sql
 Note/
+compose.yaml
+LOCAL_USERS.md

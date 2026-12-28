@@ -43,6 +43,21 @@ export type ScanResult = {
   message: string;
 };
 
+/**
+ * Where one scan was made. Coordinates come as decimal strings ("11.5564000"); they're empty
+ * when the phone had no GPS fix (a QR scan alone) or the scan was added by HR.
+ */
+export type ScanPlace = {
+  id: number;
+  /** qr | gps | correction (approved fix) | adjustment (HR) */
+  method: string | null;
+  latitude: string | null;
+  longitude: string | null;
+  /** From the work location, when both points are known. */
+  distance_meters: number | null;
+  work_location: { id: number; name: string; address: string | null; latitude: string | null; longitude: string | null } | null;
+};
+
 /** One recorded day: the expected scans next to what happened. */
 export type AttendanceDay = {
   id: number;
@@ -50,8 +65,8 @@ export type AttendanceDay = {
   kind: DayKind;
   /** Empty on a day with nothing planned. */
   slots: TodaySlot[];
-  /** Every scan in order, with the part it played. */
-  scans: { at: string; role: 'in' | 'out' | 'extra' }[];
+  /** Every scan in order, with the part it played, and where it was made. */
+  scans: { at: string; role: 'in' | 'out' | 'extra'; scan?: ScanPlace | null }[];
   /** What was off about the day: "missing_in", "missing_out", "absent", "late", … */
   exceptions: string[];
 };

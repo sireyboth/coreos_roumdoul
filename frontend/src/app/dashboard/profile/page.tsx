@@ -12,6 +12,7 @@ import { PhotoViewerDialog } from "@/components/dashboard/employees/photo-viewer
 import { MyPay } from "@/components/dashboard/payroll/my-pay";
 import { KbachCorner, surfaceCard } from "@/components/dashboard/shared/kbach";
 import { useMe } from "@/contexts/me-context";
+import { useApi } from "@/hooks/use-api";
 import { api, ApiError, photoSrc } from "@/lib/api";
 import { Alert } from "@/components/ui/alert";
 import { notifyError, notifySuccess } from "@/lib/notify";
@@ -201,6 +202,10 @@ export default function ProfilePage() {
   const [email, setEmail] = useState(me?.user.email ?? "");
   // Only people linked to an employee record have a nickname.
   const [nickname, setNickname] = useState(me?.employee?.nickname ?? "");
+  // The phone is on the employee record, not in /me. null = not touched: show the saved one.
+  const own = useApi(me?.employee ? () => api.profile.employee() : null, [me?.employee?.id]);
+  const [phoneTyped, setPhone] = useState<string | null>(null);
+  const phone = phoneTyped ?? own.data?.phone ?? "";
   const signsInById = Boolean(me?.user.login_id);
   // Replacing the sign-in email asks for the password, like changing the password does.
   const [emailPassword, setEmailPassword] = useState("");
@@ -230,6 +235,8 @@ export default function ProfilePage() {
         email: email.trim() === "" ? null : email,
         ...(emailChanged ? { current_password: emailPassword } : {}),
         ...(me?.employee ? { nickname: nickname.trim() === "" ? null : nickname } : {}),
+        // Only once the saved phone is known: a blank sent before it loads would clear it.
+        ...(me?.employee && own.data ? { phone: phone.trim() === "" ? null : phone.trim() } : {}),
       });
       notifySuccess(t("access.profilePage.updated"));
       setEmailPassword("");
@@ -295,6 +302,21 @@ export default function ProfilePage() {
                   <Label htmlFor="nickname">{t("access.profilePage.nickname")}</Label>
                   <Input id="nickname" maxLength={100} value={nickname} onChange={(e) => setNickname(e.target.value)} />
                   <p className="text-xs text-muted-foreground">{t("access.profilePage.nicknameHint")}</p>
+                </div>
+              )}
+              {me.employee && (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="phone">{t("access.profilePage.phone")}</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={30}
+                    value={phone}
+                    disabled={!own.data}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">{t("access.profilePage.phoneHint")}</p>
                 </div>
               )}
               <div className="flex flex-col gap-2">

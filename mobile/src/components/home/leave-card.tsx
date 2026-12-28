@@ -7,7 +7,7 @@ import type { WalletCard } from '@/components/app/card-wallet';
 import { Skeleton } from '@/components/app/states';
 import { CardButton, CardFigure } from '@/components/home/card-parts';
 import { Text } from '@/components/ui/text';
-import type { LeaveBalances } from '@/lib/api';
+import { type LeaveBalances, usableOf } from '@/lib/api';
 import { useLang, useT } from '@/lib/i18n';
 import { formatDays } from '@/lib/time';
 
@@ -23,14 +23,14 @@ export function useLeaveCard(data: LeaveBalances | null, loading: boolean): Wall
   const lang = useLang();
   const first = data?.balances[0];
   const total = first ? first.full_year + first.adjustments : 0;
-  const left = first ? Math.max(0, first.available) : 0;
+  const left = first ? Math.max(0, usableOf(first)) : 0;
   const blocks = total > 0 && total <= MAX_BLOCKS ? Math.ceil(total) : 1;
   const name = first ? (lang === 'km' && first.leave_type.name_km ? first.leave_type.name_km : first.leave_type.name) : '';
 
   return {
     key: 'leave',
     title: t('tabs.leave'),
-    hint: first ? t('home.leaveLeft', { n: formatDays(first.available) }) : '',
+    hint: first ? t('home.leaveLeft', { n: formatDays(left) }) : '',
     rgb: '31,41,92',
     ink: INK,
     softInk: SOFT_INK,
@@ -40,7 +40,7 @@ export function useLeaveCard(data: LeaveBalances | null, loading: boolean): Wall
           <Skeleton width={130} height={44} />
         ) : (
           <CardFigure
-            value={first ? formatDays(first.available) : '-'}
+            value={first ? formatDays(left) : '-'}
             note={first ? (total > 0 ? t('home.ofDays', { n: formatDays(total) }) : t('home.daysLeft')) : t('home.leaveBalance')}
             ink={INK}
             softInk={SOFT_INK}

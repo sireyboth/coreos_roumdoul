@@ -8,9 +8,8 @@
 // two only load when the company has attendance, and any of them may fail without breaking
 // the page: that part is just left out.
 import Constants from 'expo-constants';
-import * as ImageManipulator from 'expo-image-manipulator';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
-import { Award, Bell, Building2, Camera, Check, ChevronRight, KeyRound, LogOut, Mail, Phone, Settings, Sparkles, Star, UserCheck, type LucideIcon } from 'lucide-react-native';
+import { Award, Bell, Building2, Camera, Check, ChevronRight, KeyRound, LogOut, Mail, Phone, Settings, Sparkles, Star, UserCheck, UserRoundPen, type LucideIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, RefreshControl, ScrollView, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -18,7 +17,6 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ActionButton } from '@/components/app/action-button';
 import { Avatar, initials } from '@/components/app/avatar';
 import { BottomSheet } from '@/components/app/bottom-sheet';
-import { usePhotoSource } from '@/components/app/photo-source';
 import { HeaderButton, SafeTop } from '@/components/app/screen-header';
 import { Segmented } from '@/components/app/segmented';
 import { Skeleton } from '@/components/app/states';
@@ -29,8 +27,9 @@ import { EspressoKbach } from '@/components/brand/espresso-kbach';
 import { MyPay } from '@/components/profile/my-pay';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { clearCache, useLoad, useReloadOnFocus } from '@/hooks/use-load';
-import { api, ApiError, MAX_PHOTO_BYTES, photoUrl, type MeResponse, type MyEmployee, type MyRanking } from '@/lib/api';
+import { useChangePhoto } from '@/hooks/use-change-photo';
+import { useLoad, useReloadOnFocus } from '@/hooks/use-load';
+import { api, photoUrl, type MeResponse, type MyEmployee, type MyRanking, usableOf } from '@/lib/api';
 import { hasAssistant } from '@/lib/assistant';
 import { GOLD_KBACH, KBACH_FLOWER, useTone } from '@/lib/brand';
 import { useLang, useT } from '@/lib/i18n';
@@ -42,8 +41,6 @@ import { cn } from '@/lib/utils';
 const COVER_HEIGHT = 420;
 /** Awards look back over the last finished months. */
 const AWARD_MONTHS = 3;
-/** Photos are shrunk to this width before upload: sharp on a phone, far under the 2 MB limit. */
-const PHOTO_WIDTH = 1080;
 
 type ProfileAward = { key: string; kind: 'rank' | 'perfect'; rank?: number; month: string };
 
@@ -61,15 +58,18 @@ export default function Profile() {
   const bottomSpace = useTabBarSpace();
   const t = useT();
   const colors = useColors();
-  const { me, signOut, refreshMe } = useSession();
+  const { me, signOut } = useSession();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [uploading, setUploading] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const photoSource = usePhotoSource();
 
   const hasAttendance = me?.modules?.attendance !== false;
   const load = useCallback(() => loadProfile(hasAttendance), [hasAttendance]);
   const { data, loading, refreshing, refresh, setData } = useLoad(load, 'profile');
+  // The cover shows the new photo at once; /me catches up for the other screens.
+  const photoChanger = useChangePhoto((photo_url) => {
+    if (data?.employee) setData({ ...data, employee: { ...data.employee, photo_url } });
+  });
+  const uploading = photoChanger.uploading;
 
   const hasPay = me?.modules?.payroll === true && !!me.employee;
   const pay = useLoad(hasPay ? api.myPay.get : noPay, hasPay ? 'pay' : 'pay:none');
@@ -92,29 +92,7 @@ export default function Profile() {
   const name = employee?.name ?? me.employee?.name ?? me.user.name;
   const photo = employee?.photo_url ?? me.employee?.photo_url ?? null;
 
-  const changePhoto = async () => {
-    // Camera or photo library: the sheet asks which. Square, so it fits the round photo too.
-    const asset = await photoSource.pick({ allowsEditing: true, aspect: [1, 1], quality: 1 });
-    if (!asset) return;
-    // Shrinking a big photo takes a moment too, so the spinner starts before it.
-    setUploading(true);
-    try {
-      const picked = await shrinkPhoto(asset);
-      if (picked === 'too-big') {
-        showMessage(t('profile.photoTooBig'));
-        return;
-      }
-      const { photo_url } = await api.profile.uploadPhoto(picked);
-      // Show the new photo at once, then let /me catch up for the other screens.
-      if (data?.employee) setData({ ...data, employee: { ...data.employee, photo_url } });
-      clearCache('home');
-      await refreshMe();
-    } catch (err) {
-      showMessage(err instanceof ApiError ? err.message : t('common.somethingWrong'));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const changePhoto = photoChanger.change;
 
   // The server is told first, which can take a while on a slow connection.
   const leave = () => {
@@ -196,6 +174,8 @@ export default function Profile() {
       <BottomSheet open={settingsOpen} onClose={() => setSettingsOpen(false)}>
         <Text className="px-1 pt-1 text-xl font-bold tracking-tight text-foreground">{t('profile.settings')}</Text>
         <View className="overflow-hidden rounded-2xl bg-background">
+          <LinkRow icon={UserRoundPen} label={t('profile.edit')} onPress={() => openFromSettings('/edit-profile')} />
+          <Divider className="ml-[60px]" />
           <LinkRow icon={Bell} label={t('profile.notifications')} onPress={() => openFromSettings('/notifications')} />
           <Divider className="ml-[60px]" />
           <LinkRow icon={KeyRound} label={t('profile.password')} onPress={() => openFromSettings('/password')} />
@@ -205,7 +185,7 @@ export default function Profile() {
           {`Business OS · ${t('profile.version', { v: Constants.expoConfig?.version ?? '1.0.0' })}`}
         </Text>
       </BottomSheet>
-      {photoSource.sheet}
+      {photoChanger.sheet}
       {signingOut && (
         <View accessible accessibilityLabel={t('common.loading')} className="absolute inset-0 items-center justify-center bg-background/80">
           <ActivityIndicator size="large" color={colors.foreground} />
@@ -226,7 +206,10 @@ async function loadProfile(hasAttendance: boolean): Promise<ProfileData> {
 
   const leaveLeft = api.leave
     .balances()
-    .then(({ balances }) => (balances.find((b) => b.leave_type.code === 'annual') ?? null)?.available ?? null)
+    .then(({ balances }) => {
+      const annual = balances.find((b) => b.leave_type.code === 'annual');
+      return annual ? usableOf(annual) : null;
+    })
     .catch(() => null);
 
   // Finished months only: last month first. A month that fails (no permission, too old) is skipped.
@@ -237,27 +220,6 @@ async function loadProfile(hasAttendance: boolean): Promise<ProfileData> {
   );
 
   return { employee: await employee, leaveLeft: await leaveLeft, rankings: await rankings };
-}
-
-/**
- * Shrinks the picked photo and checks the size. The server takes 2 MB at most;
- * shrinking first means almost every phone photo fits, and anything still too big is refused
- * here with a clear message instead of a slow failed upload.
- */
-async function shrinkPhoto(asset: { uri: string; width: number }): Promise<{ uri: string; name: string; type: string } | 'too-big'> {
-  const context = ImageManipulator.ImageManipulator.manipulate(asset.uri);
-  if (asset.width > PHOTO_WIDTH) context.resize({ width: PHOTO_WIDTH });
-  const image = await context.renderAsync();
-  const saved = await image.saveAsync({ compress: 0.8, format: ImageManipulator.SaveFormat.JPEG });
-
-  const size = (await (await fetch(saved.uri)).blob()).size;
-  if (size > MAX_PHOTO_BYTES) return 'too-big';
-  return { uri: saved.uri, name: 'photo.jpg', type: 'image/jpeg' };
-}
-
-function showMessage(message: string) {
-  if (Platform.OS === 'web') window.alert(message);
-  else Alert.alert(message);
 }
 
 /** "2y 9m" for the stat, "2 years 9 months" for the journey. Whole months since the start date. */

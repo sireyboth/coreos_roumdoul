@@ -19,6 +19,7 @@ import { HeaderButton, SafeTop } from '@/components/app/screen-header';
 import { Skeleton } from '@/components/app/states';
 import { useTabBarSpace } from '@/components/app/tab-bar';
 import { Tap } from '@/components/app/tap';
+import { WaitingBanner } from '@/components/app/waiting-banner';
 import { useLeaveCard } from '@/components/home/leave-card';
 import { usePayCard } from '@/components/home/pay-card';
 import { useTodayCard } from '@/components/home/today-card';
@@ -27,7 +28,7 @@ import { Text } from '@/components/ui/text';
 import { useCalendar } from '@/hooks/use-calendar';
 import { useLoad, useReloadOnFocus } from '@/hooks/use-load';
 import { useTileOrder } from '@/hooks/use-tile-order';
-import { api } from '@/lib/api';
+import { api, usableOf } from '@/lib/api';
 import { useTone } from '@/lib/brand';
 import { useLang, useT, type TFunction } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
@@ -41,7 +42,7 @@ export default function Home() {
   const palette = useTone();
   const colors = useColors();
   const glass = useGlass();
-  const { me } = useSession();
+  const { me, recheck } = useSession();
   const t = useT();
   const lang = useLang();
   const bottomSpace = useTabBarSpace();
@@ -56,28 +57,39 @@ export default function Home() {
   const balances = useLoad(api.leave.balances, 'balances');
   const pay = useLoad(hasPay ? api.myPay.get : noPay, hasPay ? 'pay' : 'pay:none');
   const lateEarly = useLoad(api.requests.lateEarlySettings, 'late-early-settings');
+  // Team requests waiting on me (0 for anyone who approves nothing).
+  const waiting = useLoad(api.requests.waitingCount, 'waiting-count');
   const weekStart = startOfWeek(today.data?.date ?? todayYmd());
   const week = useCalendar([monthOf(weekStart), monthOf(addDays(weekStart, 6))]);
 
   // Pull to refresh: everything on the page at once.
   const refreshAll = () => {
+    // Permissions, modules and the late/early setting decide which tiles show: an admin may have changed them.
+    recheck();
+    lateEarly.reload();
     today.refresh();
     unread.reload();
     balances.reload();
     pay.reload();
     week.reload();
+    waiting.reload();
   };
   // Back from the scanner or another tab: quietly load what may have changed.
   const { reload: reloadToday } = today;
   const { reload: reloadUnread } = unread;
   const { reload: reloadBalances } = balances;
   const { reload: reloadWeek } = week;
+  const { reload: reloadWaiting } = waiting;
+  const { reload: reloadLateEarly } = lateEarly;
   const quietReload = useCallback(() => {
+    recheck();
+    reloadLateEarly();
     reloadToday();
     reloadUnread();
     reloadBalances();
     reloadWeek();
-  }, [reloadToday, reloadUnread, reloadBalances, reloadWeek]);
+    reloadWaiting();
+  }, [recheck, reloadLateEarly, reloadToday, reloadUnread, reloadBalances, reloadWeek, reloadWaiting]);
   useReloadOnFocus(quietReload);
   // Leaving Home ends moving tiles, like pressing Done.
   useFocusEffect(useCallback(() => () => setEditing(false), []));
@@ -99,7 +111,7 @@ export default function Home() {
   const shortcuts: GlassTile[] = [
     { key: 'attendance', icon: History, title: t('home.myAttendance'), sub: week.loading ? null : present === undefined ? '-' : t('home.daysPresent', { n: present }), onPress: () => router.push('/attendance') },
     { key: 'calendar', icon: CalendarDays, title: t('home.calendar'), sub: weekWorked, onPress: () => router.navigate('/calendar') },
-    { key: 'request-leave', icon: CalendarPlus, title: t('home.requestLeave'), sub: balances.loading ? null : annual ? t('home.leaveLeft', { n: formatDays(annual.available) }) : '-', onPress: () => router.push('/leave-new') },
+    { key: 'request-leave', icon: CalendarPlus, title: t('home.requestLeave'), sub: balances.loading ? null : annual ? t('home.leaveLeft', { n: formatDays(usableOf(annual)) }) : '-', onPress: () => router.push('/leave-new') },
     { key: 'fix-scan', icon: ScanLine, title: t('fixScan.title'), sub: t('home.fixScanSub'), onPress: () => router.push('/fix-scan') },
     // Not for a company that turned these requests off.
     ...(lateEarly.data?.is_active === false
@@ -160,8 +172,9 @@ export default function Home() {
         </SafeTop>
 
         <View className="gap-3.5 px-4">
+          <WaitingBanner count={waiting.data?.count ?? 0} />
           <CardWallet cards={cards} />
-          <GlassTiles tiles={tiles} onReorder={setOrder} editing={editing} onEdit={() => setEditing(true)} scrollRef={scrollRef} />
+          <GlassTiles tiles={tiles} onReorder={setOrder} editing={editing} onEdit={() => setEditing(true)} onEditEnd={() => setEditing(false)} scrollRef={scrollRef} />
           <Glass radius={24} style={{ paddingHorizontal: 10, paddingTop: 14, paddingBottom: 10, gap: 8 }}>
             <Pressable accessibilityRole="button" onPress={() => router.navigate('/calendar')} className="flex-row items-baseline justify-between px-2 active:opacity-60">
               <Text className="text-[15px] font-semibold text-foreground">{t('home.thisWeek')}</Text>

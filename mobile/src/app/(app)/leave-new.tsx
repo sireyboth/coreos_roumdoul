@@ -8,7 +8,7 @@
 // with the summary and Send.
 import { router } from 'expo-router';
 import { CalendarDays, Check, FileText, ImagePlus, Send } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -29,7 +29,7 @@ import { clearCache, useLoad } from '@/hooks/use-load';
 import { usePreview } from '@/hooks/use-preview';
 import { khmerFamily } from '@/lib/fonts';
 import { goBack } from '@/lib/nav';
-import { api, ApiError, type DayPart, type EmployeeRequest, type LeaveBalance, type LeavePreview, type LeaveType, type PickedFile } from '@/lib/api';
+import { api, ApiError, type DayPart, type EmployeeRequest, type LeaveBalance, type LeavePreview, type LeaveType, type PickedFile, usableOf } from '@/lib/api';
 import { type Tone, useTone } from '@/lib/brand';
 import { useLang, useT } from '@/lib/i18n';
 import { addDays, dateRange, formatDays, monthOf, shortDate, startOfWeek, todayYmd, weekdayLong } from '@/lib/time';
@@ -53,10 +53,17 @@ export default function NewLeave() {
   const photoSource = usePhotoSource();
   const lang = useLang();
   const types = useLoad(api.leave.types, 'leave-types');
-  const balances = useLoad(api.leave.balances, 'balances');
 
   const [chosenTypeId, setTypeId] = useState<number | null>(null);
   const [start, setStart] = useState<string | null>(null);
+
+  // Balances are per calendar year with no carry-over: leave in January next year spends next
+  // year's balance, so the tiles show the year of the first chosen day, not always this one.
+  const thisYear = Number(todayYmd().slice(0, 4));
+  const year = start ? Number(start.slice(0, 4)) : thisYear;
+  const loadBalances = useCallback(() => api.leave.balances(year === thisYear ? undefined : year), [year, thisYear]);
+  const balances = useLoad(loadBalances, year === thisYear ? 'balances' : `balances:${year}`);
+  const otherYear = year === thisYear ? null : year;
   const [end, setEnd] = useState<string | null>(null);
   const [part, setPart] = useState<DayPart>('full');
   const [reason, setReason] = useState('');
@@ -144,7 +151,7 @@ export default function NewLeave() {
         tone: typeTone,
         dates: dateRange(start, lastDay, lang),
         days: preview.total,
-        after: preview.balances[0]?.after,
+        after: preview.balances[0] ? (preview.balances[0].usable_after ?? preview.balances[0].after) : undefined,
         file,
       });
     } catch (err) {
@@ -211,7 +218,7 @@ export default function NewLeave() {
                     <TypeTile
                       key={leaveType.id}
                       name={typeName(leaveType)}
-                      sub={leaveType.requires_balance ? balanceText(balanceFor(leaveType), t) : t('newLeave.noLimit')}
+                      sub={leaveType.requires_balance ? balanceText(balanceFor(leaveType), otherYear, t) : t('newLeave.noLimit')}
                       tone={TYPE_TONES[index % TYPE_TONES.length]}
                       chosen={leaveType.id === typeId}
                       onPress={() => setTypeId(leaveType.id)}
@@ -222,7 +229,7 @@ export default function NewLeave() {
             </View>
 
             {/* 2. What it does to the balance */}
-            {type && <BalanceCard type={type} balance={balanceFor(type)} preview={preview} checking={checking} hasDates={!!start} tone={typeTone} />}
+            {type && <BalanceCard type={type} balance={balanceFor(type)} preview={preview} checking={checking} hasDates={!!start} tone={typeTone} thisYear={thisYear} />}
 
             {/* 3. When */}
             <View className="gap-2.5">
@@ -345,8 +352,10 @@ export default function NewLeave() {
 
 type TFn = ReturnType<typeof useT>;
 
-function balanceText(balance: LeaveBalance | undefined, t: TFn) {
-  return balance ? `${formatDays(balance.available)} ${t('leave.available')}` : ' ';
+function balanceText(balance: LeaveBalance | undefined, otherYear: number | null, t: TFn) {
+  if (!balance) return ' ';
+  const n = formatDays(Math.max(0, usableOf(balance)));
+  return otherYear ? t('newLeave.leftInYear', { n, year: otherYear }) : `${n} ${t('leave.available')}`;
 }
 
 /** One leave type as a tile: tinted in its colour, ringed with a check when chosen. */
@@ -380,7 +389,7 @@ function TypeTile({ name, sub, tone, chosen, onPress }: { name: string; sub: str
  * What this request does to the balance: the days left after it in big type, and a bar of
  * used (and waiting) / this request / left. Red when the request asks for more than is left.
  */
-function BalanceCard({ type, balance, preview, checking, hasDates, tone }: { type: LeaveType; balance?: LeaveBalance; preview: LeavePreview | null; checking: boolean; hasDates: boolean; tone: Tone }) {
+function BalanceCard({ type, balance, preview, checking, hasDates, tone, thisYear }: { type: LeaveType; balance?: LeaveBalance; preview: LeavePreview | null; checking: boolean; hasDates: boolean; tone: Tone; thisYear: number }) {
   const palette = useTone();
   const t = useT();
   const color = palette[tone];
@@ -402,10 +411,20 @@ function BalanceCard({ type, balance, preview, checking, hasDates, tone }: { typ
     );
   }
 
-  const after = preview?.balances[0]?.after ?? balance.available;
-  const over = after < 0;
-  const spent = balance.used + balance.pending;
-  const total = Math.max(spent + balance.available, spent + thisRequest, 1);
+  // The preview's figures are for the request's own year (and up to its last day); before any
+  // dates are chosen it's the balance loaded for the tiles.
+  const inYear = preview?.balances[0] ?? balance;
+  const usable = Math.max(0, usableOf(inYear));
+  // Over the limit is judged on the exact balance, the same way the server refuses it.
+  const exactAfter = preview?.balances[0]?.after ?? inYear.available;
+  const over = exactAfter < 0;
+  // Shown in half days: what's left to ask for, or how much too many (17 left, 17.5 asked → -0.5).
+  const after = over ? usable - thisRequest : preview?.balances[0] ? (preview.balances[0].usable_after ?? exactAfter) : usable;
+  const spent = inYear.used + inYear.pending;
+  const total = Math.max(spent + usable, spent + thisRequest, 1);
+  const shownYear = inYear.year !== thisYear ? inYear.year : null;
+  // Next year's monthly leave starts at 0 and grows each month: say so, or "0 left" looks wrong.
+  const earnedLater = shownYear !== null && shownYear > thisYear && type.accrual === 'monthly';
   const share = (n: number) => `${Math.max(0, Math.min(100, (n / total) * 100))}%` as const;
   const bigColor = over ? palette.red : color;
 
@@ -419,7 +438,9 @@ function BalanceCard({ type, balance, preview, checking, hasDates, tone }: { typ
             </Text>
             {checking && <ActivityIndicator size="small" color={color} />}
           </View>
-          <Text className="text-xs text-muted-foreground">{t(hasDates ? 'newLeave.leftAfterLabel' : 'newLeave.leftNow')}</Text>
+          <Text className="text-xs text-muted-foreground">
+            {shownYear ? t(hasDates ? 'newLeave.leftAfterInYear' : 'newLeave.leftNowInYear', { year: shownYear }) : t(hasDates ? 'newLeave.leftAfterLabel' : 'newLeave.leftNow')}
+          </Text>
         </View>
         {hasDates && preview && (
           <View className="items-end">
@@ -439,6 +460,10 @@ function BalanceCard({ type, balance, preview, checking, hasDates, tone }: { typ
         <Legend color={over ? palette.red : color} text={`${t('newLeave.thisRequest')} ${formatDays(thisRequest)}`} />
         <Legend color={palette.gray} text={`${t('newLeave.left')} ${formatDays(Math.max(0, after))}`} muted />
       </View>
+
+      {earnedLater && (
+        <Text className="text-xs text-muted-foreground">{t('newLeave.earnedMonthly', { year: shownYear })}</Text>
+      )}
     </View>
   );
 }

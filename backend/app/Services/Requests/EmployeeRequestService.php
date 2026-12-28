@@ -825,6 +825,7 @@ final class EmployeeRequestService
                     'leave_type' => ['id' => $type->id, 'code' => $type->code, 'name' => $type->name, 'name_km' => $type->name_km],
                     ...$balance,
                     'after' => round($balance['available'] - $inYear->sum('portion'), 2),
+                    'usable_after' => LeaveBalance::usable($balance['available'] - $inYear->sum('portion')),
                 ];
             })->values()->all();
     }

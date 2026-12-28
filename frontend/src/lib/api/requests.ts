@@ -60,7 +60,10 @@ export type LeaveBalance = {
   adjustments: number;
   used: number;
   pending: number;
+  // Exact, e.g. 17.42 after 11 months of a 19-day year.
   available: number;
+  // What can be asked for: available rounded down to the half day (17.42 -> 17).
+  usable: number;
 };
 
 export type LeaveBalances = {
@@ -171,7 +174,7 @@ export type LeavePreview = {
   days: RequestDate[];
   total: number;
   // One per calendar year the request touches; empty when the type keeps no balance.
-  balances: (LeaveBalance & { after: number })[];
+  balances: (LeaveBalance & { after: number; usable_after: number })[];
   attachment_required: boolean;
   // HR going over the leave type's monthly limit (a reason is then needed); else null.
   over_monthly_limit: OverMonthlyLimit | null;

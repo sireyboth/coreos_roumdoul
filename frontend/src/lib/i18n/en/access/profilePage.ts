@@ -13,6 +13,8 @@ export const profilePage = {
   emailOptional: "Email (optional)",
   nickname: "Nickname (optional)",
   nicknameHint: "What colleagues call you.",
+  phone: "Phone (optional)",
+  phoneHint: "Shown to colleagues and on your ID card.",
   signsInWithId: "You sign in with employee ID {id}. An email here is optional and doesn't change that.",
   currentPassword: "Current password",
   emailPasswordHint: "Needed to change the email you sign in with.",

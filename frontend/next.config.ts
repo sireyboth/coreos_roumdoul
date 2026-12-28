@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   // tunnel (needed to test push on mobile). Without it the page loads but
   // its scripts are blocked, so nothing on it works.
   allowedDevOrigins: ["*.trycloudflare.com"],
+  // `npm run dev` only: the Next.js badge sits bottom-left, on top of the sidebar's
+  // sign-out button, and every other corner is taken too. Errors still show without it.
+  devIndicators: false,
   turbopack: {
     resolveAlias: {
       // Excel files are only read and written in the browser. The library's server

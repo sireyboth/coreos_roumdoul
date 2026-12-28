@@ -85,12 +85,15 @@ export const accountApi = {
       request<void>("/api/push/subscriptions", { method: "DELETE", body: JSON.stringify({ endpoint }), background: true }),
   },
   profile: {
-    // current_password is needed only when the email changes. nickname: only for people with an employee record.
-    update: (data: { name: string; email: string | null; current_password?: string; nickname?: string | null }) =>
-      request<{ id: number; name: string; email: string | null }>("/api/profile", {
+    // current_password is needed only when the email changes. nickname and phone: only for people
+    // with an employee record (saved on it); left out, they stay as they are.
+    update: (data: { name: string; email: string | null; current_password?: string; nickname?: string | null; phone?: string | null }) =>
+      request<{ id: number; name: string; email: string | null; nickname: string | null; phone: string | null }>("/api/profile", {
         method: "PUT",
         body: JSON.stringify(data),
       }),
+    // Your own employee record's details (the phone app's profile uses all of it; here only the phone).
+    employee: () => request<{ id: number; phone: string | null }>("/api/profile/employee"),
     updatePassword: (data: {
       current_password: string;
       password: string;

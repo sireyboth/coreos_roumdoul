@@ -28,7 +28,7 @@ use Carbon\CarbonImmutable;
 final class LeaveBalance
 {
     /**
-     * @return array{year: int, earned: float, full_year: float, adjustments: float, used: float, pending: float, available: float}
+     * @return array{year: int, earned: float, full_year: float, adjustments: float, used: float, pending: float, available: float, usable: float}
      */
     public function for(Employee $employee, LeaveType $type, int $year, ?string $asOf = null, ?int $exceptRequestId = null): array
     {
@@ -42,6 +42,8 @@ final class LeaveBalance
         $used = $this->taken($employee, $type, $year, 'approved', $exceptRequestId);
         $pending = $this->taken($employee, $type, $year, 'pending', $exceptRequestId);
 
+        $available = round($earned + $adjustments - $used - $pending, 2);
+
         return [
             'year' => $year,
             'earned' => $earned,
@@ -49,8 +51,18 @@ final class LeaveBalance
             'adjustments' => round($adjustments, 2),
             'used' => $used,
             'pending' => $pending,
-            'available' => round($earned + $adjustments - $used - $pending, 2),
+            'available' => $available,
+            // What can actually be asked for: leave is taken in half days, so 17.42
+            // earned so far is 17 to spend. `available` stays exact for HR.
+            'usable' => self::usable($available),
         ];
+    }
+
+    /** Rounded down to the half day; never below 0. */
+    public static function usable(float $days): float
+    {
+        // round() first so 16.999999 from float sums doesn't drop to 16.5.
+        return max(0.0, floor(round($days * 2, 6)) / 2);
     }
 
     public function earned(Employee $employee, LeaveType $type, int $year, string $asOf): float

@@ -19,6 +19,7 @@ import { ScreenHeader } from '@/components/app/screen-header';
 import { ShiftBar } from '@/components/app/shift-bar';
 import { EmptyState, ErrorState, Skeleton } from '@/components/app/states';
 import { Tap } from '@/components/app/tap';
+import { ScanPlaces } from '@/components/attendance/scan-places';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useCalendar } from '@/hooks/use-calendar';
@@ -30,6 +31,7 @@ import { dayStatus, firstAndLast, isOffDay, isWorkingNow, shiftHours } from '@/l
 import { useLang, useT, type TFunction } from '@/lib/i18n';
 import { clockLine, minutesSoFar, monthSpan } from '@/lib/shift-times';
 import { addMonths, dayNumber, formatMinutes, longDate, monthLabel, monthName, monthOf, startOfWeek, todayYmd, weekdayShort } from '@/lib/time';
+import { useSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 
 type Kind = 'late' | 'fix' | 'leave';
@@ -199,6 +201,7 @@ function DayCard({ days, day, today, now, canFix }: CardProps & { canFix: boolea
   const { first, last } = firstAndLast(day);
   const scans = day.scans ?? [];
   const early = !day.late_minutes && !!day.early_leave_minutes;
+  const employeeId = useSession().me?.employee?.id;
 
   return (
     <Glass radius={26} style={{ paddingHorizontal: 18, paddingTop: 20, paddingBottom: 16 }}>
@@ -217,6 +220,11 @@ function DayCard({ days, day, today, now, canFix }: CardProps & { canFix: boolea
       <Text className="mt-2 text-[13px]" style={{ color: glass.muted }}>
         {notesOf(day, today, t)}
       </Text>
+      {scans.length > 0 && employeeId && (
+        <View className="mt-4 border-t pt-3.5" style={{ borderColor: glass.border }}>
+          <ScanPlaces date={day.date} employeeId={employeeId} />
+        </View>
+      )}
       {canFix && kindOf(day) === 'fix' && (
         <View className="mt-3">
           <FixButton date={day.date} />

@@ -204,7 +204,9 @@ export function MissedScansDialog({
           )}
         </div>
 
-        <div className="-mx-5 my-4 min-h-40 border-y border-border px-5">
+        {/* shrink-0: the drawer is a flex column, and an explicit min-h lets flex squash this box to
+            160px while its rows spill out below it, so the sticky footer sat mid-list. */}
+        <div className="-mx-5 my-4 min-h-40 shrink-0 border-y border-border px-5">
           {days === null ? (
             <p className="py-10 text-center text-sm text-muted-foreground">{t("common.message.loading")}</p>
           ) : days.length === 0 ? (

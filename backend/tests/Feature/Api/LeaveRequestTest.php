@@ -208,6 +208,32 @@ class LeaveRequestTest extends TestCase
         $this->assertEquals(7, $this->balance($this->staff, 'special')['available']);
     }
 
+    public function test_usable_rounds_the_balance_down_to_the_half_day_and_keeps_the_exact_figure(): void
+    {
+        // Three years' service → 19 a year; 9 full months by 5 Oct → 14.25 earned.
+        [$user] = $this->person('Three Years', 'employee', ['hire_date' => '2023-01-01']);
+        $annual = $this->balance($user, 'annual');
+        $this->assertEquals(14.25, $annual['available']);
+        $this->assertEquals(14, $annual['usable']);
+
+        // Whole and half days stay as they are.
+        $this->assertEquals(13.5, $this->balance($this->staff, 'annual')['usable']);
+        $this->assertEquals(7, $this->balance($this->staff, 'special')['usable']);
+
+        // The preview says what is left to ask for after this request, per year.
+        $this->as($user)->postJson('/api/requests/preview', [
+            'leave_type_id' => $this->type('annual')->id, 'start_date' => '2026-10-08', 'end_date' => '2026-10-08',
+        ])->assertOk()
+            ->assertJsonPath('balances.0.after', 13.25)
+            ->assertJsonPath('balances.0.usable_after', 13);
+
+        // Next year starts again from 0 (no carry-over), and never shows below 0.
+        $next = collect($this->as($user)->getJson('/api/leave-balances?year=2027')->assertOk()->json('balances'))
+            ->firstWhere('leave_type.code', 'annual');
+        $this->assertSame(2027, $next['year']);
+        $this->assertEquals(0, $next['usable']);
+    }
+
     public function test_a_range_only_takes_work_days_holidays_and_weekends_inside_are_free(): void
     {
         Holiday::query()->withoutGlobalScopes()->create(['company_id' => $this->company->id, 'name' => 'Pchum Ben', 'date' => '2026-10-12']);

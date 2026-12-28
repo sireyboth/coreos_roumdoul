@@ -52,8 +52,8 @@ export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 export type Notification = {
   id: number;
   type: string;
-  /** employee_id: whose request or attendance it is, when the server says. */
-  data: { title: string; body?: string; employee_id?: number };
+  /** employee_id: whose request or attendance it is; request_id: which request, on request alerts. */
+  data: { title: string; body?: string; employee_id?: number; request_id?: number };
   /** Where it points in the web app, if anywhere. */
   link: string | null;
   actor: string | null;
@@ -96,6 +96,13 @@ export const accountApi = {
       }
       return request<{ photo_url: string | null }>('/profile/photo', { method: 'POST', body });
     },
+    // Name and email of the account, and the nickname on your own employee record. Replacing an
+    // email you already have needs current_password; the server says so in a 422 if missing.
+    update: (data: { name: string; email: string | null; nickname: string | null; current_password?: string }) =>
+      request<{ id: number; name: string; email: string | null; login_id: string | null; nickname: string | null }>('/profile', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
     updatePassword: (data: { current_password: string; password: string; password_confirmation: string }) =>
       request<{ message: string }>('/profile/password', { method: 'PUT', body: JSON.stringify(data) }),
   },

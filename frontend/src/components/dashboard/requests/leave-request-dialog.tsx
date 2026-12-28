@@ -251,13 +251,19 @@ export function LeaveRequestDialog({
                   {current.data.total > 0 ? t("leave.leaveDialog.takes", { days: dayCount(current.data.total, lang) }) : t("leave.leaveDialog.takesNone")}
                 </p>
                 {current.data.days.length > 0 && <p className="text-xs text-muted-foreground">{dateList(current.data.days, undefined, lang)}</p>}
-                {current.data.balances.map((b) => (
-                  <p key={b.year} className="text-xs">
-                    {b.leave_type.name} {b.year}: <span className="font-medium tabular-nums">{b.available}</span> {t("leave.leaveDialog.left")}
-                    {" → "}
-                    <span className={cn("font-medium tabular-nums", b.after < 0 && "text-destructive")}>{b.after}</span> {t("leave.leaveDialog.after")}
-                  </p>
-                ))}
+                {current.data.balances.map((b) => {
+                  // Half days, as leave is asked for: over the limit shows how many too many
+                  // (17 left, 17.5 asked -> -0.5); "over" itself follows the exact balance, as the server does.
+                  const over = b.after < 0;
+                  const total = current.data?.total ?? 0;
+                  return (
+                    <p key={b.year} className="text-xs">
+                      {b.leave_type.name} {b.year}: <span className="font-medium tabular-nums">{b.usable}</span> {t("leave.leaveDialog.left")}
+                      {" → "}
+                      <span className={cn("font-medium tabular-nums", over && "text-destructive")}>{over ? b.usable - total : b.usable_after}</span> {t("leave.leaveDialog.after")}
+                    </p>
+                  );
+                })}
               </div>
             ) : null}
           </div>

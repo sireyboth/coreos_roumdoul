@@ -23,6 +23,8 @@ class ProfileController extends Controller
             'current_password' => ['nullable', 'string'],
             // Optional, so older apps that don't send it change nothing.
             'nickname' => ['sometimes', 'nullable', 'string', 'max:100'],
+            // Same rule as HR's employee form. Optional too: left out, the phone stays as it is.
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
 
         // The email is how you sign in, so replacing it needs your password —
@@ -36,14 +38,23 @@ class ProfileController extends Controller
 
         $user->update(collect($data)->only(['name', 'email'])->all());
 
-        // Your nickname lives on your own employee record (no HR permission needed).
-        // Only that record, never one picked by id; the change is audit-logged like any employee edit.
-        $employee = Employee::query()->where('user_id', $user->id)->first();
-        if ($employee && array_key_exists('nickname', $data)) {
-            $employee->update(['nickname' => filled($data['nickname']) ? trim($data['nickname']) : null]);
+        // Your nickname and phone live on your own employee record (no HR permission needed).
+        // Only that record in your active company, never one picked by id; the change is
+        // audit-logged like any employee edit.
+        $employee = Employee::query()->where('company_id', $user->company_id)->where('user_id', $user->id)->first();
+        $own = collect(['nickname', 'phone'])
+            ->filter(fn (string $field) => array_key_exists($field, $data))
+            ->mapWithKeys(fn (string $field) => [$field => filled($data[$field]) ? trim($data[$field]) : null])
+            ->all();
+        if ($employee && $own !== []) {
+            $employee->update($own);
         }
 
-        return $user->only('id', 'name', 'email') + ['login_id' => $user->membership?->login_id, 'nickname' => $employee?->nickname];
+        return $user->only('id', 'name', 'email') + [
+            'login_id' => $user->membership?->login_id,
+            'nickname' => $employee?->nickname,
+            'phone' => $employee?->phone,
+        ];
     }
 
     public function updatePassword(Request $request)

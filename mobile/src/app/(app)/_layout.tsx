@@ -12,6 +12,7 @@ import { useSession } from '@/lib/session';
 const BACK_TO: Record<string, Href> = {
   assistant: '/profile',
   password: '/profile',
+  'edit-profile': '/profile',
   'leave-new': '/leave',
   'request/[id]': '/leave',
 };

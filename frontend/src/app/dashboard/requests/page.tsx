@@ -38,7 +38,7 @@ function Balances({ balances }: { balances: LeaveBalance[] | null }) {
           <CardContent className="flex flex-col gap-1 px-4">
             <p className="truncate text-xs font-medium text-muted-foreground">{b.leave_type.name}</p>
             <p className="text-2xl font-semibold tabular-nums">
-              {b.available}
+              {b.usable}
               <span className="ml-1 text-sm font-normal text-muted-foreground">{t("leave.requestsPage.left")}</span>
             </p>
             <p className="text-xs text-muted-foreground tabular-nums">

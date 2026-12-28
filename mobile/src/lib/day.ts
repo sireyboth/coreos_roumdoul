@@ -77,16 +77,28 @@ export function isOffDay(day: CalendarDay): boolean {
 /** A leave request's status colour: waiting amber, approved green, rejected red, cancelled grey. */
 export const STATUS_TONE: Record<RequestStatus, Tone> = { pending: 'amber', approved: 'green', rejected: 'red', cancelled: 'gray' };
 
+/**
+ * The time asked for on a late / early request, or null for leave. Decided by `type`: leave keeps
+ * other notes in `details` too (e.g. after a manager changes its type).
+ */
+export function lateEarlyOf(request: Pick<EmployeeRequest, 'type' | 'details'>): LateEarlyDetails | null {
+  const details = request.details;
+  if (request.type !== 'late_early' || !details || (details.kind !== 'late' && details.kind !== 'early')) return null;
+  return { kind: details.kind, time: String(details.time ?? ''), minutes: Number(details.minutes ?? 0) };
+}
+
 // The server writes request labels in English, so the app says late / early in its own words, and
 // uses a leave type's own Khmer name when the app is in Khmer.
 export function requestTitle(request: EmployeeRequest, lang: Lang, t: TFunction): string {
-  if (request.details) return t(request.details.kind === 'late' ? 'lateEarly.titleLate' : 'lateEarly.titleEarly');
+  const lateEarly = lateEarlyOf(request);
+  if (lateEarly) return t(lateEarly.kind === 'late' ? 'lateEarly.titleLate' : 'lateEarly.titleEarly');
   return lang === 'km' && request.leave_type?.name_km ? request.leave_type.name_km : request.label;
 }
 
 /** How much was asked for: "2 days", or "60 min late". */
 export function requestAmount(request: EmployeeRequest, t: TFunction): string {
-  if (request.details) return t(request.details.kind === 'late' ? 'common.minLate' : 'common.minEarly', { n: request.details.minutes });
+  const lateEarly = lateEarlyOf(request);
+  if (lateEarly) return t(lateEarly.kind === 'late' ? 'common.minLate' : 'common.minEarly', { n: lateEarly.minutes });
   return request.days === 1 ? t('common.day') : t('common.days', { n: formatDays(request.days) });
 }
 

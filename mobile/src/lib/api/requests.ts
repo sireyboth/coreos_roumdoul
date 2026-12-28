@@ -1,5 +1,6 @@
-// Leave: types, balances and the employee's own requests. Same endpoints and shapes as the
-// web app's frontend/src/lib/api/requests.ts, trimmed to what an employee needs.
+// Leave: types, balances, the employee's own requests, and the ones waiting on them as an
+// approver (a line manager needs no extra permission for their team). Same endpoints and
+// shapes as the web app's frontend/src/lib/api/requests.ts, trimmed to what the app needs.
 
 import { Platform } from 'react-native';
 
@@ -20,6 +21,8 @@ export type LeaveType = {
   attachment_from_days: number | null;
   /** Staff may ask for it on a day that has passed (sick leave reported afterwards). Older servers leave it out. */
   allow_past_dates?: boolean;
+  /** How the balance builds up: monthly = earned month by month through the year. */
+  accrual?: 'none' | 'monthly' | 'yearly';
   is_active: boolean;
 };
 
@@ -32,8 +35,14 @@ export type LeaveBalance = {
   adjustments: number;
   used: number;
   pending: number;
+  /** Exact, e.g. 17.42 after 11 months of a 19-day year. */
   available: number;
+  /** What can be asked for: `available` rounded down to the half day (17.42 → 17). Older servers leave it out. */
+  usable?: number;
 };
+
+/** Days that can still be asked for: the server's half-day figure, or the exact one from an older server. */
+export const usableOf = (balance: Pick<LeaveBalance, 'available' | 'usable'>) => balance.usable ?? balance.available;
 
 export type LeaveBalances = { year: number; balances: LeaveBalance[] };
 
@@ -50,9 +59,15 @@ export type EmployeeRequest = {
   type: 'leave' | 'late_early';
   /** In words, in the app's language: "Annual leave", "Late arrival". */
   label: string;
-  /** Only on late / early requests. */
-  details?: LateEarlyDetails | null;
+  /**
+   * Late / early requests: {kind, time, minutes}. Leave can carry other notes here too (a changed
+   * type, changed paid days, over the monthly limit), so never take "has details" to mean late /
+   * early: read it through lateEarlyOf() in lib/day.ts, which checks `type`.
+   */
+  details?: Record<string, unknown> | null;
   status: RequestStatus;
+  /** Whose request it is: the approver's screens show it; on your own it is you. */
+  employee: { id: number; name: string; branch: string | null };
   leave_type: { id: number; code: string; name: string; name_km: string | null; pay_percent: number } | null;
   start_date: string;
   end_date: string;
@@ -68,7 +83,12 @@ export type EmployeeRequest = {
   decision_notes: string | null;
   cancelled_by: { id: number; name: string } | null;
   cancel_reason: string | null;
-  can: { cancel: boolean };
+  /**
+   * What the person looking may do, decided by the server (the app only shows the buttons).
+   * decide: approve or reject. set_pay: choose the paid days (needs requests.set_pay).
+   * change_type: move leave to another type. Older servers send only `cancel`.
+   */
+  can: { cancel: boolean; decide?: boolean; set_pay?: boolean; change_type?: boolean };
 };
 
 export type LeaveRequestInput = {
@@ -83,7 +103,7 @@ export type LeavePreview = {
   days: RequestDate[];
   total: number;
   /** One per calendar year the request touches; empty when the type keeps no balance. */
-  balances: (LeaveBalance & { after: number })[];
+  balances: (LeaveBalance & { after: number; usable_after?: number })[];
   attachment_required: boolean;
   /** Field → message: anything that would stop it being sent, in the app's language. */
   problems: Record<string, string>;
@@ -127,7 +147,8 @@ async function sendForm(data: Record<string, string | number | undefined>, file?
 export const requestsApi = {
   leave: {
     types: () => request<LeaveType[]>('/leave-types'),
-    balances: () => request<LeaveBalances>('/leave-balances'),
+    /** One calendar year (no carry-over); the server's current year when left out. */
+    balances: (year?: number) => request<LeaveBalances>(year ? `/leave-balances?year=${year}` : '/leave-balances'),
   },
   requests: {
     // scope=mine: requests about me. The server caps the page at 500.
@@ -145,5 +166,28 @@ export const requestsApi = {
     lateEarlySettings: () => request<{ is_active: boolean }>('/request-settings/late_early'),
     cancel: (id: number) =>
       request<EmployeeRequest>(`/requests/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: null }) }),
+
+    // ── As an approver ─────────────────────────────────────────────
+    /** scope=approvals: waiting for a decision I can make, never my own. */
+    approvals: () =>
+      request<{ data: EmployeeRequest[] }>('/requests?scope=approvals&per_page=100').then((page) => page.data),
+    waitingCount: () => request<{ count: number }>('/requests/waiting-count'),
+    /** paid_dates: only when can.set_pay; left out, the leave type decides what is paid. */
+    approve: (id: number, data: { notes?: string; paid_dates?: string[] }) =>
+      request<EmployeeRequest>(`/requests/${id}/approve`, { method: 'POST', body: JSON.stringify(data) }),
+    /** The note is required: the employee sees why. */
+    reject: (id: number, notes: string) =>
+      request<EmployeeRequest>(`/requests/${id}/reject`, { method: 'POST', body: JSON.stringify({ notes }) }),
+    changeType: (id: number, leaveTypeId: number, notes?: string) =>
+      request<EmployeeRequest>(`/requests/${id}/change-type`, {
+        method: 'POST',
+        body: JSON.stringify({ leave_type_id: leaveTypeId, notes: notes || null }),
+      }),
+    /** Fixes the paid days of leave that is already approved (open months only; the server checks). */
+    setPaidDays: (id: number, paidDates: string[], notes?: string) =>
+      request<EmployeeRequest>(`/requests/${id}/paid-days`, {
+        method: 'POST',
+        body: JSON.stringify({ paid_dates: paidDates, notes: notes || null }),
+      }),
   },
 };

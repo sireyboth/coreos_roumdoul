@@ -198,11 +198,15 @@ function lookOf({ type, data }: Notification): { icon: LucideIcon; tone: Tone } 
 type Target = { label: 'notifications.seeRequest' | 'notifications.seeCorrection' | 'notifications.seeAttendance' | 'notifications.seeBirthdays'; href: Href };
 
 /**
- * The app screen for an alert, or null. The app only shows a person their own requests and
- * attendance, so a manager's alert about someone else has no screen here (they use the web app).
+ * The app screen for an alert, or null. A request alert opens that request: your own, or one
+ * from your team that waits on you (Approve / Reject are there). Other alerts about someone
+ * else's attendance have no screen here (managers use the web app for those).
  */
 function targetOf({ type, data }: Notification, myEmployeeId: number | undefined): Target | null {
   if (type === 'birthday') return { label: 'notifications.seeBirthdays', href: '/birthdays' };
+  if (type.startsWith('request.') && data.request_id) {
+    return { label: 'notifications.seeRequest', href: { pathname: '/request/[id]', params: { id: String(data.request_id) } } };
+  }
   const aboutMe = myEmployeeId !== undefined && (data.employee_id === undefined || data.employee_id === myEmployeeId);
   if (!aboutMe) return null;
   if (type.startsWith('request.')) return { label: 'notifications.seeRequest', href: '/leave' };

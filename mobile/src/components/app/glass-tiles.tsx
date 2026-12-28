@@ -3,7 +3,7 @@
 // The dragging itself (gestures, moving the others, scrolling at the screen's edge, the small
 // vibration) comes from react-native-sortables; this file adds the glass look and the wiggle.
 import type { LucideIcon } from 'lucide-react-native';
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -35,14 +35,25 @@ type Props = {
   /** Already in the person's own order. */
   tiles: GlassTile[];
   onReorder: (keys: string[]) => void;
-  /** Moving tiles: they wiggle and don't open. Ends with the screen's Done button. */
+  /** Moving tiles: they wiggle and don't open. Ends when a dragged tile is let go, or with Done. */
   editing: boolean;
   onEdit: () => void;
+  onEditEnd: () => void;
   /** The page's scroll view, so dragging to its edge scrolls it. */
   scrollRef: AnimatedRef<Animated.ScrollView>;
 };
 
-export function GlassTiles({ tiles, onReorder, editing, onEdit, scrollRef }: Props) {
+export function GlassTiles({ tiles, onReorder, editing, onEdit, onEditEnd, scrollRef }: Props) {
+  // When the dragged tile was let go. That same release also reaches the tile as a tap, after
+  // moving mode has already ended, so without this it would open the tile's screen.
+  const droppedAt = useRef(0);
+  const open = useCallback(
+    (tile: GlassTile) => {
+      if (!editing && Date.now() - droppedAt.current > 500) tile.onPress();
+    },
+    [editing],
+  );
+
   const renderItem = useCallback(
     ({ item, index }: { item: GlassTile; index: number }) => {
       const move = (by: number) => {
@@ -52,9 +63,9 @@ export function GlassTiles({ tiles, onReorder, editing, onEdit, scrollRef }: Pro
         keys.splice(to, 0, ...keys.splice(index, 1));
         onReorder(keys);
       };
-      return <TileFace tile={item} index={index} editing={editing} onMove={move} />;
+      return <TileFace tile={item} index={index} editing={editing} onOpen={() => open(item)} onMove={move} />;
     },
-    [tiles, editing, onReorder],
+    [tiles, editing, onReorder, open],
   );
 
   return (
@@ -75,12 +86,18 @@ export function GlassTiles({ tiles, onReorder, editing, onEdit, scrollRef }: Pro
       hapticsEnabled
       scrollableRef={scrollRef}
       onDragStart={onEdit}
-      onDragEnd={({ data }) => onReorder(data.map((tile) => tile.key))}
+      // Letting go saves the order and stops the wiggle: one hold, one move, done. (The arrow
+      // buttons for screen readers keep moving mode on, as they move one step at a time.)
+      onDragEnd={({ data }) => {
+        droppedAt.current = Date.now();
+        onReorder(data.map((tile) => tile.key));
+        onEditEnd();
+      }}
     />
   );
 }
 
-function TileFace({ tile, index, editing, onMove }: { tile: GlassTile; index: number; editing: boolean; onMove: (by: number) => void }) {
+function TileFace({ tile, index, editing, onOpen, onMove }: { tile: GlassTile; index: number; editing: boolean; onOpen: () => void; onMove: (by: number) => void }) {
   const t = useT();
   const glass = useGlass();
   const still = useReducedMotion();
@@ -105,10 +122,8 @@ function TileFace({ tile, index, editing, onMove }: { tile: GlassTile; index: nu
   return (
     <Animated.View style={wiggle}>
       <Tap
-        // While moving tiles, letting go must not open the screen.
-        onPress={() => {
-          if (!editing) tile.onPress();
-        }}
+        // While moving tiles, or on the release that ends a drag, a tap must not open the screen.
+        onPress={onOpen}
         accessibilityLabel={`${tile.title}, ${tile.sub ?? t('common.loading')}`}
         accessibilityHint={t('home.moveHint')}
         // Holding and dragging doesn't work with a screen reader: offer the moves as actions.

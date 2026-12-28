@@ -179,6 +179,8 @@ Common messages:
 
 "Attendance" → "Records" shows your days: check in, check out, worked time and status (Complete, Incomplete, Absent, Worked day off and so on). A banner lists your recent days missing a scan.
 
+In the phone app, "My attendance" shows the chosen day's "Where you scanned": a map with a pin per check in / check out and your workplace, then each scan's place, distance from the workplace, and QR or GPS. Tap a scan to open it in Google Maps. "No GPS" means the phone sent no location; scans added by HR have none.
+
 To fix a missed scan: "Corrections" tab → "Request correction" → "Date", only the times you forgot under "Scans you missed", a "Reason", then "Submit request". Your manager approves it, and you get a notification. You can cancel your own pending request.
 
 "Report" shows your month, and "Export" downloads it.
@@ -191,13 +193,13 @@ To fix a missed scan: "Corrections" tab → "Request correction" → "Date", onl
 
 **Late arrival / Early leave**: choose "Arrive late" or "Leave early", the date, the time, and a reason. Once approved you won't be marked late or early for it, but extra lateness still counts. There's a monthly limit (default 3).
 
-Your balances show on "My requests". Requests go to your line manager, or to an approver for your branch. You can cancel a request while it's waiting, or after approval if it hasn't started yet. Requests can't be sent for a locked or paid month.
+Your balances show on "My requests", in whole and half days: leave is asked for in half days, so 17.42 days earned shows as 17 left (HR's "Adjust a balance" keeps the exact figure). Each calendar year has its own balance, no carry-over: January leave uses next year's balance, which starts at 0 and grows monthly for annual leave. The leave form shows the balance for your dates' year. Requests go to your line manager, or to an approver for your branch. You can cancel a request while it's waiting, or after approval if it hasn't started yet. Requests can't be sent for a locked or paid month.
 
 ### Calendar, profile and notifications
 
 "Calendar" → "My month" shows work days and times, holidays, days off, leave and how each day went, with the Khmer lunar date and Sil days. "Agenda" lists just the days something happens. Your one-off shifts are on Employees → "Roster".
 
-"Profile": change your name and email under "Account details", and your password under "Change password" (needs your current password). With payroll on, staff linked to an employee record also see "My pay": their current salary and their payslips (newest first). Amounts start hidden; the eye button shows them. Click a payslip to see each line. Only approved or paid pay runs appear there, and no permission is needed: everyone sees only their own pay.
+"Profile": change your name, email, nickname and phone number under "Account details" (nickname and phone only for people linked to an employee record; the phone shows to colleagues and on your ID card), and your password under "Change password" (needs your current password). In the phone app: Profile → the gear (Settings) → "Edit profile" changes your photo, nickname, phone number and email (replacing an email you sign in with asks for your current password); your full name comes from your employee record, so ask HR to correct it. "Change password" is in the same Settings list. With payroll on, staff linked to an employee record also see "My pay": their current salary and their payslips (newest first). Amounts start hidden; the eye button shows them. Click a payslip to see each line. Only approved or paid pay runs appear there, and no permission is needed: everyone sees only their own pay.
 
 The bell shows notifications (requests, approvals, birthdays). "Turn on notifications on this device" enables phone alerts. On iPhone, first "Add to Home Screen" and open the app from the icon.
 
@@ -234,6 +236,8 @@ Everyone sees the Top 10 (a podium for the first three) and their own place ("#5
 ### Approving requests
 
 "Leave & Requests" → "Waiting for me" → "Review" → "Approve" or "Reject" (a remark is needed to reject). Line managers decide their team's requests; anyone who manages requests for the branch can also step in. Nobody decides their own request. "All requests" shows every request in your branches.
+
+**On the phone app**: when something waits for you, a "N waiting for you" bar shows on Home and on the Leave tab; tap it for "Waiting for me", then tap a request. Write a note (needed to reject) and tap "Approve" or "Reject". For leave you can also "Change type", and people allowed to set pay can tap each day to make it paid or unpaid before approving. Tapping a request notification opens that request. Cancelling or deleting someone else's request is done on the website.
 
 To record leave for someone else (e.g. a sick call), use "New request", pick them under "For" and tick "Approve it now". When HR or an admin records it, a document (e.g. a medical certificate) is optional; staff asking for themselves still need it. Approvers can cancel any request with a remark. "Delete" removes a request completely and is meant for test data.
 
