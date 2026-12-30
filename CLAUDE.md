@@ -6,7 +6,8 @@ Keep it secure, modular and simple. Add complexity only when a real requirement 
 
 ```text
 backend/    Laravel 12 API (/api/*) + Filament platform admin (/admin)
-frontend/   Next.js web app (read frontend/CLAUDE.md and frontend/AGENTS.md first)
+frontend/   Next.js web app for customer companies (read frontend/CLAUDE.md and frontend/AGENTS.md first)
+admin/      Next.js app for our platform team only (read admin/CLAUDE.md first)
 mobile/     Expo app (read mobile/README.md and mobile/AGENTS.md first)
 ```
 
@@ -52,6 +53,8 @@ old ones without a reason.
 - One route file per module in `backend/routes/api/`, `require`d from `routes/api.php` inside
   the signed-in, active-company group. A new module = a new file + one `require`.
 - `RouteProtectionTest` fails if any API route is left open without sign-in. Keep it passing.
+- `routes/api/platform.php` is the exception: `/api/platform/*` for `admin/` only, loaded
+  outside the company groups with its own sign-in (`auth:platform_api`).
 - Every route is served at `/api/...` (web, older clients) and `/api/v1/...` (mobile,
   route names `v1.*`). Both must run the same business logic.
 - Don't rename or remove endpoints. Add, don't break. A breaking change goes into a new
@@ -79,7 +82,11 @@ old ones without a reason.
 
 ---
 
-## 4. Mobile
+## 4. Mobile and admin
+
+`admin/` and `frontend/` never import from each other (lint rule `boundaries/separate`),
+share no sign-in code, storage or cached data, and `frontend/` never calls `/api/platform/*`.
+Its own rules are in `admin/CLAUDE.md`.
 
 - `mobile/src/lib/api/` mirrors the frontend API (one file per module, merged into `api`),
   always on `/api/v1`.
@@ -98,7 +105,8 @@ Company data must never leak between tenants.
 
 - Every business table has `company_id` (and `branch_id` where it applies).
 - Every query is scoped to the signed-in user's active company. Never query across companies
-  except in explicit, authorized platform admin (Filament), kept separate from company code.
+  except in explicit, authorized platform admin code (Filament and `app/Services/Platform/`),
+  kept separate from company code. Platform controllers never go in company folders.
 - Never trust a `company_id`, `branch_id` or record ID from the client. Resolve the record
   inside the company before reading, updating, deleting, exporting or downloading it:
 
@@ -199,6 +207,11 @@ composer audit
 php artisan test
 
 # frontend/
+npm run lint
+npx next typegen && npx tsc --noEmit
+npm run build
+
+# admin/
 npm run lint
 npx next typegen && npx tsc --noEmit
 npm run build

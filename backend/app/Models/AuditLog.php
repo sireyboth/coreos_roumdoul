@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
+/**
+ * @property array<array-key, mixed>|null $before_data
+ * @property array<array-key, mixed>|null $after_data
+ */
 class AuditLog extends Model
 {
     use BelongsToCompany;

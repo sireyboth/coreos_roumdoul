@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Jobs\SendTelegramMessage;
+use App\Models\PlatformAdmin;
 use App\Services\Attendance\AttendanceRecorder;
 use App\Services\Push\PushSender;
 use App\Services\Push\WebPushSender;
@@ -33,9 +34,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // A deactivated account is cut off at once, not only at its next sign-in:
-        // its tokens stop working on every request.
+        // its tokens stop working on every request. Platform admins keep a
+        // status instead of company users' is_active.
         Sanctum::authenticateAccessTokensUsing(
-            fn (PersonalAccessToken $token, bool $isValid) => $isValid && ($token->tokenable?->is_active ?? false),
+            fn (PersonalAccessToken $token, bool $isValid) => $isValid && ($token->tokenable instanceof PlatformAdmin
+                ? $token->tokenable->status === 'active'
+                : ($token->tokenable?->is_active ?? false)),
         );
 
         // Sign-in attempts. Employee IDs are easy to guess (E-001, E-002...), so

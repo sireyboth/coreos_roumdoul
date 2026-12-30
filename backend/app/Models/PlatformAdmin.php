@@ -8,6 +8,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * The platform/SaaS team's own login — entirely separate from any tenant
@@ -16,7 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  */
 class PlatformAdmin extends Authenticatable implements FilamentUser
 {
-    use HasFactory;
+    use HasApiTokens, HasFactory;
 
     protected $fillable = [
         'name',
@@ -49,6 +50,14 @@ class PlatformAdmin extends Authenticatable implements FilamentUser
 
     public function hasPermission(string $code): bool
     {
+        $codes = $this->permissionCodes();
+
+        return $codes === ['*'] || in_array($code, $codes, true);
+    }
+
+    /** @return array<int, string>  ['*'] for a super-admin */
+    public function permissionCodes(): array
+    {
         if ($this->permissionCodes === null) {
             $roles = $this->roles()->with('permissions:id,code')->get();
 
@@ -58,7 +67,7 @@ class PlatformAdmin extends Authenticatable implements FilamentUser
                 : $roles->pluck('permissions')->flatten()->pluck('code')->unique()->values()->all();
         }
 
-        return $this->permissionCodes === ['*'] || in_array($code, $this->permissionCodes, true);
+        return $this->permissionCodes;
     }
 
     public function canAccessPanel(Panel $panel): bool

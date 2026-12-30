@@ -17,6 +17,7 @@ class RouteProtectionTest extends TestCase
         'GET api/health',
         'POST api/auth/register',
         'POST api/auth/login',
+        'POST api/platform/auth/login',
         // Telegram can't sign in; it proves itself with a secret header instead.
         'POST api/telegram/webhook',
     ];
@@ -48,7 +49,9 @@ class RouteProtectionTest extends TestCase
 
                     continue;
                 }
-                if (! in_array('auth:sanctum', $middleware, true)) {
+                // Platform routes have their own sign-in, and only that one.
+                $guard = str_starts_with($key, "{$method} api/platform/") ? 'auth:platform_api' : 'auth:sanctum';
+                if (! in_array($guard, $middleware, true)) {
                     $open[] = $key;
                 }
             }

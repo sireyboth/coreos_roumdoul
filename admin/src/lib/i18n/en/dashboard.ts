@@ -1,0 +1,15 @@
+export const dashboard = {
+  title: "Dashboard",
+  intro: "What needs attention today.",
+  allClear: "Nothing needs attention.",
+  trials_ending: "Trials ending within 7 days",
+  expired_active: "Subscription ended, company still active",
+  no_plan: "Active companies with no plan",
+  plan_limit: "At the plan's limit",
+  overdue_invoices: "Overdue invoices",
+  exchange_rate: "Missing exchange rate",
+  employees: "Employees {used} of {limit}",
+  branches: "Branches {used} of {limit}",
+  addRate: "Add the rate for {month}",
+  more: "And {count} more.",
+};

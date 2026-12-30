@@ -210,5 +210,20 @@
 
     "Only a deduction can be waived.": "អាចលើកលែងបានតែការកាត់ប្រាក់ប៉ុណ្ណោះ។",
     "Nothing was deducted on this line, so there is nothing to waive.": "បន្ទាត់នេះមិនមានការកាត់ប្រាក់ទេ ដូច្នេះគ្មានអ្វីត្រូវលើកលែងទេ។",
-    "A waiver must deduct less than the :amount the rule works out.": "ការលើកលែងត្រូវកាត់តិចជាង :amount ដែលច្បាប់គណនាបាន។"
+    "A waiver must deduct less than the :amount the rule works out.": "ការលើកលែងត្រូវកាត់តិចជាង :amount ដែលច្បាប់គណនាបាន។",
+    "A company is billed on the :interval price, so it can't be removed.": "ក្រុមហ៊ុនមួយកំពុងបង់ថ្លៃតាមតម្លៃ :interval ដូច្នេះមិនអាចលុបបានទេ។",
+    "This plan is not offered any more.": "គម្រោងនេះលែងផ្តល់ជូនទៀតហើយ។",
+    "That price belongs to another plan.": "តម្លៃនោះជារបស់គម្រោងផ្សេង។",
+    "monthly": "ប្រចាំខែ",
+    "yearly": "ប្រចាំឆ្នាំ",
+    "A rate already in force can't be changed. Add a new one from the date the change applies.": "អត្រាដែលកំពុងអនុវត្តមិនអាចកែប្រែបានទេ។ សូមបន្ថែមអត្រាថ្មីចាប់ពីថ្ងៃដែលការផ្លាស់ប្តូរមានប្រសិទ្ធភាព។",
+    "There is already a rate from this date.": "មានអត្រាចាប់ពីថ្ងៃនេះរួចហើយ។",
+    "Bracket limits must rise, and only the last bracket has no limit.": "កម្រិតនីមួយៗត្រូវតែកើនឡើង ហើយមានតែកម្រិតចុងក្រោយប៉ុណ្ណោះដែលគ្មានកំណត់។",
+    "A fund name uses small letters and underscores only.": "ឈ្មោះមូលនិធិប្រើតែអក្សរតូច និងសញ្ញា _ ប៉ុណ្ណោះ។",
+    "This person has more access than you.": "អ្នកប្រើនេះមានសិទ្ធិច្រើនជាងលោកអ្នក។",
+    "You can't change your own roles or status.": "លោកអ្នកមិនអាចកែតួនាទី ឬស្ថានភាពរបស់ខ្លួនឯងបានទេ។",
+    "Your current password is wrong.": "ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវទេ។",
+    "You can't give a role with more access than yours.": "លោកអ្នកមិនអាចផ្តល់សិទ្ធិច្រើនជាងសិទ្ធិរបស់ខ្លួនបានទេ។",
+    "This role can't be changed by you.": "លោកអ្នកមិនអាចកែតួនាទីនេះបានទេ។",
+    "This invoice is already closed.": "វិក្កយបត្រនេះត្រូវបានបិទរួចហើយ។"
 }

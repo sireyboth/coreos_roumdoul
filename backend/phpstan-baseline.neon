@@ -13,30 +13,6 @@ parameters:
 			path: app/Filament/Resources/AuditLogResource.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$currency\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/SubscriptionResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/SubscriptionResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$interval\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/SubscriptionResource.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$price_cents\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Filament/Resources/SubscriptionResource.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
@@ -64,12 +40,6 @@ parameters:
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Pagination\\AbstractPaginator\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:through\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\AuditLog\)\: array given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Http/Controllers/Api/Access/AuditLogController.php
-
-		-
-			message: '#^Parameter \#1 \$data of method App\\Http\\Controllers\\Api\\Access\\AuditLogController\:\:withoutSecrets\(\) expects array\|null, string\|null given\.$#'
-			identifier: argument.type
-			count: 2
 			path: app/Http/Controllers/Api/Access/AuditLogController.php
 
 		-
@@ -1207,18 +1177,6 @@ parameters:
 			path: app/Models/Company.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$plan\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Models/Company.php
-
-		-
-			message: '#^Cannot call method isPast\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/Company.php
-
-		-
 			message: '#^Parameter \#1 \$entitlement of method App\\Models\\Company\:\:entitlementIsActive\(\) expects App\\Models\\CompanyModuleEntitlement, Illuminate\\Database\\Eloquent\\Model given\.$#'
 			identifier: argument.type
 			count: 2
@@ -1331,18 +1289,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Models/Payslip.php
-
-		-
-			message: '#^Method App\\Models\\Plan\:\:monthlyPrice\(\) should return App\\Models\\PlanPrice\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Models/Plan.php
-
-		-
-			message: '#^Method App\\Models\\Plan\:\:yearlyPrice\(\) should return App\\Models\\PlanPrice\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
-			identifier: return.type
-			count: 1
-			path: app/Models/Plan.php
 
 		-
 			message: '#^Unsafe usage of new static\(\)\.$#'

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * report_codes: the company's own look for each day status (App\Support\ReportCodes); null = the defaults.
  *
+ * @property CarbonInterface|null $trial_ends_at
  * @property array<string, array{code: string, color: string, text?: string, bold?: bool}>|null $report_codes
  */
 class Company extends Model
@@ -142,6 +144,7 @@ class Company extends Model
         return $this->hasMany(Employee::class);
     }
 
+    /** @return HasOne<Subscription, $this> */
     public function subscription(): HasOne
     {
         return $this->hasOne(Subscription::class)->latestOfMany();

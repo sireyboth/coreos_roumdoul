@@ -35,6 +35,9 @@ Route::get('/attachments/{attachment}', [EmployeeRequestController::class, 'atta
 // knows the secret header it must carry — see TelegramWebhookController.
 Route::post('/telegram/webhook', TelegramWebhookController::class)->middleware('throttle:120,1');
 
+// The platform team's own API, with its own sign-in — outside the company groups.
+require __DIR__.'/api/platform.php';
+
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 

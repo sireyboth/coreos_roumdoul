@@ -12,10 +12,10 @@ class PlatformPermissions
 {
     public const SUPER_ADMIN = 'super-admin';
 
-    /** One per Filament resource; see RequiresPlatformPermission. */
+    /** One per Filament resource (see RequiresPlatformPermission), plus the admin app's own. */
     public const AREAS = [
         'companies', 'subscriptions', 'plans', 'modules', 'module_entitlements',
-        'feature_flags', 'statutory_rates', 'tax_exchange_rates', 'system_settings', 'audit_logs',
+        'feature_flags', 'statutory_rates', 'tax_exchange_rates', 'system_settings', 'audit_logs', 'team', 'billing',
     ];
 
     /** Opening a support session on a customer company: its own right, apart from editing companies. */

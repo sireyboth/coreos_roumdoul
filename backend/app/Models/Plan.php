@@ -20,6 +20,7 @@ class Plan extends Model
         'status',
     ];
 
+    /** @return BelongsToMany<Module, $this> */
     public function modules(): BelongsToMany
     {
         return $this->belongsToMany(Module::class, 'plan_modules');
@@ -30,6 +31,7 @@ class Plan extends Model
         return $this->hasMany(Subscription::class);
     }
 
+    /** @return HasMany<PlanPrice, $this> */
     public function prices(): HasMany
     {
         return $this->hasMany(PlanPrice::class);

@@ -44,6 +44,19 @@ return [
             'provider' => 'users',
         ],
 
+        // API tokens. Naming the provider matters: without it a token of ANY
+        // model is accepted, so a platform token would open company routes.
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
+
+        // The admin/ app's tokens (routes/api/platform.php).
+        'platform_api' => [
+            'driver' => 'sanctum',
+            'provider' => 'platform_admins',
+        ],
+
         // The platform/SaaS team's own guard — entirely separate from any
         // tenant company's login, so a session in one can never resolve a
         // user in the other.

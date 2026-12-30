@@ -3,7 +3,9 @@
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureMembershipPermission;
 use App\Http\Middleware\EnsureModuleEnabled;
+use App\Http\Middleware\EnsurePlatformPermission;
 use App\Http\Middleware\SetLocaleFromRequest;
+use App\Models\PlatformAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'company_permission' => EnsureMembershipPermission::class,
             'module' => EnsureModuleEnabled::class,
+            'platform_permission' => EnsurePlatformPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -43,6 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 $user = Auth::user();
             } catch (Throwable) {
                 return [];
+            }
+
+            if ($user instanceof PlatformAdmin) {
+                return ['platform_admin_id' => $user->id];
             }
 
             return $user ? ['user_id' => $user->id, 'company_id' => $user->company_id] : [];
