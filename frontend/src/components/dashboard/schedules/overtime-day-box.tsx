@@ -20,8 +20,11 @@ const SELECT_CLASS = "h-9 w-full rounded-md border border-input bg-transparent p
  * backend. Which schedules fit depends on the day:
  *  - day off / holiday / nothing planned: an overtime-only schedule (no hours),
  *    so every hour worked counts as overtime;
- *  - a work day whose usual schedule has overtime off: a schedule with hours
- *    and overtime on, so normal hours stay normal and only extra time counts.
+ *  - a work day whose usual schedule has overtime off: either a schedule with
+ *    hours and overtime on, so normal hours stay normal and only extra time
+ *    counts, or an overtime-only schedule, which turns the whole day into
+ *    overtime. The second one changes pay a lot, so it is never picked first
+ *    when both exist, and it comes with a warning.
  * A work day whose usual schedule already counts overtime needs nothing.
  */
 export function OvertimeDayBox({
@@ -75,10 +78,13 @@ export function OvertimeDayBox({
   const workDayWithoutOvertime = day.type === "work" && day.schedule?.source === "assignment" && day.schedule.overtime === false;
   if (!offDay && !workDayWithoutOvertime) return null;
 
-  const options = schedules.filter(
-    (s) => s.is_active && s.overtime_mode !== "off" && (offDay ? s.days.length === 0 : s.days.length > 0),
-  );
+  const overtimeSchedules = schedules.filter((s) => s.is_active && s.overtime_mode !== "off");
+  const wholeDay = overtimeSchedules.filter((s) => s.days.length === 0);
+  const extraTime = offDay ? [] : overtimeSchedules.filter((s) => s.days.length > 0);
+  const options = [...extraTime, ...wholeDay];
   const chosen = options.find((s) => String(s.id) === scheduleId) ?? options[0];
+  // A normal work day about to become overtime from the first hour.
+  const turnsWorkDayIntoOvertime = !offDay && chosen !== undefined && chosen.days.length === 0;
 
   async function save() {
     if (!chosen) return;
@@ -121,13 +127,37 @@ export function OvertimeDayBox({
               onChange={(e) => setScheduleId(e.target.value)}
               className={SELECT_CLASS}
             >
-              {options.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
+              {offDay ? (
+                <ScheduleOptions schedules={wholeDay} />
+              ) : (
+                <>
+                  {extraTime.length > 0 && (
+                    <optgroup label={t("calendar.shared.overtime.groupExtraTime")}>
+                      <ScheduleOptions schedules={extraTime} />
+                    </optgroup>
+                  )}
+                  {wholeDay.length > 0 && (
+                    <optgroup label={t("calendar.shared.overtime.groupWholeDay")}>
+                      <ScheduleOptions schedules={wholeDay} />
+                    </optgroup>
+                  )}
+                </>
+              )}
             </select>
           </div>
+          {turnsWorkDayIntoOvertime && (
+            <Alert variant="warning" title={t("calendar.shared.overtime.wholeDayTitle")}>
+              {t("calendar.shared.overtime.wholeDayText")}
+            </Alert>
+          )}
+          {!offDay && extraTime.length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t("calendar.shared.overtime.extraTimeMissing")}{" "}
+              <Link href="/dashboard/work-schedules" className="font-medium text-primary hover:underline">
+                {t("calendar.shared.overtime.schedulesLink")}
+              </Link>
+            </p>
+          )}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ot-note">{t("calendar.shared.overtime.note")}</Label>
             <Input
@@ -140,7 +170,8 @@ export function OvertimeDayBox({
           </div>
           {chosen && (
             <p className="text-xs text-muted-foreground">
-              {offDay ? t("calendar.shared.overtime.hintOffDay") : t("calendar.shared.overtime.hintWorkDay")}{" "}
+              {/* The warning above already says what a whole day of overtime means. */}
+              {!turnsWorkDayIntoOvertime && (offDay ? t("calendar.shared.overtime.hintOffDay") : t("calendar.shared.overtime.hintWorkDay"))}{" "}
               {chosen.overtime_requires_approval
                 ? t("calendar.shared.overtime.needsApproval")
                 : t("calendar.shared.overtime.autoApproved")}
@@ -154,6 +185,14 @@ export function OvertimeDayBox({
       )}
     </div>
   );
+}
+
+function ScheduleOptions({ schedules }: { schedules: WorkSchedule[] }) {
+  return schedules.map((s) => (
+    <option key={s.id} value={s.id}>
+      {s.name}
+    </option>
+  ));
 }
 
 function RemoveOvertime({

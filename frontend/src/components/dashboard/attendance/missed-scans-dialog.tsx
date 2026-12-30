@@ -14,6 +14,7 @@ import { useApi } from "@/hooks/use-api";
 import { api, type AttendanceDay } from "@/lib/api";
 import { dateLocale, useLang, useT, type Lang } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
+import { hasMissedScan, isMissedSlot } from "@/lib/schedule";
 
 const ALL = "";
 
@@ -39,8 +40,6 @@ function slotLabels(day: AttendanceDay, t: ReturnType<typeof useT>): Map<number,
     ]),
   );
 }
-
-const isMissing = (slot: AttendanceDay["slots"][number]) => slot.scan_id === null && slot.status === "missing";
 
 /**
  * Everyone's missed scans in one place: pick a person (or everyone) and a
@@ -74,7 +73,7 @@ export function MissedScansDialog({
       ? () =>
           api.attendance
             .list({ ...monthRange(month), missed: true, per_page: 1000, employee_id: employeeId ? Number(employeeId) : undefined })
-            .then((page) => page.data.filter((d) => d.slots.some(isMissing)))
+            .then((page) => page.data.filter(hasMissedScan))
       : null,
     [month, employeeId],
     { notify: true },
@@ -105,7 +104,7 @@ export function MissedScansDialog({
 
   /** Only the times that differ from the schedule; null when the schedule is used as is. */
   function customTimes(day: AttendanceDay): Record<number, string> | null {
-    const changed = day.slots.filter(isMissing).filter((s) => timeFor(day, s.sequence, s.expected_at) !== clockOf(s.expected_at));
+    const changed = day.slots.filter(isMissedSlot).filter((s) => timeFor(day, s.sequence, s.expected_at) !== clockOf(s.expected_at));
     return changed.length ? Object.fromEntries(changed.map((s) => [s.sequence, timeFor(day, s.sequence, s.expected_at)])) : null;
   }
 
@@ -237,7 +236,7 @@ export function MissedScansDialog({
                         {day.slots.map((slot) => (
                           <div key={slot.sequence} className="flex flex-col gap-1">
                             <span className="text-xs text-muted-foreground">{labels.get(slot.sequence)}</span>
-                            {isMissing(slot) ? (
+                            {isMissedSlot(slot) ? (
                               <Input
                                 type="time"
                                 aria-label={t("attendance.missedScans.slotTime", { slot: labels.get(slot.sequence) ?? "" })}

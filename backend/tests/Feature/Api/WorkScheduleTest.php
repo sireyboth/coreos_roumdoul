@@ -170,6 +170,39 @@ class WorkScheduleTest extends TestCase
         $this->assertSame('approved', $day->overtime_status);
     }
 
+    public function test_a_normal_work_day_can_become_a_whole_day_of_overtime(): void
+    {
+        // The calendar's "Add overtime" on a work day: a roster entry with an overtime-only schedule.
+        $usual = $this->makeWorkSchedule($this->company, [['in', '05:30'], ['out', '11:30']], ['name' => 'Morning - No OT', 'overtime_mode' => 'off']);
+        $this->assignSchedule($this->employee, $usual, '2026-10-01');
+        $otOnly = $this->makeWorkSchedule($this->company, attributes: [
+            'name' => 'Work - OT', 'overtime_mode' => 'above_scheduled',
+            'overtime_min_minutes' => 30, 'overtime_round_minutes' => 60, 'overtime_requires_approval' => true,
+        ], weekdays: []);
+
+        $this->at('2026-10-18 09:00');
+        $rosterId = $this->as($this->admin)->postJson('/api/schedules', [
+            'employee_id' => $this->employee->id, 'work_schedule_id' => $otOnly->id, 'date' => '2026-10-13',
+        ])->assertCreated()->json('id');
+        $this->as($this->admin)->postJson('/api/attendance/adjustments', [
+            'employee_id' => $this->employee->id, 'date' => '2026-10-13', 'reason' => 'Forgot to scan',
+            'add' => ['2026-10-13T05:46', '2026-10-13T11:37'],
+        ])->assertOk();
+
+        $day = $this->attendanceDay($this->employee, '2026-10-13');
+        $this->assertSame(351, $day->worked_minutes);
+        $this->assertSame(300, $day->overtime_minutes); // 5 h 51 min, rounded down to whole hours
+        $this->assertSame('day_off', $day->overtime_type);
+        $this->assertSame('pending', $day->overtime_status);
+        $this->assertSame(0, $day->late_minutes);
+
+        // Removing it brings the usual schedule back, with no overtime.
+        $this->as($this->admin)->deleteJson("/api/schedules/{$rosterId}")->assertSuccessful();
+        $day = $this->attendanceDay($this->employee, '2026-10-13');
+        $this->assertSame('work', $day->kind);
+        $this->assertSame(0, $day->overtime_minutes);
+    }
+
     // ───────────── Assignments over time ─────────────
 
     public function test_a_new_assignment_takes_over_and_history_is_kept(): void

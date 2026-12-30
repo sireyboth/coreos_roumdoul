@@ -1,4 +1,4 @@
-import type { AttendanceDayStatus, AttendanceException, ScheduleSlot, WorkSchedule } from "@/lib/api";
+import type { AttendanceDay, AttendanceDayStatus, AttendanceException, DaySlot, ScheduleSlot, WorkSchedule } from "@/lib/api";
 import { translate, type Lang } from "@/lib/i18n";
 
 /*
@@ -86,6 +86,17 @@ export const DAY_STATUS: Record<AttendanceDayStatus, { label: string; tone: Tone
   worked_off: { label: "Worked day off", tone: "info" },
   unscheduled: { label: "No schedule", tone: "outline" },
 };
+
+/** An IN or OUT the schedule expected and never got. */
+export const isMissedSlot = (slot: DaySlot): boolean => slot.scan_id === null && slot.status === "missing";
+
+/**
+ * A day to fix under "Missed scans". The badge and the list both use this, so
+ * they always agree. "upcoming" is left out: today, with no scan yet, the
+ * person may still come in; the day counts once it is over. Same rule as the
+ * server's `missed` filter.
+ */
+export const hasMissedScan = (day: AttendanceDay): boolean => day.status !== "upcoming" && day.slots.some(isMissedSlot);
 
 export const EXCEPTIONS: Record<AttendanceException, { label: string; tone: Tone }> = {
   late: { label: "Late", tone: "warning" },

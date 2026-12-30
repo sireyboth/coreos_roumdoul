@@ -29,7 +29,7 @@ import { displayOrderColumn } from "@/components/dashboard/shared/display-order"
 import { api, type AttendanceDay, type AttendanceDayStatus, type AttendanceException, type DaySlot } from "@/lib/api";
 import { attendanceImport } from "@/lib/excel/specs/time";
 import { dateLocale, useLang, useT } from "@/lib/i18n";
-import { clock, DAY_STATUS, EXCEPTIONS, formatMinutes } from "@/lib/schedule";
+import { clock, DAY_STATUS, EXCEPTIONS, formatMinutes, hasMissedScan } from "@/lib/schedule";
 import { DayStatusBadge } from "@/components/dashboard/attendance/day-status-badge";
 import { cn } from "@/lib/utils";
 
@@ -154,7 +154,7 @@ function AttendancePageContent() {
   const { data: branches } = useApi(() => (canManage ? api.branches.list() : Promise.resolve(null)), [canManage]);
   const result = page ?? (pageError ? { data: [] as AttendanceDay[], total: 0 } : null);
   const days = result?.data ?? null;
-  const missedCount = days?.filter((d) => d.slots.some((s) => s.scan_id === null && s.status === "missing")).length ?? 0;
+  const missedCount = days?.filter(hasMissedScan).length ?? 0;
   const truncated = result !== null && result.total > result.data.length;
   const employeeId = me?.employee?.id;
   // The signed-in person's own days that are missing a scan, so they can ask for a correction.

@@ -74,6 +74,12 @@ export const shared = {
     notePlaceholder: "Optional — e.g. Stock count",
     hintOffDay: "Every hour worked this day counts as overtime.",
     hintWorkDay: "Their normal hours stay the same; only time worked beyond them counts as overtime.",
+    groupExtraTime: "Only the extra time is overtime",
+    groupWholeDay: "The whole day is overtime",
+    wholeDayTitle: "The whole day becomes overtime",
+    wholeDayText:
+      "Every hour worked is paid as overtime at the day-off rate. A monthly salary isn't reduced, so they get both. They have no set hours this day, so they can't be late or absent.",
+    extraTimeMissing: "To count only the extra time, create a schedule with hours and overtime on in",
     needsApproval: "A manager approves it before it counts.",
     autoApproved: "It counts without approval.",
     noneOffDay: "No overtime-only work schedule yet (one with no hours and overtime on). Create one in",
