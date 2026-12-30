@@ -24,6 +24,9 @@
   --border: oklch(0.905 0.01 200);
   --input: oklch(0.89 0.012 200);
   --ring: oklch(0.58 0.11 190);
+  /* Chart series, in this order; checked for colour blindness on white. */
+  --chart-1: #00958a;
+  --chart-2: #d9772b;
   --sidebar: oklch(0.25 0.04 205);
   --sidebar-foreground: oklch(0.93 0.015 195);
   --sidebar-active: oklch(0.38 0.065 195);
@@ -48,6 +51,8 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-active: var(--sidebar-active);

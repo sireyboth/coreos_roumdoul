@@ -36,6 +36,22 @@ class AuditTrail
             ->through(fn (AuditLog $log) => $this->summary($log));
     }
 
+    /**
+     * The newest entries, for the home page.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function recent(int $limit): array
+    {
+        return AuditLog::query()
+            ->with(['actor', 'company' => fn ($query) => $query->withTrashed()])
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (AuditLog $log) => $this->summary($log))
+            ->all();
+    }
+
     /** @return array<string, mixed> */
     public function detail(AuditLog $log): array
     {

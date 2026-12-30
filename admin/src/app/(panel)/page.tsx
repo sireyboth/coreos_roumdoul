@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AssistantDashboard } from "@/features/dashboard/assistant-dashboard";
+import { DashboardPage } from "@/features/dashboard/dashboard-page";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 export default function HomePage() {
-  return <AssistantDashboard />;
+  return <DashboardPage />;
 }

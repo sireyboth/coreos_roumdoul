@@ -5,7 +5,8 @@ The web app our platform team uses to look after customer companies. Customers u
 
 Built so far:
 
-- **Dashboard:** what needs attention: trials ending within 7 days, ended subscriptions on
+- **Dashboard:** revenue, unpaid invoices, company growth, plans and latest activity
+  (`Services/Platform/Dashboard/Overview.php`), and what needs attention: trials ending within 7 days, ended subscriptions on
   active companies, active companies with no plan, companies at a plan limit, overdue invoices,
   and last month's missing exchange rate. One class per check in
   `backend/app/Services/Platform/Dashboard/Rules/`.
@@ -39,6 +40,15 @@ cd admin && npm install && npm run dev
 
 The API address defaults to `http://localhost:8000`. To change it, copy `.env.example`
 to `.env.local`. Check that nothing else is using that port.
+
+## Demo data
+
+Fills an empty local database with made-up companies, subscriptions and invoices. It refuses to
+run outside local, or when any company exists:
+
+```bash
+cd backend && php artisan db:seed --class=DemoPlatformSeeder
+```
 
 ## Sign in
 

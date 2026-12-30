@@ -41,5 +41,5 @@ export type { ExchangeRate } from "./exchange-rates";
 export { TAX_RATE_KINDS, type NssfParams, type TaxOnSalaryParams, type TaxRate, type TaxRateInput, type TaxRateKind } from "./tax-rates";
 export type { Team, TeamMember, TeamRole } from "./team";
 export { INVOICE_STATUSES, type Invoice, type InvoiceStatus } from "./billing";
-export type { Finding, FindingItem, FindingKey } from "./dashboard";
+export type { BillingOverview, CompaniesOverview, Finding, FindingItem, FindingKey, Overview, SubscriptionsOverview } from "./dashboard";
 export type { Module } from "./modules";

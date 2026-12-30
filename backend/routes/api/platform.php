@@ -23,8 +23,9 @@ Route::prefix('platform')->group(function () {
     Route::middleware(['auth:platform_api', EnsurePlatformAdmin::class])->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
-        // Each finding is filtered by the permission of the page it points to.
+        // Each finding and figure is filtered by the permission of the page it comes from.
         Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::get('/dashboard/overview', [DashboardController::class, 'overview']);
 
         Route::get('/modules', [ModuleController::class, 'index'])->middleware('platform_permission:modules.view');
         Route::middleware('platform_permission:modules.manage')->group(function () {
