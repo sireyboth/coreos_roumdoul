@@ -10,3 +10,6 @@
 Note/
 compose.yaml
 LOCAL_USERS.md
+
+# Firebase server keys: full access to the Firebase project, never in git
+*firebase-adminsdk*.json
