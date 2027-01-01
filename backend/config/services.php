@@ -45,6 +45,14 @@ return [
         'subject' => env('VAPID_SUBJECT') ?: 'mailto:'.env('MAIL_FROM_ADDRESS', 'hello@example.com'),
     ],
 
+    // Push to the phone app, through Expo's push service (ExpoPushSender).
+    // The Firebase and Apple keys are kept in the Expo account, not here.
+    // access_token: only once "enhanced push security" is on in that account.
+    'expo_push' => [
+        'enabled' => env('EXPO_PUSH_ENABLED', true),
+        'access_token' => env('EXPO_ACCESS_TOKEN'),
+    ],
+
     // Help assistant (AiAssistantController). The key stays on the server.
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),

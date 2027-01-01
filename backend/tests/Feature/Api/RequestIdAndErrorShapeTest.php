@@ -50,6 +50,23 @@ class RequestIdAndErrorShapeTest extends TestCase
             ->assertJsonPath('request_id', $response->headers->get('X-Request-Id'));
     }
 
+    public function test_a_missing_record_is_explained_without_naming_our_classes(): void
+    {
+        $token = $this->postJson('/api/auth/register', [
+            'company_name' => 'Missing Co', 'name' => 'Admin', 'email' => 'missing@example.test',
+            'password' => 'Secret-Pass-2026!', 'password_confirmation' => 'Secret-Pass-2026!',
+        ])->json('token');
+
+        $this->withToken($token)->getJson('/api/v1/requests/99999')->assertNotFound()
+            ->assertJsonPath('code', 'not_found')
+            ->assertJsonPath('message', "This item wasn't found. It may have been removed.")
+            ->assertJsonStructure(['request_id']);
+
+        $khmer = $this->withToken($token)->getJson('/api/v1/requests/99999', ['Accept-Language' => 'km'])->assertNotFound()->json('message');
+        $this->assertMatchesRegularExpression('/\p{Khmer}/u', $khmer);
+        $this->assertStringNotContainsString('App', $khmer);
+    }
+
     public function test_validation_error_keeps_errors_and_adds_code(): void
     {
         $this->postJson('/api/auth/login', [])->assertStatus(422)

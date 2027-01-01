@@ -4,6 +4,7 @@ use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureMembershipPermission;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\SetLocaleFromRequest;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -62,6 +63,10 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $status = $response->getStatusCode();
+            // Laravel's own text names our classes ("No query results for model [App\\Models\\…]").
+            if ($status === 404 && ($e instanceof ModelNotFoundException || $e->getPrevious() instanceof ModelNotFoundException)) {
+                $data['message'] = __("This item wasn't found. It may have been removed.");
+            }
             $data['code'] ??= match (true) {
                 $status === 401 => 'unauthenticated',
                 $status === 403 => 'forbidden',

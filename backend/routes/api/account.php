@@ -4,6 +4,7 @@
 // Loaded by routes/api.php inside the signed-in, active-company group.
 
 use App\Http\Controllers\Api\Account\AiAssistantController;
+use App\Http\Controllers\Api\Account\MobileDeviceController;
 use App\Http\Controllers\Api\Account\MyEmployeeController;
 use App\Http\Controllers\Api\Account\NotificationController;
 use App\Http\Controllers\Api\Account\ProfileController;
@@ -31,3 +32,4 @@ Route::post('/ai/assistant', [AiAssistantController::class, 'ask'])->middleware(
 Route::get('/push/key', [PushSubscriptionController::class, 'key']);
 Route::post('/push/subscriptions', [PushSubscriptionController::class, 'store']);
 Route::delete('/push/subscriptions', [PushSubscriptionController::class, 'destroy']);
+Route::post('/push/devices', [MobileDeviceController::class, 'store']);

@@ -2,10 +2,13 @@
 
 namespace App\Services;
 
+use App\Jobs\SendMobilePush;
 use App\Jobs\SendPushNotification;
+use App\Models\MobileDevice;
 use App\Models\Notification;
 use App\Models\PushSubscription;
 use App\Models\User;
+use App\Services\Push\ExpoPushSender;
 use App\Services\Push\PushSender;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -16,7 +19,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
  * Notification class per message type. Future channels (email, push,
  * Telegram) add a notification_deliveries row each without any schema or
  * call-site change. "in_app" is delivered immediately; "webpush" (phones and
- * computers, even with the app closed) is queued for people who turned it on.
+ * computers, even with the app closed) is queued for people who turned it on,
+ * and so is "mobile_push" for phones with the app.
  */
 class NotificationService
 {
@@ -73,6 +77,11 @@ class NotificationService
         if (app(PushSender::class)->enabled() && PushSubscription::query()->where('user_id', $recipient->id)->exists()) {
             $push = $notification->deliveries()->create(['channel' => 'webpush', 'status' => 'pending', 'attempts' => 0]);
             SendPushNotification::dispatch($push->id)->afterCommit();
+        }
+
+        if (app(ExpoPushSender::class)->enabled() && MobileDevice::query()->where('user_id', $recipient->id)->exists()) {
+            $push = $notification->deliveries()->create(['channel' => 'mobile_push', 'status' => 'pending', 'attempts' => 0]);
+            SendMobilePush::dispatch($push->getKey())->afterCommit();
         }
 
         return $notification;
