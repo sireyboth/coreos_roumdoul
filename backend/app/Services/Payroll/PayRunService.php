@@ -502,7 +502,20 @@ class PayRunService
                 'employee_ids' => $skipped->pluck('id')->values()->all(),
             ];
         }
-        if (! $ctx['statutory']) {
+        $tax = $ctx['policy']->calculate_tax;
+        $nssf = $ctx['policy']->calculate_nssf;
+        if (! $tax || ! $nssf) {
+            // The company's choice, so it never blocks; whoever approves still sees it.
+            $warnings[] = [
+                'code' => 'statutory_off', 'blocking' => false,
+                'message' => match (true) {
+                    $tax => __('NSSF is switched off in payroll settings, so it is not worked out in this pay run.'),
+                    $nssf => __('Tax on salary is switched off in payroll settings, so it is not worked out in this pay run.'),
+                    default => __('Tax on salary and NSSF are switched off in payroll settings, so they are not worked out in this pay run.'),
+                },
+            ];
+        }
+        if (! $ctx['statutory'] && ($tax || $nssf)) {
             $warnings[] = [
                 'code' => 'no_tax_nssf', 'blocking' => false,
                 'message' => __('Tax on salary and NSSF are not worked out for this pay period yet (only for 1st → end-of-month periods). Handle them outside payroll for now.'),
@@ -521,7 +534,7 @@ class PayRunService
         $ids = $run->payslips()->pluck('employee_id')->merge($skipped->pluck('id'));
 
         return [
-            'policy' => $ctx['policy']->only(['rate_basis', 'rate_basis_days', 'hours_per_day', 'missing_scan_policy', 'daily_paid_holidays', 'enforce_overtime_minimums', 'khr_rounding', 'fallback_exchange_rate']),
+            'policy' => $ctx['policy']->only(['rate_basis', 'rate_basis_days', 'hours_per_day', 'missing_scan_policy', 'daily_paid_holidays', 'enforce_overtime_minimums', 'calculate_tax', 'calculate_nssf', 'khr_rounding', 'fallback_exchange_rate']),
             'group' => $ctx['group']->only(['id', 'name', 'schedule', 'cutoff_days', 'anchor_date']),
             'period' => ['start' => $ctx['start']->toDateString(), 'end' => $ctx['end']->toDateString(), 'days' => $ctx['days_in_period'], 'salary_share' => $ctx['salary_share']],
             'components' => $ctx['components']->map->only(['code', 'name', 'kind', 'method', 'template', 'params', 'taxable', 'nssf_insurable'])->values()->all(),

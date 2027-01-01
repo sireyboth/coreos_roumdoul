@@ -51,6 +51,8 @@ class PayrollSettingsController extends Controller
             'missing_scan_policy' => ['sometimes', Rule::in(PayrollPolicy::MISSING_SCAN_POLICIES)],
             'daily_paid_holidays' => ['sometimes', 'boolean'],
             'enforce_overtime_minimums' => ['sometimes', 'boolean'],
+            'calculate_tax' => ['sometimes', 'boolean'],
+            'calculate_nssf' => ['sometimes', 'boolean'],
             'khr_rounding' => ['sometimes', 'integer', Rule::in([1, 100, 500, 1000])],
             'fallback_exchange_rate' => ['sometimes', 'nullable', 'numeric', 'min:1000', 'max:10000'],
             // What the bank files ask about the company itself — see frontend lib/bank-export.ts.

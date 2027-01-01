@@ -17,7 +17,7 @@ class PayrollPolicy extends Model
 
     protected $fillable = [
         'company_id', 'rate_basis', 'rate_basis_days', 'hours_per_day', 'missing_scan_policy',
-        'daily_paid_holidays', 'enforce_overtime_minimums', 'khr_rounding', 'fallback_exchange_rate', 'bank_exports',
+        'daily_paid_holidays', 'enforce_overtime_minimums', 'calculate_tax', 'calculate_nssf', 'khr_rounding', 'fallback_exchange_rate', 'bank_exports',
     ];
 
     protected $hidden = ['company_id', 'created_at', 'updated_at'];
@@ -29,6 +29,8 @@ class PayrollPolicy extends Model
             'hours_per_day' => 'float',
             'daily_paid_holidays' => 'boolean',
             'enforce_overtime_minimums' => 'boolean',
+            'calculate_tax' => 'boolean',
+            'calculate_nssf' => 'boolean',
             'khr_rounding' => 'integer',
             'fallback_exchange_rate' => 'float',
             'bank_exports' => 'array',

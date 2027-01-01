@@ -149,9 +149,10 @@ Payroll → "Payroll Settings" (Payroll Manage). "Start from a preset": "Office 
 - "Fallback exchange rate (KHR per USD)": used only when the official monthly rate isn't published.
 - "Round riel net pay to" (default nearest 100 ៛).
 - "Pay daily-paid staff for public holidays" (on).
-- "Hold overtime to the Labor Law minimums (150% on work days, 200% on days off and holidays)" (on). Turning it off allows any rate; the company is then responsible.
+- "Calculate tax on salary" and "Calculate NSSF" (on): off = not worked out for anyone.
+- "Keep overtime at the Labor Law minimums" (150% work days, 200% days off and holidays; on). Off allows any rate.
 
-Tax on salary and NSSF rates are set by law and kept up to date by the platform.
+Tax and NSSF rates are set by law; the platform keeps them up to date.
 
 **Pay groups**: "Add group" → "Name", "Paid" ("Once a month", "Twice a month", "Every week", "Every 2 weeks" or "Dates picked each time", max 62 days), optional automatic preparation of runs, and "Default group" (anyone not in a group). A group can have its own settings and rules. Its schedule can't change while it has runs in Draft or In review; it can only be deleted if nobody was ever in it and it has no runs.
 
@@ -317,6 +318,6 @@ Payroll → "Adjustments": one-off amounts such as a bonus, penalty or advance. 
 - Only approved overtime is paid; overtime still waiting shows as a note.
 - Absence, unpaid leave, lateness, early leave and unpaid permission come from attendance.
 - Gross = earnings − deductions. Net = gross − employee NSSF − tax − after-tax deductions. Cost to company = gross + employer NSSF.
-- Tax and NSSF are worked out in riel with the official monthly rate (or your fallback), and only for periods from the 1st to the last day of a month.
+- Tax and NSSF use riel at the official monthly rate (or your fallback), only for periods from the 1st to the last day of a month.
 
 **Locks**: an approved or paid run freezes those people's attendance for those days. Fix later problems with an adjustment, or ask a payroll approver to reopen. A closed attendance month does not stop pay runs. Once a run is approved, each employee sees their own payslip under "Profile" → "My pay" (without the company's cost or HR's check notes).

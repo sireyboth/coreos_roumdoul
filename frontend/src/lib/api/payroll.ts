@@ -52,6 +52,9 @@ export type PayrollPolicy = {
   missing_scan_policy: "review" | "present" | "absent";
   daily_paid_holidays: boolean;
   enforce_overtime_minimums: boolean;
+  // Off = not worked out for anyone in the company (handled outside payroll).
+  calculate_tax: boolean;
+  calculate_nssf: boolean;
   khr_rounding: number;
   fallback_exchange_rate: number | null;
   // The company's own details a bank's payroll file asks for, remembered between exports.

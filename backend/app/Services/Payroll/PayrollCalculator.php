@@ -76,8 +76,9 @@ class PayrollCalculator
             'policy' => $policy,
             'components' => $this->componentsFor($company, $group),
             'statutory' => $statutory,
-            'tax' => $statutory ? StatutoryRate::inForce('tax_on_salary', $end->toDateString())?->params : null,
-            'nssf' => $statutory ? StatutoryRate::inForce('nssf', $end->toDateString())?->params : null,
+            // A company can switch either off (handled outside payroll): then there are no rates to apply.
+            'tax' => $statutory && $policy->calculate_tax ? StatutoryRate::inForce('tax_on_salary', $end->toDateString())?->params : null,
+            'nssf' => $statutory && $policy->calculate_nssf ? StatutoryRate::inForce('nssf', $end->toDateString())?->params : null,
             'exchange_rate' => $official ?? $policy->fallback_exchange_rate,
             'exchange_rate_source' => $official ? 'official' : ($policy->fallback_exchange_rate ? 'company_fallback' : null),
         ];
@@ -315,12 +316,14 @@ class PayrollCalculator
         // ── NSSF and tax ── (monthly by law: only for a period that is one calendar month, for now)
         $rate = $currency === 'KHR' ? 1.0 : (float) $ctx['exchange_rate'];
         $statutory = ['nssf_employee' => 0.0, 'employer' => [], 'tax' => 0.0, 'lines' => []];
-        if (! $ctx['statutory']) {
+        // The exchange rate only matters to someone who has tax or NSSF to work out.
+        $nothingDue = ! $policy->calculate_tax && ! ($policy->calculate_nssf && $this->profile($employee)['nssf_enrolled']);
+        if (! $ctx['statutory'] || $nothingDue) {
             // Not worked out; the run says so once for everyone.
         } elseif ($rate <= 0) {
             $warnings[] = $this->warning('no_exchange_rate', "There is no tax exchange rate for {$ctx['month']} yet, so tax and NSSF can't be worked out. Set a fallback rate in payroll settings.", true);
         } else {
-            if (! $ctx['tax']) {
+            if ($policy->calculate_tax && ! $ctx['tax']) {
                 $warnings[] = $this->warning('no_tax_rates', 'Tax on salary rates are not set up on the platform.', true);
             }
             $statutory = $this->statutory->calculate($currency, $rate, $insurable, $taxable, $this->profile($employee), $ctx['nssf'], $ctx['tax']);

@@ -96,6 +96,7 @@ export const payroll = {
       },
       rate: { setting: "Fallback exchange rate", choices: "KHR per USD, e.g. 4100", meaning: "Used for tax and NSSF on dollar salaries only when the official monthly rate isn't published yet." },
       rounding: { setting: "Round riel net pay to", choices: "Exact · 100 · 500 · 1,000 ៛", meaning: "Riel salaries are rounded to this; dollar salaries to the cent." },
+      statutory: { setting: "Calculate tax on salary · Calculate NSSF", choices: "On / off (default on)", meaning: "Off = not worked out for anyone in the company. Only for a company that handles it outside payroll; the legal duty to declare and pay stays." },
       holidays: { setting: "Pay daily-paid staff for public holidays", choices: "On / off", meaning: "Required by the Labour Law — keep it on unless your accountant says otherwise." },
     },
     note: "Pay groups (step 3) can override any of these for their own people. Anything a group leaves as “Company setting” uses this card.",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Clock, Coins, Lightbulb, Scale } from "lucide-react";
+import { CalendarDays, Clock, Coins, Landmark, Lightbulb, Scale } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,8 +13,8 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
 /*
- * "How pay is worked out": the company-wide pay rules, split into four small
- * cards (rates, attendance, money, labor law) so each question is answered on
+ * "How pay is worked out": the company-wide pay rules, split into five small
+ * cards (rates, attendance, money, tax and NSSF, labor law) so each question is answered on
  * its own, with a live example under the rate settings.
  */
 
@@ -153,7 +153,26 @@ export function PolicyForm({ policy, onSaved, onEditOvertime }: { policy: Payrol
         </FormSection>
       </div>
 
-      {/* 4. Labor law. */}
+      {/* 4. Tax and NSSF: a company that handles either outside payroll can switch it off. */}
+      <FormSection icon={Landmark} tone="from-sky-500 to-blue-500" title={t("payroll.settings.policy.statutoryGroup")} hint={t("payroll.settings.policy.statutoryGroupHint")}>
+        <ToggleRow
+          id="pol-tax"
+          label={t("payroll.settings.policy.calculateTax")}
+          hint={t("payroll.settings.policy.calculateTaxHint")}
+          checked={form.calculate_tax}
+          onChange={(v) => set({ calculate_tax: v })}
+        />
+        <ToggleRow
+          id="pol-nssf"
+          label={t("payroll.settings.policy.calculateNssf")}
+          hint={t("payroll.settings.policy.calculateNssfHint")}
+          checked={form.calculate_nssf}
+          onChange={(v) => set({ calculate_nssf: v })}
+        />
+        {(!form.calculate_tax || !form.calculate_nssf) && <Alert variant="warning">{t("payroll.settings.policy.statutoryWarning")}</Alert>}
+      </FormSection>
+
+      {/* 5. Labor law. */}
       <FormSection icon={Scale} tone="from-violet-500 to-fuchsia-500" title={t("payroll.settings.policy.lawGroup")} hint={t("payroll.settings.policy.lawGroupHint")}>
         <ToggleRow
           id="pol-overtime"
