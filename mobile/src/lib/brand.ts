@@ -48,3 +48,6 @@ export const ESPRESSO_BOTTOM = '#3A2418';
 export const GOLD_KBACH = '#D4A35A';
 export const KBACH_FLOWER = require('../../assets/images/brand/roumdolkbach.png');
 export const KBACH_PATTERN = require('../../assets/images/brand/kbach-pattern.webp');
+
+/** The Roumdoul logo (an Apsara dancer's hand), always on a white disc as in the web app. 265 x 372. */
+export const LOGO = require('../../assets/images/brand/logo.png');

@@ -1,5 +1,7 @@
 // The HTTP client every API module uses: base URL, token, headers and errors.
 // Same contract as the web app's frontend/src/lib/api/client.ts, but on /api/v1.
+import { en } from '@/lib/i18n/en';
+import { km } from '@/lib/i18n/km';
 
 /** Set in mobile/.env — see .env.example. On a real phone this is your Mac's Wi-Fi IP, never localhost. */
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
@@ -51,11 +53,35 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
-export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+/** A phone can wait forever on a dead connection, so the app gives up by itself. */
+const TIMEOUT_MS = 15_000;
+/** Sending a photo on a slow connection, or waiting for the assistant to write an answer. */
+export const LONG_TIMEOUT_MS = 60_000;
+
+type Options = RequestInit & { timeoutMs?: number };
+
+export async function request<T>(path: string, { timeoutMs, ...options }: Options = {}): Promise<T> {
+  const controller = new AbortController();
+  // Runs until the whole answer is read: a connection can also die halfway through it.
+  const timer = setTimeout(() => controller.abort(), timeoutMs ?? (options.body instanceof FormData ? LONG_TIMEOUT_MS : TIMEOUT_MS));
+  try {
+    return await send<T>(path, options, controller.signal);
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    const text = (language === 'km' ? km : en).common;
+    if (controller.signal.aborted) throw new ApiError(0, text.tooSlow, undefined, 'timeout');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function send<T>(path: string, options: RequestInit, signal: AbortSignal): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       ...options,
+      signal,
       headers: {
         ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
         Accept: 'application/json',
@@ -64,14 +90,19 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
         ...options.headers,
       },
     });
-  } catch {
-    // No response at all: server down, wrong address, or no network. On a phone the
+  } catch (err) {
+    if (signal.aborted) throw err; // Took too long: request() says so.
+    // No response at all: server down, wrong address, or no network. While developing, the
     // usual cause is EXPO_PUBLIC_API_URL still pointing at localhost (= the phone itself).
-    throw new ApiError(0, `Can't reach the server at ${API_URL}. Check your internet connection.`, undefined, 'network_error');
+    if (__DEV__) console.warn(`No answer from ${API_URL}`);
+    throw new ApiError(0, (language === 'km' ? km : en).common.cantReach, undefined, 'network_error');
   }
 
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
+    const body = await res.json().catch((err: unknown) => {
+      if (signal.aborted) throw err;
+      return {};
+    });
     if (res.status === 401 && token) onUnauthorized?.();
     throw new ApiError(
       res.status,

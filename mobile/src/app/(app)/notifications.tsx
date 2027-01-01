@@ -1,11 +1,11 @@
 // Notifications: the newest 30 alerts by day, with filters (approved design "A. By day").
 // Tapping one marks it read and opens its full message, with a button to what it's about.
-// Phone push notifications need a server change (it sends browser push only today), so for now
-// the app shows these when opened, with the count on Home's bell.
-import { router, type Href } from 'expo-router';
+// They also arrive as push notifications (lib/push.native.ts); if the phone blocks those, a
+// note at the top says so.
+import { router } from 'expo-router';
 import { Bell, BellOff, Cake, Check, CheckCheck, Clock, PencilLine, X, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { ActionButton } from '@/components/app/action-button';
@@ -18,9 +18,11 @@ import { EmptyState, ErrorState, SkeletonList } from '@/components/app/states';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { clearCache, useLoad } from '@/hooks/use-load';
+import { targetOf, type Target } from '@/lib/alerts';
 import { api, type Notification } from '@/lib/api';
 import { useTone, type Tone } from '@/lib/brand';
 import { useT, type TFunction } from '@/lib/i18n';
+import { usePushBlocked } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import { addDays, localDay, todayYmd } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -36,6 +38,7 @@ export default function Notifications() {
   const t = useT();
   const { me } = useSession();
   const { data, error, loading, refreshing, refresh, reload, setData } = useLoad(api.notifications.list, 'notifications');
+  const pushBlocked = usePushBlocked();
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<number | null>(null);
 
@@ -86,6 +89,15 @@ export default function Notifications() {
         />
 
         <View className="gap-3.5 px-4">
+          {pushBlocked && (
+            <Glass radius={20} style={{ padding: 14, gap: 12 }}>
+              <View className="flex-row items-center gap-3">
+                <Icon as={BellOff} size={19} color={palette.amber} />
+                <Text className="min-w-0 flex-1 text-sm text-foreground">{t('notifications.pushOff')}</Text>
+              </View>
+              <ActionButton compact variant="secondary" text={t('notifications.openSettings')} onPress={() => void Linking.openSettings()} />
+            </Glass>
+          )}
           {loading ? (
             <SkeletonList rows={6} height={68} />
           ) : !data ? (
@@ -193,26 +205,6 @@ function lookOf({ type, data }: Notification): { icon: LucideIcon; tone: Tone } 
   if (type.endsWith('_changed') && type.startsWith('request.')) return { icon: PencilLine, tone: 'blue' };
   if (type.endsWith('_requested')) return { icon: Clock, tone: 'accent' };
   return { icon: Bell, tone: 'gray' };
-}
-
-type Target = { label: 'notifications.seeRequest' | 'notifications.seeCorrection' | 'notifications.seeAttendance' | 'notifications.seeBirthdays'; href: Href };
-
-/**
- * The app screen for an alert, or null. A request alert opens that request: your own, or one
- * from your team that waits on you (Approve / Reject are there). Other alerts about someone
- * else's attendance have no screen here (managers use the web app for those).
- */
-function targetOf({ type, data }: Notification, myEmployeeId: number | undefined): Target | null {
-  if (type === 'birthday') return { label: 'notifications.seeBirthdays', href: '/birthdays' };
-  if (type.startsWith('request.') && data.request_id) {
-    return { label: 'notifications.seeRequest', href: { pathname: '/request/[id]', params: { id: String(data.request_id) } } };
-  }
-  const aboutMe = myEmployeeId !== undefined && (data.employee_id === undefined || data.employee_id === myEmployeeId);
-  if (!aboutMe) return null;
-  if (type.startsWith('request.')) return { label: 'notifications.seeRequest', href: '/leave' };
-  if (type === 'attendance.late_warning') return { label: 'notifications.seeAttendance', href: '/attendance' };
-  if (type === 'attendance.correction_decided' || type === 'attendance.correction_cancelled') return { label: 'notifications.seeCorrection', href: '/fix-scan' };
-  return null;
 }
 
 // ── Words and dates ────────────────────────────────────────────────

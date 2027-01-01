@@ -7,13 +7,13 @@
 import type { Href } from 'expo-router';
 import { ArrowLeft, Moon, Sun, SunMoon, type LucideIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Rect } from 'react-native-svg';
 
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { LOGO } from '@/lib/brand';
 import { useLang, useSetLang, useT, type Lang } from '@/lib/i18n';
 import { goBack } from '@/lib/nav';
 import { useReveal } from '@/lib/reveal';
@@ -77,16 +77,11 @@ function BackButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+// White in dark mode too: the logo's colours are made for it.
 function BrandMark() {
-  const colors = useColors();
   return (
-    <View className="size-9 items-center justify-center rounded-xl bg-foreground">
-      <Svg width={22} height={22} viewBox="0 0 28 28">
-        <Rect x="3" y="3" width="9" height="9" rx="2.5" fill={colors.background} />
-        <Rect x="16" y="3" width="9" height="9" rx="2.5" fill={colors.background} opacity={0.5} />
-        <Rect x="3" y="16" width="9" height="9" rx="2.5" fill={colors.background} opacity={0.5} />
-        <Circle cx="20.5" cy="20.5" r="4.5" fill={colors.primary} />
-      </Svg>
+    <View className="size-10 items-center justify-center rounded-full border border-border bg-white">
+      <Image source={LOGO} resizeMode="contain" style={{ width: 20, height: 28 }} />
     </View>
   );
 }

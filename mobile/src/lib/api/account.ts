@@ -2,7 +2,7 @@
 
 import { Platform } from 'react-native';
 
-import { request } from './client';
+import { LONG_TIMEOUT_MS, request } from './client';
 import type { PickedFile } from './requests';
 
 /** Email for admins; company code + employee ID for staff (same as the web sign-in). */
@@ -73,6 +73,7 @@ export const accountApi = {
   // Answers how to use the system. Limited per person and per company each day by the server.
   askAssistant: (question: string, history: ChatMessage[]) =>
     request<{ answer: string; status: 'answered' | 'off_topic' | 'unknown' }>('/ai/assistant', {
+      timeoutMs: LONG_TIMEOUT_MS,
       method: 'POST',
       body: JSON.stringify({ question, history }),
     }),
@@ -82,6 +83,9 @@ export const accountApi = {
     markAsRead: (id: number) => request<void>(`/notifications/${id}/read`, { method: 'POST' }),
     markAllAsRead: () => request<void>('/notifications/read-all', { method: 'POST' }),
   },
+  // This phone gets your alerts as push notifications, until this sign-in ends.
+  registerDevice: (push_token: string, platform: 'ios' | 'android') =>
+    request<void>('/push/devices', { method: 'POST', body: JSON.stringify({ push_token, platform }) }),
   profile: {
     employee: () => request<MyEmployee>('/profile/employee'),
     // Your own photo; the server redraws it as a small square.

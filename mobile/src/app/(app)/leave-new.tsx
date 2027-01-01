@@ -365,10 +365,12 @@ function TypeTile({ name, sub, tone, chosen, onPress }: { name: string; sub: str
   return (
     <Tap onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected: chosen }} style={{ width: '48.5%' }}>
       <View
-        className="h-[76px] justify-between rounded-[18px] p-3"
+        // Grows with a long name, and to match the taller tile beside it.
+        className="min-h-[76px] grow justify-between gap-1.5 rounded-[18px] p-3"
         style={{ backgroundColor: `${color}${chosen ? '24' : '12'}`, borderWidth: 2, borderColor: chosen ? color : 'transparent' }}>
         <View className="flex-row items-start justify-between gap-1">
-          <Text className="flex-1 text-[15px] font-semibold text-foreground" numberOfLines={1}>
+          {/* Khmer names all start with the same long word, so cut to one line they look identical. */}
+          <Text className="flex-1 text-[15px] font-semibold text-foreground" numberOfLines={3}>
             {name}
           </Text>
           <View

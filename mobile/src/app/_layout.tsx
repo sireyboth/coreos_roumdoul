@@ -7,10 +7,11 @@ import { Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
-import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { CantConnect } from '@/components/app/cant-connect';
+import { Intro } from '@/components/brand/intro';
 import { KHMER_FONTS } from '@/lib/fonts';
 import { I18nProvider } from '@/lib/i18n';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -18,33 +19,32 @@ import { RevealProvider } from '@/lib/reveal';
 import { NAV_THEME } from '@/lib/theme';
 import { ThemeModeProvider } from '@/lib/theme-mode';
 
-SplashScreen.preventAutoHideAsync();
+// <Intro> hides it, once it has drawn the same picture underneath.
+void SplashScreen.preventAutoHideAsync();
 
 function RootStack() {
-  const { me, isLoading } = useSession();
+  const { me, isLoading, unreachable } = useSession();
   // If a font fails to load, carry on: the phone's own font is better than a stuck splash.
   const [fontsLoaded, fontError] = useFonts(KHMER_FONTS);
   const ready = !isLoading && (fontsLoaded || !!fontError);
 
-  // Keep the splash screen up until we know who is signed in and the Khmer font is ready,
-  // so the first screen doesn't flash in a fallback font.
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
-  }, [ready]);
+  return (
+    <>
+      {ready ? <Screens me={!!me} unreachable={unreachable} /> : <View className="flex-1 bg-background" />}
+      {/* Covers the app until we know who is signed in and the Khmer font is ready, so the
+          first screen doesn't flash in a fallback font. It also hides the phone's splash. */}
+      <Intro ready={ready} />
+    </>
+  );
+}
 
-  // On a phone the splash screen covers this; the web preview has no splash and would be blank.
-  // One grey for both themes: the web page is drawn before the theme is known.
-  if (!ready) {
-    return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#888888" />
-      </View>
-    );
-  }
+function Screens({ me, unreachable }: { me: boolean; unreachable: boolean }) {
+  // Still signed in, only offline: never send them to sign-in for that.
+  if (unreachable && !me) return <CantConnect />;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!me}>
+      <Stack.Protected guard={me}>
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Protected guard={!me}>

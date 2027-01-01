@@ -5,7 +5,7 @@
 // To add a shortcut: one entry in `shortcuts`, once the screen it opens exists.
 import { router, useFocusEffect } from 'expo-router';
 import { Bell, Cake, CalendarDays, CalendarPlus, Clock3, FileText, History, IdCard, ScanLine, UserRound, UsersRound } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 
@@ -31,6 +31,7 @@ import { useTileOrder } from '@/hooks/use-tile-order';
 import { api, usableOf } from '@/lib/api';
 import { useTone } from '@/lib/brand';
 import { useLang, useT, type TFunction } from '@/lib/i18n';
+import { setBadge } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import { useColors } from '@/lib/theme';
 import { addDays, formatDays, hoursMinutes, monthOf, shortDate, startOfWeek, todayYmd } from '@/lib/time';
@@ -107,6 +108,10 @@ export default function Home() {
   const present = week.months?.find((month) => month.month === monthOf(todayDate))?.summary.present;
   const annual = balances.data?.balances[0];
   const unreadCount = unread.data?.count ?? 0;
+  const knownUnread = unread.data?.count;
+  useEffect(() => {
+    if (knownUnread !== undefined) setBadge(knownUnread);
+  }, [knownUnread]);
 
   const shortcuts: GlassTile[] = [
     { key: 'attendance', icon: History, title: t('home.myAttendance'), sub: week.loading ? null : present === undefined ? '-' : t('home.daysPresent', { n: present }), onPress: () => router.push('/attendance') },

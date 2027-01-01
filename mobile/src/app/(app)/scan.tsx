@@ -282,7 +282,8 @@ function Success({ result }: { result: ScanResult }) {
   const slot = result.slot;
   // The slot's time is in the company's own clock; with no slot (an extra scan), the phone's time.
   const at = slot?.actual_at ? clock(slot.actual_at) : hhmm();
-  const next = result.day?.slots.find((s) => !s.actual_at) ?? null;
+  // Still to come today. A slot already missed is not next: its time has passed.
+  const next = result.day?.slots.find((s) => !s.actual_at && s.status !== 'missing') ?? null;
   const badge = !slot
     ? null
     : slot.late_minutes > 0
