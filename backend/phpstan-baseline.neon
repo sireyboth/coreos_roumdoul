@@ -1969,12 +1969,6 @@ parameters:
 			path: app/Services/Payroll/PayrollCalculator.php
 
 		-
-			message: '#^Offset ''params'' on \*NEVER\* in isset\(\) always exists and is not nullable\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Services/Payroll/PayrollCalculator.php
-
-		-
 			message: '#^Offset decimal\-int\-string on array\{\}\|string on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
