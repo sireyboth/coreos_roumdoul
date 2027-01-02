@@ -14,6 +14,7 @@ export type Level = "none" | "view" | "manage";
 export const AREAS = [
   "dashboard", "company", "audit", "branches", "departments", "teams", "employees", "users", "roles", "work_locations",
   "work_schedules", "holidays", "schedules", "attendance", "requests", "leave_policies", "salary", "payroll", "payslip_details",
+  "finance_reports", "invoices", "invoice_payments", "customers", "finance_items", "finance_settings",
 ] as const;
 type Area = (typeof AREAS)[number];
 
@@ -28,7 +29,7 @@ export function areaOf(t: (key: TKey) => string, resource: string): { name: stri
     : { name: resource.replace(/_/g, " "), hint: "" };
 }
 
-export type SectionId = "general" | "people" | "time" | "requests" | "pay" | "other";
+export type SectionId = "general" | "people" | "time" | "requests" | "pay" | "finance" | "other";
 
 export const SECTIONS: { id: SectionId; resources: string[] }[] = [
   { id: "general", resources: ["dashboard", "company", "audit"] },
@@ -36,6 +37,7 @@ export const SECTIONS: { id: SectionId; resources: string[] }[] = [
   { id: "time", resources: ["attendance", "schedules", "work_schedules", "work_locations", "holidays"] },
   { id: "requests", resources: ["requests", "leave_policies"] },
   { id: "pay", resources: ["salary", "payroll", "payslip_details"] },
+  { id: "finance", resources: ["finance_reports", "invoices", "invoice_payments", "customers", "finance_items", "finance_settings"] },
 ];
 
 /** Areas in section order, plus any area the server knows that isn't listed yet. */
@@ -47,7 +49,7 @@ export function orderedGroups(groups: PermissionGroup[]): PermissionGroup[] {
 }
 
 /** Extra rights beyond View/Manage, e.g. payroll.approve. */
-export const EXTRAS = ["approve", "set_pay"] as const;
+export const EXTRAS = ["approve", "set_pay", "issue", "cancel", "reverse", "templates"] as const;
 
 export function isExtra(action: string): action is (typeof EXTRAS)[number] {
   return (EXTRAS as readonly string[]).includes(action);
@@ -82,6 +84,7 @@ export const PAGE_AREAS: Record<string, string[]> = {
   "/dashboard/payroll": ["payroll"],
   "/dashboard/payroll/adjustments": ["payroll"],
   "/dashboard/payroll/settings": ["payroll"],
+  "/dashboard/finance/invoices": ["invoices", "invoice_payments", "customers"],
   "/dashboard/employees": ["employees", "schedules", "salary", "branches"],
   "/dashboard/id-cards": ["employees"],
   "/dashboard/birthdays": ["employees"],

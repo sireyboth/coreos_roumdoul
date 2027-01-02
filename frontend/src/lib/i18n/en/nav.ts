@@ -19,6 +19,9 @@ export const nav = {
   "/dashboard/branches": "Branches",
   "/dashboard/teams": "Teams",
   "/dashboard/payroll": "Payroll",
+  "/dashboard/finance": "Finance",
+  "/dashboard/finance/invoices": "Invoices",
+  "/dashboard/finance/items": "Products",
   "/dashboard/audit": "Activity Log",
   "/dashboard/telegram": "Telegram",
 };

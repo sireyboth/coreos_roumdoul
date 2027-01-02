@@ -41,6 +41,14 @@ export async function printHtmlDocument(html: string): Promise<void> {
   });
   await Promise.race([doc.fonts?.ready, new Promise((r) => setTimeout(r, 3000))]);
 
+  // A receipt printer feeds paper as it goes: make the page as long as the receipt.
+  const receipt = doc.querySelector<HTMLMetaElement>('meta[name="receipt-width"]')?.content;
+  if (receipt) {
+    const style = doc.createElement("style");
+    style.textContent = `@page { size: ${receipt} ${Math.ceil((doc.body.offsetHeight / 96) * 25.4) + 2}mm; margin: 0; }`;
+    doc.head.append(style);
+  }
+
   // Browsers suggest the page title as the file name.
   const previousTitle = document.title;
   document.title = doc.title;

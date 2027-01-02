@@ -77,6 +77,27 @@ change a term, then update en.ts / km.ts to match.
 | Paid | បានបើកប្រាក់ |
 | Locked | បានចាក់សោ |
 
+In Finance, "Paid" is about a customer paying an invoice: បានទូទាត់គ្រប់ (not បានបើកប្រាក់, which is payroll).
+
+## Finance
+
+| English | Khmer |
+|---|---|
+| Finance | ហិរញ្ញវត្ថុ |
+| Invoice | វិក្កយបត្រ |
+| VAT invoice | វិក្កយបត្រអាករ |
+| Commercial invoice | វិក្កយបត្រពាណិជ្ជកម្ម |
+| Issue (an invoice) | ចេញ |
+| Customer | អតិថិជន |
+| Payment | ការទូទាត់ |
+| Reverse (a payment) | ត្រឡប់ |
+| Overdue | ហួសកំណត់ |
+| Balance | ប្រាក់នៅសល់ |
+| VAT | អតប |
+| Exchange rate | អត្រាប្តូរប្រាក់ |
+| Discount | បញ្ចុះតម្លៃ |
+| Products and services | ទំនិញ និងសេវា |
+
 ## 3. Organization
 
 | English | Khmer |

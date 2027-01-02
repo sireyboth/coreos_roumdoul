@@ -38,12 +38,13 @@ class AuditLogController extends Controller
         'requests' => ['request', 'employee_request', 'leave_type', 'leave_adjustment', 'request_type_setting'],
         'salary' => ['employee_salary', 'employee_pay_item', 'employee_pay_profile', 'employee_pay_group'],
         'payroll' => ['pay_run', 'payslip', 'pay_component', 'pay_group', 'payroll_policy', 'payroll_adjustment', 'statutory_rate', 'tax_exchange_rate'],
+        'finance' => ['invoice', 'invoice_payment', 'customer', 'finance_item', 'finance_setting'],
         'access' => ['user', 'role'],
         'company' => ['company', 'company_module_entitlement', 'subscription', 'support_access'],
     ];
 
     /** Areas that show money: hidden from anyone who can't see it elsewhere. */
-    private const MODULE_PERMISSION = ['salary' => 'salary.view', 'payroll' => 'payroll.view'];
+    private const MODULE_PERMISSION = ['salary' => 'salary.view', 'payroll' => 'payroll.view', 'finance' => 'invoices.view'];
 
     /** Never sent to the browser, even to an admin: secrets and their hashes. */
     private const SECRET_KEYS = '/password|token|secret|remember/i';

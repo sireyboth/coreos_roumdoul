@@ -140,7 +140,8 @@ class AuditLogger
         } elseif ($employeeId = self::employeeIdFor($subject)) {
             $label = Employee::query()->withoutGlobalScopes()->find($employeeId)?->name;
         } else {
-            $label = $attributes['name'] ?? $attributes['title'] ?? $attributes['code'] ?? null;
+            $label = $attributes['name'] ?? $attributes['title'] ?? $attributes['code']
+                ?? $attributes['number'] ?? $attributes['name_en'] ?? $attributes['name_km'] ?? null;
         }
 
         return $label ? Str::limit((string) $label, 250) : null;

@@ -4,7 +4,7 @@ How to use CoreOS Roumdoul (shown on screen as "Business OS"). Menu names and bu
 
 ## Overview
 
-An HR system for companies in Cambodia: staff records, work schedules, attendance scanning, leave and requests, holidays and payroll.
+An HR and business system for companies in Cambodia: staff records, work schedules, attendance scanning, leave and requests, holidays, payroll and customer invoices.
 
 Sidebar groups (you only see what your role allows):
 
@@ -13,13 +13,14 @@ Sidebar groups (you only see what your role allows):
 - **Leave**: "Leave & Requests", "Leave Policy".
 - **Schedules**: "Calendar", "Work Schedules", "Holidays".
 - **Payroll**: "Pay Runs", "Adjustments", "Payroll Settings".
+- **Finance**: "Finance Overview", "Invoices", "Payments", "Customers", "Products & Services", "Finance Settings".
 - **People**: "Employees", "ID Cards", "Birthdays".
 - **Organization**: "Branches", "Departments", "Teams", "Work Locations".
 - **Access**: "Users", "Roles", "Activity Log", "Telegram".
 
-The menu has two parts. The dark strip on the left shows the groups (e.g. "Payroll"); click one to see its pages beside it. Looking at another group does not leave the page you are on; a small dot marks the group you are in. "Overview" has only one page, so it opens the Dashboard straight away. On a computer, the button at the top of the page list ("Minimize menu") hides the page list and leaves only the groups; click "Expand menu" or any group to bring it back. "Modules" at the bottom folds out to show which modules the company has. These choices are remembered on that device. On a phone the menu always opens in full.
+The menu has two parts. The dark strip on the left shows the groups (e.g. "Payroll"); click one to see its pages beside it. A small dot marks the group you are in. On a computer, "Minimize menu" hides the page list; "Expand menu" or any group brings it back. "Modules" at the bottom folds out to show which modules the company has. On a phone the menu always opens in full.
 
-Some areas depend on your plan: Attendance, Leave & Requests and Leave Policy need the attendance module; the Payroll group needs the payroll module; ID Cards needs the ID cards module. The "Help" button (this help assistant) needs the help assistant module and a paid plan; it isn't available during the free trial. The "Modules" list in the sidebar shows which are on (green dot) or locked. If a menu item is missing, your role doesn't include it or your plan doesn't have that module.
+Some areas depend on your plan: Attendance, Leave & Requests and Leave Policy need the attendance module; the Payroll group needs the payroll module; the Finance group needs the finance module; ID Cards needs the ID cards module. The "Help" button (this help assistant) needs the help assistant module and a paid plan; it isn't available during the free trial. The "Modules" list in the sidebar shows which are on (green dot) or locked. If a menu item is missing, your role doesn't include it or your plan doesn't have that module.
 
 Your profile is opened from your avatar or name card. "Sign out" is the icon under your avatar at the bottom of the dark strip. The top bar on every page holds the language switch (ខ្មែរ / EN; on phones one small button that switches to the other language) and the sun/moon icon that switches light and dark mode.
 
@@ -131,7 +132,7 @@ Each leave type has a code (AL, SL, SP, ML, PL, UL by default) shown wherever at
 
 "Staff can ask for past days" is off by default, so staff can only ask for leave starting today or later; it is on for Sick leave, which is often reported after the sick day. When it's off, past days are greyed out in the phone app and a request for a past day is refused with "You can't ask for leave on a past date". Someone recording leave for another person (HR) can always choose past days.
 
-"Most days per request" limits one request only; someone can still send several. "Most days per month" (empty = no limit) caps the days of that type a person can take in one calendar month, counting waiting and approved leave (a half day = 0.5; a request across two months counts in each). Staff asking for themselves can't go over it, including managers asking for their own leave. Someone recording leave for another person can go over it for a special case, but must give a reason. The approver then sees "Over the monthly limit" on the request. Going over doesn't change pay: the days are paid like any leave of that type, and the approver can still untick paid days. Days earned month by month build up during the year, so without this limit someone can take several saved days in one month.
+"Most days per request" limits one request only; someone can still send several. "Most days per month" (empty = no limit) caps the days of that type a person can take in one calendar month, counting waiting and approved leave (a half day = 0.5; a request across two months counts in each). Nobody can go over it for themselves, managers included. Someone recording leave for another person can, but must give a reason; the approver then sees "Over the monthly limit". Going over doesn't change pay.
 
 **Late arrival / Early leave** card: "Staff can ask for it", whether excused time is paid or unpaid, and "Most per person per month" (default 3).
 
@@ -198,7 +199,7 @@ Your balances show on "My requests", in whole and half days: leave is asked for 
 
 ### Calendar, profile and notifications
 
-"Calendar" → "My month" shows work days and times, holidays, days off, leave and how each day went, with the Khmer lunar date and Sil days. "Agenda" lists just the days something happens. Your one-off shifts are on Employees → "Roster".
+"Calendar" → "My month" shows work days and times, holidays, days off, leave and how each day went, with the Khmer lunar date and Sil days. Your one-off shifts are on Employees → "Roster".
 
 "Profile": change your name, email, nickname and phone number under "Account details" (nickname and phone only for people linked to an employee record; the phone shows to colleagues and on your ID card), and your password under "Change password" (needs your current password). In the phone app: Profile → the gear (Settings) → "Edit profile" changes your photo, nickname, phone number and email (replacing an email you sign in with asks for your current password); your full name comes from your employee record, so ask HR to correct it. "Change password" is in the same Settings list. With payroll on, staff linked to an employee record also see "My pay": their current salary and their payslips (newest first). Amounts start hidden; the eye button shows them. Click a payslip to see each line. Only approved or paid pay runs appear there, and no permission is needed: everyone sees only their own pay.
 
@@ -206,9 +207,9 @@ The bell shows notifications (requests, approvals, birthdays). "Turn on notifica
 
 ### Top Employees
 
-"Top Employees" (under Attendance) ranks everyone on one month of attendance. Score out of 100: 60 points for coming to work (days they came ÷ days they were scheduled) and 40 points for being on time (days they arrived on time ÷ days they came). Approved leave, holidays and days off never count against anyone; a late arrival approved in advance is judged against the approved time; today only counts once it is over. Days filled in by automatic attendance (schedules with auto attendance, e.g. top management) are left out, since nobody scanned — someone on automatic attendance all month is not ranked. To be ranked someone needs at least 5 scheduled work days in the month; people who have left are not ranked. Equal scores: more days at work comes first, then fewer late minutes.
+"Top Employees" (under Attendance) ranks everyone on one month of attendance. Score out of 100: 60 points for coming to work (days they came ÷ days they were scheduled) and 40 points for being on time (days they arrived on time ÷ days they came). Approved leave, holidays and days off never count against anyone; a late arrival approved in advance is judged against the approved time; today only counts once it is over. Days filled in by automatic attendance are left out. To be ranked someone needs at least 5 scheduled work days in the month; people who have left are not ranked. Equal scores: more days at work comes first, then fewer late minutes.
 
-Everyone sees the Top 10 (a podium for the first three) and their own place ("#5 of 14") with their own numbers — never anyone else's absences or late minutes. Managers with attendance management also see "Everyone": the full list with each person's days and late minutes, for the branches they can see. Pick a month with the arrows (the current month counts the days finished so far) and, with several branches, rank one branch on its own.
+Everyone sees the Top 10 and their own place ("#5 of 14") with their own numbers — never anyone else's absences or late minutes. Managers with attendance management also see "Everyone": the full list with each person's days and late minutes, for the branches they can see. Pick a month with the arrows and, with several branches, one branch on its own.
 
 ## Every day (managers and HR)
 
@@ -248,11 +249,11 @@ To record leave for someone else (e.g. a sick call), use "New request", pick the
 
 ### Report and export
 
-**Sharing an exported file from a phone or tablet**: after "Export" (Excel, CSV, and the PDF reports for attendance and payroll, including bank files), an ID card or "Download QR", a "Your file is ready" sheet opens with "Share" (Telegram, Mail and other apps on the phone) and "Download". If the browser can't share that kind of file, it downloads straight away. Computers always download. Payroll and bank files show a reminder to check who they are sent to. The employee list and import templates are download only.
+**Sharing an exported file from a phone or tablet**: after "Export" (Excel, CSV, and the PDF reports for attendance and payroll, including bank files), an ID card or "Download QR", a "Your file is ready" sheet opens with "Share" (Telegram, Mail and other apps on the phone) and "Download". Computers always download; so do the employee list and import templates.
 
-"Attendance" → "Report": a month or date range, with tiles for late rate, absence rate, missed scans and leave days, and a calendar grid (P present on time, L late, E left early, LE late and left early, M missed a scan, A absent, ½ half-day leave, W worked a day off, H holiday, OFF day off). Leave shows each leave type's own code and colour (AL annual, SL sick, UL unpaid…; a type without a code shows LV), and unpaid leave is red. A day with scans but no schedule (e.g. a new starter whose schedule starts later) shows W, never blank; a blank day is still to come, or has no schedule and no scans. If a new employee's first days show W instead of P/L, their schedule's "From" date is later than their first day: edit the assignment on their page → "Schedules". The screen, Excel and PDF show the same codes, and a "Customize codes" link opens "Status Codes". "Late detail" ranks lateness and absences: tick what to show (Late, Early leave, Missed scan, Absent, Leave), or "All days" to list every day up to today (click a name to open that person's days). The table shows each person's leave days by leave type. Its "Excel" and "PDF" buttons export what is shown.
+"Attendance" → "Report": a month or date range, with tiles for late rate, absence rate, missed scans and leave days, and a calendar grid (P present on time, L late, E left early, LE late and left early, M missed a scan, A absent, ½ half-day leave, W worked a day off, H holiday, OFF day off). Leave shows each leave type's own code and colour (AL annual, SL sick, UL unpaid…; a type without a code shows LV), and unpaid leave is red. A day with scans but no schedule (e.g. a new starter whose schedule starts later) shows W, never blank; a blank day is still to come, or has no schedule and no scans. If a new employee's first days show W instead of P/L, their schedule starts too late: edit it on their page → "Schedules". The screen, Excel and PDF show the same codes, and a "Customize codes" link opens "Status Codes". "Late detail" ranks lateness and absences: tick what to show (Late, Early leave, Missed scan, Absent, Leave), or "All days" to list every day up to today (click a name to open that person's days). The table shows each person's leave days by leave type. Its "Excel" and "PDF" buttons export what is shown.
 
-Attendance → "Status Codes" (people who manage attendance): how every status looks, in one place — the report, the calendars, the attendance list, Excel and PDF all follow it. Each day status (Present, Late, Left early, Late and left early, Missed a scan, Absent, Worked on a day off, Holiday, Day off) and each leave type has a "Code" (up to 3 letters or numbers, Khmer too), a "Background" colour, a "Text" colour ("Auto" matches the background) and "Bold". The preview at the top shows them all. One code means one thing: two statuses or leave types can't share a code. Only the look changes — a day is still late or absent because of its scans and schedule, and totals and payroll stay the same. "Reset to default" brings back P, L, E… and AL, SL… in their usual colours.
+Attendance → "Status Codes" (people who manage attendance): how every status looks, in one place — the report, the calendars, the attendance list, Excel and PDF all follow it. Each day status (Present, Late, Left early, Late and left early, Missed a scan, Absent, Worked on a day off, Holiday, Day off) and each leave type has a "Code" (up to 3 letters or numbers, Khmer too), a "Background" colour, a "Text" colour ("Auto" matches the background) and "Bold". The preview at the top shows them all. One code means one thing: two statuses or leave types can't share a code. Only the look changes, not totals or payroll. "Reset to default" brings back P, L, E… and AL, SL… in their usual colours.
 
 "Export" → "Excel workbook" (choose columns, optional Calendar and Charts sheets) or "PDF report". Every employee gets a row for every date in the range, including leave, holidays and missed days. Up to 366 days.
 
@@ -262,7 +263,7 @@ Attendance → "Status Codes" (people who manage attendance): how every status l
 
 **Mark a day off**: click the day → optional reason → "Mark as day off". Not on holidays, leave days, roster days or locked months. "Remove this day off" undoes it.
 
-**Overtime for one person on one day** (people who manage the roster): click the day → the "Overtime for … this day" box → pick the "Work schedule", optional "Note" → "Add overtime". It saves the same one-day roster change as Employees → "Roster", just faster. On a day off, holiday or a day with nothing planned, the list shows Overtime-only schedules: every hour worked counts as overtime. On a work day whose usual schedule has overtime off, it shows schedules with hours (only extra time is overtime) and Overtime-only ones (the whole day is overtime, at the day-off rate, on top of a monthly salary). The box doesn't show on a work day that already counts overtime, on a personal day off or on leave. If the list is empty, create the right schedule in Work Schedules first. The line under the list says whether a manager must approve the overtime. "Remove overtime" (it asks first) takes it off the roster again. A day with overtime on the roster has a small violet dot in its bottom-left corner, in both Team and Individual ("Overtime planned" in the legend).
+**Overtime for one person on one day** (people who manage the roster): click the day → the "Overtime for … this day" box → pick the "Work schedule", optional "Note" → "Add overtime". It saves a one-day roster change. With an Overtime-only schedule every hour worked is overtime (on a work day: at the day-off rate, on top of a monthly salary); with a schedule with hours only the extra time is. The box doesn't show on a work day that already counts overtime, on a personal day off or on leave. If the list is empty, create the right schedule in Work Schedules first. "Remove overtime" (it asks first) takes it off the roster again. A small violet dot marks a day with overtime planned.
 
 **Add days off for many people** (header button "Add days off", people who manage the roster): pick employees (search, "Select everyone"), "From"/"To" (same date for one day, up to 31 days), an optional reason. The preview says how many days off will be added and what is skipped: people already off that day, people on the roster that day, holidays, people who have left, and days already paid. Then "Add N days off". Each person gets a normal day off, removable one by one from the day. A locked month is refused. If the whole company is off, add a holiday instead.
 
@@ -272,13 +273,27 @@ Employees → "Roster". A roster entry makes someone follow another schedule on 
 
 "Add to roster": pick "Employees", "Work schedule", optional "Work location", "Dates" (quick buttons or From/To), "Days of the week", "Skip public holidays" (on by default), then "Add N roster days". Limits: 93 days, 100 employees and 3,000 entries at once. Existing entries aren't overwritten.
 
+### Invoices (Finance)
+
+Invoices to your company's own customers. Needs the finance module and Finance rights in "Roles" (company-admin has them).
+
+1. **Finance Settings** first: "Company details" (logo, VAT TIN); "Tax and numbering" (VAT and exchange rates, due days, numbers); "Invoice design" (A4 or 80 mm receipt, colour, language, which details print).
+2. Save people or companies in "Customers" and regular items with prices in "Products & Services" (both optional to do first).
+3. "Invoices" → "New invoice": type (VAT or commercial), customer, dates, USD or KHR, items, discounts. Totals are worked out for you. "Save draft", or "Save and issue".
+
+A **draft** has no number and can be edited or deleted. **Issuing** gives the next number and locks the invoice for good. A mistake on an issued invoice: cancel it with a reason and make a new one; its number is never used again. An invoice with payments can't be cancelled until they are reversed.
+
+**Payments**: open the invoice → "Record payment": amount, USD or KHR, method, date, and any tax the customer withheld. Part payments are fine; more than the balance is refused. A payment is never edited or deleted: use "Reverse" with a reason, then record it again. Invoices past their due date show "Overdue".
+
+"Print or PDF" (also on each list row) prints or saves it. The QR code opens the invoice for signed-in staff who may see it; customers can't open it. "Finance Overview" shows invoiced, received, outstanding and overdue, for USD and KHR separately.
+
 ### Telegram groups
 
-Access → "Telegram" (company-admin): posts to your company's own Telegram groups — up to 20, e.g. one management group for every branch and one HR group per branch. "Connect a group" first asks "Which branches?" ("All branches", or chosen branches), then opens Telegram — pick your group (you must be its admin); the bot says "Connected" in the group and the window closes by itself. The link works once and expires after 30 minutes. A post about an employee goes to every "All branches" group plus the groups for that employee's current branch; someone with no branch only reaches "All branches" groups.
+Access → "Telegram" (company-admin): posts to your company's own Telegram groups — up to 20, e.g. one management group for every branch and one HR group per branch. "Connect a group" first asks "Which branches?" ("All branches", or chosen branches), then opens Telegram — pick your group (you must be its admin); the bot says "Connected" in the group and the window closes by itself. The link expires after 30 minutes. A post about an employee goes to every "All branches" group plus the groups for that employee's current branch; someone with no branch only reaches "All branches" groups.
 
-"Manage" on a group sets: which branches it covers; "How much to show" — "Full card" (name, Khmer name, ID code, job title, department, branch) or "Name and branch" (for groups many people read); and what it gets: "New requests", "Approvals and rejections", "Late warnings". A new group starts with requests and decisions only — late warnings name who was late and on which days, so they're opt-in (and need late warnings turned on in Attendance). Posts never include pay, phone numbers, leave reasons or managers' remarks. An empty field (no ID code, no department …) is simply left out. Telegram has no roles: everyone in a group reads every post in it, so to let staff see some posts but not others, use separate groups. "Send test message" checks it works; "Disconnect" makes the bot leave. If the bot is removed from a group in Telegram, the link is dropped and company admins get a notification. If the page says "Telegram isn't set up yet", the system provider must add the bot first.
+"Manage" on a group sets: which branches it covers; "How much to show" — "Full card" (name, Khmer name, ID code, job title, department, branch) or "Name and branch" (for groups many people read); and what it gets: "New requests", "Approvals and rejections", "Late warnings". A new group starts with requests and decisions only — late warnings name who was late and on which days, so they're opt-in (and need late warnings turned on in Attendance). Posts never include pay, phone numbers, leave reasons or managers' remarks. Everyone in a group reads every post in it; use separate groups to separate them. "Send test message" checks it works; "Disconnect" makes the bot leave. If the bot is removed from a group in Telegram, the link is dropped and company admins get a notification. If the page says "Telegram isn't set up yet", the system provider must add the bot first.
 
-Telegram is only a copy of the news: everything is always in the app first. If Telegram is busy or down, posts wait and retry for up to 6 hours; late warnings that still fail are posted again by a later hourly run.
+Everything is always in the app first. If Telegram is down, posts retry for up to 6 hours.
 
 ### Audit Log
 

@@ -213,5 +213,22 @@
 
     "Only a deduction can be waived.": "អាចលើកលែងបានតែការកាត់ប្រាក់ប៉ុណ្ណោះ។",
     "Nothing was deducted on this line, so there is nothing to waive.": "បន្ទាត់នេះមិនមានការកាត់ប្រាក់ទេ ដូច្នេះគ្មានអ្វីត្រូវលើកលែងទេ។",
-    "A waiver must deduct less than the :amount the rule works out.": "ការលើកលែងត្រូវកាត់តិចជាង :amount ដែលច្បាប់គណនាបាន។"
+    "A waiver must deduct less than the :amount the rule works out.": "ការលើកលែងត្រូវកាត់តិចជាង :amount ដែលច្បាប់គណនាបាន។",
+    "The next number can only go up. It is :number now.": "លេខបន្ទាប់អាចឡើងបានតែប៉ុណ្ណោះ។ ឥឡូវនេះគឺ :number។",
+    "Choose a customer.": "សូមជ្រើសរើសអតិថិជន។",
+    "The total is too large.": "ចំនួនសរុបធំពេក។",
+    "The total must be more than zero.": "ចំនួនសរុបត្រូវតែធំជាងសូន្យ។",
+    "Only an issued invoice can be cancelled.": "អាចលុបចោលបានតែវិក្កយបត្រដែលបានចេញរួច។",
+    "This invoice has payments. Reverse them first, then cancel it.": "វិក្កយបត្រនេះមានការទូទាត់។ សូមត្រឡប់ការទូទាត់ជាមុន រួចទើបលុបចោលវិក្កយបត្រ។",
+    "This invoice is already issued, so it can't be changed or deleted.": "វិក្កយបត្រនេះបានចេញរួចហើយ ដូច្នេះមិនអាចកែប្រែ ឬលុបបានទេ។",
+    "A product or service on this invoice no longer exists.": "ទំនិញ ឬសេវាមួយក្នុងវិក្កយបត្រនេះលែងមានហើយ។",
+    "Payments can only be added to an issued invoice that is not fully paid.": "អាចបន្ថែមការទូទាត់បានតែលើវិក្កយបត្រដែលបានចេញ និងមិនទាន់បង់គ្រប់។",
+    "That is more than the balance of :balance.": "ចំនួននេះលើសពីប្រាក់នៅសល់ :balance។",
+    "Enter an amount.": "សូមបញ្ចូលចំនួនប្រាក់។",
+    "This payment is already reversed.": "ការទូទាត់នេះត្រូវបានត្រឡប់រួចហើយ។",
+    "A discount can't be more than 100%.": "ការបញ្ចុះតម្លៃមិនអាចលើស 100% ទេ។",
+    "Choose a branch you can use.": "សូមជ្រើសរើសសាខាដែលអ្នកអាចប្រើបាន។",
+    "This customer has invoices, so it can't be deleted. Hide it instead.": "អតិថិជននេះមានវិក្កយបត្រ ដូច្នេះមិនអាចលុបបានទេ។ សូមលាក់ជំនួសវិញ។",
+    "Use only capital letters A to Z, digits and dashes.": "សូមប្រើតែអក្សរធំ A ដល់ Z លេខ និងសញ្ញា - ប៉ុណ្ណោះ។",
+    "Draft invoice": "សេចក្តីព្រាងវិក្កយបត្រ"
 }

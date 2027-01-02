@@ -1,5 +1,11 @@
 import {
+  Banknote,
   Building2,
+  ContactRound,
+  Package,
+  ReceiptText,
+  ChartNoAxesCombined,
+  Settings2,
   Cake,
   CalendarClock,
   CalendarDays,
@@ -41,7 +47,7 @@ export type NavItem = {
   hidden?: boolean;
 };
 
-export type NavGroupId = "overview" | "attendance" | "leave" | "schedules" | "payroll" | "people" | "organization" | "access";
+export type NavGroupId = "overview" | "attendance" | "leave" | "schedules" | "payroll" | "finance" | "people" | "organization" | "access";
 
 export type NavGroup = {
   id: NavGroupId;
@@ -103,6 +109,19 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard/payroll", label: "Pay Runs", icon: Wallet, tone: "from-emerald-500 to-green-600", permission: "payroll.view", module: "payroll" },
       { href: "/dashboard/payroll/adjustments", label: "Adjustments", icon: HandCoins, tone: "from-amber-500 to-yellow-500", permission: "payroll.view", module: "payroll" },
       { href: "/dashboard/payroll/settings", label: "Payroll Settings", icon: SlidersHorizontal, tone: "from-slate-500 to-slate-700", permission: "payroll.manage", module: "payroll" },
+    ],
+  },
+  {
+    id: "finance",
+    label: "Finance",
+    icon: ReceiptText,
+    items: [
+      { href: "/dashboard/finance", label: "Finance Overview", icon: ChartNoAxesCombined, tone: "from-sky-500 to-indigo-500", permission: "finance_reports.view", module: "finance" },
+      { href: "/dashboard/finance/invoices", label: "Invoices", icon: ReceiptText, tone: "from-indigo-500 to-violet-500", permission: "invoices.view", module: "finance" },
+      { href: "/dashboard/finance/payments", label: "Payments", icon: Banknote, tone: "from-emerald-500 to-green-600", permission: "invoice_payments.view", module: "finance" },
+      { href: "/dashboard/finance/customers", label: "Customers", icon: ContactRound, tone: "from-cyan-500 to-sky-500", permission: "customers.view", module: "finance" },
+      { href: "/dashboard/finance/items", label: "Products & Services", icon: Package, tone: "from-amber-500 to-orange-500", permission: "finance_items.view", module: "finance" },
+      { href: "/dashboard/finance/settings", label: "Finance Settings", icon: Settings2, tone: "from-slate-500 to-slate-700", permission: "finance_settings.view", module: "finance" },
     ],
   },
   {

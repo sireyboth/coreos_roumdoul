@@ -14,6 +14,7 @@ import {
   Lock,
   PanelLeftClose,
   PanelLeftOpen,
+  ReceiptText,
   ShoppingCart,
   UserCog,
   Warehouse,
@@ -37,13 +38,14 @@ const MODULES: Record<string, LucideIcon> = {
   attendance: Clock,
   hr: UserCog,
   payroll: Calculator,
+  finance: ReceiptText,
   pos: ShoppingCart,
   inventory: Warehouse,
   crm: Contact,
   accounting: Calculator,
 };
 
-const MODULE_KEYS = ["attendance", "hr", "payroll", "pos", "inventory", "crm", "accounting"] as const;
+const MODULE_KEYS = ["attendance", "hr", "payroll", "finance", "pos", "inventory", "crm", "accounting"] as const;
 type ModuleKey = (typeof MODULE_KEYS)[number];
 const isModuleKey = (key: string): key is ModuleKey => (MODULE_KEYS as readonly string[]).includes(key);
 

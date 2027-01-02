@@ -60,4 +60,5 @@ Route::middleware(['auth:sanctum', EnsureCompanyIsActive::class, CatchUpAttendan
     require __DIR__.'/api/attendance.php';
     require __DIR__.'/api/requests.php';
     require __DIR__.'/api/telegram.php';
+    require __DIR__.'/api/finance.php';
 });

@@ -103,6 +103,12 @@ export type DataTableProps<T> = {
   pageSizeOptions?: number[];
   defaultPageSize?: number;
   /**
+   * `data` is one page the server already searched, filtered and sorted. The
+   * table then shows every row as it came, without its own search, sort or
+   * paging: the page using it draws those and asks the server.
+   */
+  serverPaged?: boolean;
+  /**
    * Draws the current page's rows yourself (e.g. a card grid) instead of the
    * table / phone cards. Search, filters, sort, paging and the bulk bar still
    * come from the table. `checkbox` is null when there are no bulk actions.
@@ -162,6 +168,7 @@ export function DataTable<T>({
   initialFilters,
   pageSizeOptions = [10, 25, 50],
   defaultPageSize,
+  serverPaged = false,
   renderRows,
 }: DataTableProps<T>) {
   const t = useT();
@@ -217,7 +224,7 @@ export function DataTable<T>({
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const start = (currentPage - 1) * pageSize;
-  const pageRows = rows.slice(start, start + pageSize);
+  const pageRows = serverPaged ? rows : rows.slice(start, start + pageSize);
 
   // Looked up in `data`, so rows that disappear on a reload drop out of the selection by themselves.
   const selectedRows = bulkActions && data ? data.filter((row) => selectedIds.has(getRowId(row))) : [];
@@ -314,7 +321,7 @@ export function DataTable<T>({
 
   const primaryColumn = columns.find((column) => column.primary) ?? columns[0];
   const cardColumns = columns.filter((column) => column !== primaryColumn && !column.hideOnMobile);
-  const showToolbar = Boolean(data && data.length > 0);
+  const showToolbar = Boolean(!serverPaged && data && data.length > 0);
 
   if (data !== null && data.length === 0) {
     return <EmptyState {...emptyState} />;
@@ -529,8 +536,11 @@ export function DataTable<T>({
                       </TableCell>
                     ))}
                     {rowActions && (
-                      <TableCell className={cn("text-right", PIN_BODY, PIN_RIGHT_EDGE)} onClick={(e) => e.stopPropagation()}>
-                        <div className="flex justify-end gap-2">{rowActions(row)}</div>
+                      <TableCell className={cn("text-right", PIN_BODY, PIN_RIGHT_EDGE)}>
+                        {/* Only the buttons keep the click: the empty space beside them still opens the row. */}
+                        <div className="ml-auto flex w-fit justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                          {rowActions(row)}
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>
@@ -568,11 +578,10 @@ export function DataTable<T>({
                 </dl>
                 {/* A row with no actions (e.g. an already reviewed request) gets no empty footer. */}
                 {rowActions?.(row) != null && (
-                  <div
-                    className="mt-3 flex flex-wrap justify-end gap-2 border-t border-border pt-3"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {rowActions(row)}
+                  <div className="mt-3 border-t border-border pt-3">
+                    <div className="ml-auto flex w-fit flex-wrap justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+                      {rowActions(row)}
+                    </div>
                   </div>
                 )}
               </li>
@@ -581,6 +590,7 @@ export function DataTable<T>({
           </>
           )}
 
+          {!serverPaged && (
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
             <p>
               {t("common.table.showing", { from: start + 1, to: Math.min(start + pageSize, rows.length), total: rows.length })}
@@ -627,6 +637,7 @@ export function DataTable<T>({
               </Button>
             </div>
           </div>
+          )}
         </>
       )}
     </div>

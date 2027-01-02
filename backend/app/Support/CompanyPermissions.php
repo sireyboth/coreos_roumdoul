@@ -22,6 +22,9 @@ class CompanyPermissions
         // Leave and other requests: .view to send your own, .manage to approve
         // for the branches you cover. leave_policies: leave types and balances.
         'requests', 'leave_policies',
+        // Finance. Writing an invoice, giving it its number and cancelling it
+        // are separate rights (see EXTRA), and so are money in and money undone.
+        'customers', 'finance_items', 'invoices', 'invoice_payments', 'finance_settings',
     ];
 
     /**
@@ -35,8 +38,9 @@ class CompanyPermissions
      * attendance it came from. Without it they see only lines and amounts.
      * Its own area, not a payroll extra: payroll extras switch on payroll.view,
      * which would open everyone's pay runs.
+     * "finance_reports.view": the Finance overview (invoiced, received, owed).
      */
-    public const STANDALONE = ['company.manage', 'dashboard.view', 'audit.view', 'payslip_details.view'];
+    public const STANDALONE = ['company.manage', 'dashboard.view', 'audit.view', 'payslip_details.view', 'finance_reports.view'];
 
     /**
      * Extra permissions of a resource, beyond .view and .manage.
@@ -44,8 +48,15 @@ class CompanyPermissions
      * runs (payroll.manage) while only a manager signs them off.
      * requests.set_pay: when approving leave, choose which days are paid —
      * apart from requests.manage, so a line manager can't pay their own team.
+     * finance_settings.templates: how invoices look, without the tax and numbering rules.
      */
-    public const EXTRA = ['payroll' => ['payroll.approve'], 'requests' => ['requests.set_pay']];
+    public const EXTRA = [
+        'payroll' => ['payroll.approve'],
+        'requests' => ['requests.set_pay'],
+        'invoices' => ['invoices.issue', 'invoices.cancel'],
+        'invoice_payments' => ['invoice_payments.reverse'],
+        'finance_settings' => ['finance_settings.templates'],
+    ];
 
     /**
      * All permission strings that exist, e.g. "branches.view", "branches.manage".
@@ -78,6 +89,7 @@ class CompanyPermissions
             ['resource' => 'company', 'permissions' => ['company.manage']],
             ['resource' => 'audit', 'permissions' => ['audit.view']],
             ['resource' => 'payslip_details', 'permissions' => ['payslip_details.view']],
+            ['resource' => 'finance_reports', 'permissions' => ['finance_reports.view']],
         ];
 
         foreach (self::RESOURCES as $resource) {

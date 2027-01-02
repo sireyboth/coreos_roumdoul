@@ -13,6 +13,7 @@ class ModuleSeeder extends Seeder
             ['code' => 'attendance', 'name' => 'Attendance', 'description' => 'Check-in/out, shifts, leave, overtime.'],
             ['code' => 'hr', 'name' => 'HR', 'description' => 'Employee lifecycle and records.'],
             ['code' => 'payroll', 'name' => 'Payroll', 'description' => 'Payroll calculation and payslips.'],
+            ['code' => 'finance', 'name' => 'Finance', 'description' => 'Customers, invoices and payments received.'],
             ['code' => 'pos', 'name' => 'POS', 'description' => 'Point of sale.'],
             ['code' => 'inventory', 'name' => 'Inventory', 'description' => 'Stock and warehouse management.'],
             ['code' => 'crm', 'name' => 'CRM', 'description' => 'Customers and sales pipeline.'],

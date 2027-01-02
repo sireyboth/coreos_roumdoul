@@ -14,6 +14,7 @@ import { org } from "./org";
 import { access } from "./access";
 import { payroll } from "./payroll";
 import { payrollSetup } from "./payrollSetup";
+import { finance } from "./finance";
 import { docs } from "./docs";
 import { app } from "./app";
 import { common } from "./common";
@@ -32,6 +33,7 @@ export const en = {
   access,
   payroll,
   payrollSetup,
+  finance,
   docs,
   app,
   home,

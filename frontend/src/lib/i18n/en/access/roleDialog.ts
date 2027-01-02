@@ -39,6 +39,7 @@ export const roleDialog = {
     time: "Time & attendance",
     requests: "Requests & leave",
     pay: "Pay",
+    finance: "Finance",
     other: "Other",
   },
   level: {
@@ -49,6 +50,10 @@ export const roleDialog = {
   extra: {
     approve: "Approve",
     set_pay: "Choose paid days",
+    issue: "Issue",
+    cancel: "Cancel",
+    reverse: "Reverse",
+    templates: "Invoice design",
   },
   // One row per area of the system: its name and what access to it means.
   area: {
@@ -70,6 +75,12 @@ export const roleDialog = {
     leave_policies: { name: "Leave policy", hint: "Leave types and balances." },
     salary: { name: "Salaries", hint: "Each employee's pay, tax details and allowances." },
     payroll: { name: "Payroll", hint: "Manage: prepare pay runs, settings, adjustments. Approve: sign runs off." },
+    finance_reports: { name: "Finance overview", hint: "Totals of what was invoiced, received and is still owed." },
+    invoices: { name: "Invoices", hint: "Manage: write and edit drafts. Issue: give the number. Cancel: cancel an issued invoice." },
+    invoice_payments: { name: "Invoice payments", hint: "Manage: record money received. Reverse: undo a wrong payment." },
+    customers: { name: "Customers", hint: "The people and companies you bill." },
+    finance_items: { name: "Products and services", hint: "Saved items to put on an invoice." },
+    finance_settings: { name: "Finance settings", hint: "Manage: company details, tax and numbering. Invoice design: template, colour and what is printed." },
     payslip_details: {
       name: "Own payslip details",
       hint: "On their own payslip: how each line was worked out, the days behind each deduction, and attendance. No access: lines and amounts only.",

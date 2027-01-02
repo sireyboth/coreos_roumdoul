@@ -11,6 +11,7 @@ export * from "./attendance";
 export * from "./requests";
 export * from "./payroll";
 export * from "./telegram";
+export * from "./finance";
 
 import { accountApi } from "./account";
 import { organizationApi } from "./organization";
@@ -20,6 +21,7 @@ import { attendanceApi } from "./attendance";
 import { requestsApi } from "./requests";
 import { payrollApi } from "./payroll";
 import { telegramApi } from "./telegram";
+import { financeApi } from "./finance";
 
 export const api = {
   ...accountApi,
@@ -30,4 +32,5 @@ export const api = {
   ...requestsApi,
   ...payrollApi,
   ...telegramApi,
+  ...financeApi,
 };

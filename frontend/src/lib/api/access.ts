@@ -4,7 +4,7 @@ import { request } from "./client";
 import type { Paginated } from "./client";
 
 /** Areas of the app the activity log groups events into. */
-export type AuditModule = "people" | "attendance" | "schedules" | "requests" | "salary" | "payroll" | "access" | "company";
+export type AuditModule = "people" | "attendance" | "schedules" | "requests" | "salary" | "payroll" | "finance" | "access" | "company";
 
 /** One line of the activity log: who did what, when, and from where. */
 export type AuditEntry = {

@@ -20,6 +20,9 @@ export const nav: Dictionary["nav"] = {
   "/dashboard/branches": "សាខា",
   "/dashboard/teams": "ក្រុម",
   "/dashboard/payroll": "ប្រាក់បៀវត្សរ៍",
+  "/dashboard/finance": "ហិរញ្ញវត្ថុ",
+  "/dashboard/finance/invoices": "វិក្កយបត្រ",
+  "/dashboard/finance/items": "ទំនិញ",
   "/dashboard/audit": "កំណត់ហេតុសកម្មភាព",
   "/dashboard/telegram": "តេឡេក្រាម",
 };

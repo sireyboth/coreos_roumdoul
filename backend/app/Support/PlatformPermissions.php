@@ -15,7 +15,7 @@ class PlatformPermissions
     /** One per Filament resource; see RequiresPlatformPermission. */
     public const AREAS = [
         'companies', 'subscriptions', 'plans', 'modules', 'module_entitlements',
-        'feature_flags', 'statutory_rates', 'tax_exchange_rates', 'system_settings', 'audit_logs',
+        'feature_flags', 'statutory_rates', 'tax_exchange_rates', 'system_settings', 'audit_logs', 'invoice_templates',
     ];
 
     /** Opening a support session on a customer company: its own right, apart from editing companies. */
