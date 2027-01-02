@@ -224,7 +224,7 @@ export async function exportInvoices(filters: Record<string, string>): Promise<s
     columns: [
       { header: "Invoice number", value: (i) => i.number },
       { header: "Type", value: (i) => optionLabel(INVOICE_TYPES, i.type) },
-      { header: "Status", value: (i) => optionLabel(INVOICE_STATUSES, i.status) },
+      { header: "Status", value: (i) => [i.paid_before_cancelling, i.status].filter(Boolean).map((s) => optionLabel(INVOICE_STATUSES, s)).join(" + ") },
       { header: "Overdue", value: (i) => yesNo(i.is_overdue) },
       { header: "Issue date", value: (i) => i.issue_date, type: "date" },
       { header: "Due date", value: (i) => i.due_date, type: "date" },

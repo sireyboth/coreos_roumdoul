@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Ban, Banknote, Pencil, Printer, Send, Trash2, type LucideIcon } from "lucide-react";
+import { Banknote, Pencil, Printer, Send, Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { InvoiceDialog } from "@/components/dashboard/finance/invoice-dialog";
@@ -9,6 +9,7 @@ import { PaymentDialog } from "@/components/dashboard/finance/payment-dialog";
 import { printInvoice, ReasonDialog } from "@/components/dashboard/finance/shared";
 import { useMe } from "@/contexts/me-context";
 import { api, type Invoice, type InvoiceRow } from "@/lib/api";
+import { money } from "@/lib/finance/format";
 import { useT } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
 
@@ -37,7 +38,7 @@ export function InvoiceActions({
 
   const draft = invoice.status === "draft";
   const owed = invoice.status === "issued" || invoice.status === "partly_paid";
-  const untouched = Number(invoice.amount_paid) === 0 && Number(invoice.amount_withheld) === 0;
+  const received = Number(invoice.amount_paid) > 0;
 
   /** One at a time: a second press while the first is on its way does nothing. */
   async function run(work: () => Promise<void>) {
@@ -98,20 +99,18 @@ export function InvoiceActions({
         <Printer className={compact ? "size-3.5" : "size-4"} />
         {t("finance.detail.print")}
       </Button>
-      {draft && can("invoices.manage") && (
-        <>
-          {extra(Pencil, t("common.action.edit"), () => open("edit"))}
-          {extra(Trash2, t("common.action.delete"), remove, "destructive")}
-        </>
-      )}
-      {owed && untouched && can("invoices.cancel") && extra(Ban, t("finance.detail.cancel"), () => setDialog({ kind: "cancel" }), "destructive")}
+      {draft && can("invoices.manage") && extra(Pencil, t("common.action.edit"), () => open("edit"))}
+      {/* One button to be rid of an invoice: a draft is deleted, an issued one is cancelled and keeps its number. */}
+      {draft
+        ? can("invoices.manage") && extra(Trash2, t("common.action.delete"), remove, "destructive")
+        : invoice.status !== "cancelled" && can("invoices.cancel") && extra(Trash2, t("finance.detail.cancel"), () => setDialog({ kind: "cancel" }), "destructive")}
 
       {dialog?.kind === "edit" && <InvoiceDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSaved={onChanged} />}
       {dialog?.kind === "pay" && <PaymentDialog invoice={dialog.invoice} onClose={() => setDialog(null)} onSaved={onChanged} />}
       {dialog?.kind === "cancel" && (
         <ReasonDialog
           title={t("finance.detail.cancelTitle")}
-          description={t("finance.detail.cancelBody")}
+          description={received ? t("finance.detail.cancelPaidBody", { status: t(`finance.status.${invoice.status}`), amount: money(invoice.amount_paid, invoice.currency) }) : t("finance.detail.cancelBody")}
           action={t("finance.detail.cancel")}
           onClose={() => setDialog(null)}
           onConfirm={async (reason) => {

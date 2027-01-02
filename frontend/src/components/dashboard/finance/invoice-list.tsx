@@ -69,7 +69,7 @@ export function InvoiceList({ adding: startAdding = false }: { adding?: boolean 
       ),
     },
     { id: "customer", header: t("finance.word.customer"), cell: (invoice) => nameOf(lang, invoice.customer) },
-    { id: "status", header: t("common.field.status"), cell: (invoice) => <InvoiceStatusBadge status={invoice.status} overdue={invoice.is_overdue} /> },
+    { id: "status", header: t("common.field.status"), cell: (invoice) => <InvoiceStatusBadge invoice={invoice} /> },
     { id: "issue", header: t("finance.word.issueDate"), className: "tabular-nums", cell: (invoice) => shortDate(invoice.issue_date) },
     { id: "due", header: t("finance.word.dueDate"), className: "tabular-nums", cell: (invoice) => shortDate(invoice.due_date) },
     { id: "total", header: t("finance.word.total"), className: "text-right tabular-nums", cell: (invoice) => <span className="font-medium">{money(invoice.total, invoice.currency)}</span> },

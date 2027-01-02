@@ -51,7 +51,12 @@ export function InvoiceDetail({ invoice, print, onChanged, drawer = false }: { i
 
   return (
     <div className="flex flex-col gap-5">
-      {invoice.cancel_reason && <Alert variant="warning">{t("finance.detail.cancelledBecause", { reason: invoice.cancel_reason })}</Alert>}
+      {invoice.cancel_reason && (
+        <Alert variant="warning">
+          {t("finance.detail.cancelledBecause", { reason: invoice.cancel_reason })}
+          {Number(invoice.amount_paid) > 0 && <p className="mt-1">{t("finance.detail.cancelledPaid", { amount: money(invoice.amount_paid, invoice.currency) })}</p>}
+        </Alert>
+      )}
       {invoice.status === "paid" && (
         <Alert variant="success" title={lastPaid ? t("finance.detail.paidOn", { date: shortDate(lastPaid) }) : t("finance.detail.paidInFull")}>
           {[money(invoice.amount_paid, invoice.currency), ...new Set(counted.map((payment) => t(`finance.method.${payment.method}`)))].join(" · ")}
@@ -126,7 +131,7 @@ export function InvoiceDetail({ invoice, print, onChanged, drawer = false }: { i
       {reversing && (
         <ReasonDialog
           title={t("finance.detail.reverseTitle")}
-          description={t("finance.detail.reverseBody")}
+          description={t(invoice.status === "cancelled" ? "finance.detail.reverseCancelledBody" : "finance.detail.reverseBody")}
           action={t("finance.detail.reverse")}
           onClose={() => setReversing(null)}
           onConfirm={async (reason) => {

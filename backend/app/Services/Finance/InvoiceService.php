@@ -145,6 +145,10 @@ class InvoiceService
         });
     }
 
+    /**
+     * Also when it was paid: the money did come in, so its payments stay and still
+     * count as received. Giving it back is a reversal, before or after this.
+     */
     public function cancel(User $user, Invoice $invoice, string $reason): Invoice
     {
         return DB::transaction(function () use ($user, $invoice, $reason) {
@@ -152,9 +156,6 @@ class InvoiceService
 
             if ($invoice->isDraft() || $invoice->status === 'cancelled') {
                 throw ValidationException::withMessages(['invoice' => [__('Only an issued invoice can be cancelled.')]]);
-            }
-            if (Decimal::compare(Decimal::add($invoice->amount_paid, $invoice->amount_withheld), 0) !== 0) {
-                throw ValidationException::withMessages(['invoice' => [__('This invoice has payments. Reverse them first, then cancel it.')]]);
             }
 
             $invoice->update(['status' => 'cancelled', 'balance' => 0, 'cancelled_at' => now(), 'cancelled_by' => $user->id, 'cancel_reason' => $reason]);

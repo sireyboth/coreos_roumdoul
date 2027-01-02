@@ -27,7 +27,7 @@ export function InvoiceDrawer({ id, onClose, onChanged }: { id: number; onClose:
         <DialogHeader className="border-b border-border px-4 pt-2 pr-12 pb-3 sm:px-6 sm:pt-5 sm:pb-4">
           <DialogTitle className="flex flex-wrap items-center gap-2 text-lg font-semibold">
             {invoice ? (invoice.number ?? t("finance.invoices.noNumber")) : t("finance.word.invoice")}
-            {invoice && <InvoiceStatusBadge status={invoice.status} overdue={invoice.is_overdue} />}
+            {invoice && <InvoiceStatusBadge invoice={invoice} />}
           </DialogTitle>
           <DialogDescription>{invoice ? <InvoiceSubtitle invoice={invoice} /> : !error && t("common.message.loading")}</DialogDescription>
         </DialogHeader>

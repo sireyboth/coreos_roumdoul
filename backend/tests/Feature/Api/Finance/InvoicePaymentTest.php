@@ -38,11 +38,36 @@ class InvoicePaymentTest extends FinanceTestCase
         $this->getJson('/api/finance/dashboard')->assertJsonPath('received', '95.00')->assertJsonPath('withheld', '15.00')->assertJsonPath('invoiced', '110.00');
     }
 
+    public function test_a_paid_invoice_can_be_cancelled_and_keeps_its_payment(): void
+    {
+        $id = $this->issued()['id'];
+        $payment = $this->postJson("/api/finance/invoices/{$id}/payments", $this->payment(['amount' => '110']))->json('id');
+        $this->getJson("/api/finance/invoices/{$id}")->assertJsonPath('status', 'paid')->assertJsonPath('paid_before_cancelling', null);
+
+        $this->postJson("/api/finance/invoices/{$id}/cancel")->assertJsonValidationErrorFor('reason');
+        $this->postJson("/api/finance/invoices/{$id}/cancel", ['reason' => 'Wrong customer'])->assertOk();
+        $this->getJson("/api/finance/invoices/{$id}")->assertJsonPath('status', 'cancelled')->assertJsonPath('paid_before_cancelling', 'paid')
+            ->assertJsonPath('amount_paid', '110.00')->assertJsonPath('balance', '0.00')->assertJsonCount(1, 'payments');
+        $this->postJson("/api/finance/invoices/{$id}/payments", $this->payment(['amount' => '1']))->assertUnprocessable();
+
+        // The money is given back: nothing was kept, and the invoice must not be owed again.
+        $this->postJson("/api/finance/payments/{$payment}/reverse", ['reason' => 'Refunded'])->assertOk();
+        $this->getJson("/api/finance/invoices/{$id}")->assertJsonPath('status', 'cancelled')->assertJsonPath('paid_before_cancelling', null)
+            ->assertJsonPath('amount_paid', '0.00')->assertJsonPath('balance', '0.00');
+    }
+
+    public function test_a_part_paid_invoice_can_be_cancelled(): void
+    {
+        $id = $this->issued()['id'];
+        $this->postJson("/api/finance/invoices/{$id}/payments", $this->payment(['amount' => '40']))->assertSuccessful();
+        $this->postJson("/api/finance/invoices/{$id}/cancel", ['reason' => 'x'])->assertOk();
+        $this->getJson("/api/finance/invoices/{$id}")->assertJsonPath('status', 'cancelled')->assertJsonPath('paid_before_cancelling', 'partly_paid')->assertJsonPath('balance', '0.00');
+    }
+
     public function test_a_reversal_is_a_new_row_and_opens_the_invoice_again(): void
     {
         $id = $this->issued()['id'];
         $payment = $this->postJson("/api/finance/invoices/{$id}/payments", $this->payment(['amount' => '110']))->json('id');
-        $this->postJson("/api/finance/invoices/{$id}/cancel", ['reason' => 'x'])->assertUnprocessable();
 
         $this->postJson("/api/finance/payments/{$payment}/reverse")->assertJsonValidationErrorFor('reason');
         $reversal = $this->postJson("/api/finance/payments/{$payment}/reverse", ['reason' => 'Bounced'])->assertOk()->assertJsonPath('amount', '-110.00')->assertJsonPath('reverses_id', $payment)->json('id');

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToCompany;
+use App\Services\Finance\Decimal;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -152,6 +153,18 @@ class Invoice extends Model
     public function createdBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** What a cancelled invoice had been paid, and has not been given back: paid, partly_paid or null. */
+    public function paidBeforeCancelling(): ?string
+    {
+        $settled = Decimal::add($this->amount_paid, $this->amount_withheld);
+
+        return match (true) {
+            $this->status !== 'cancelled' || Decimal::compare($settled, 0) <= 0 => null,
+            Decimal::compare($settled, $this->total) >= 0 => 'paid',
+            default => 'partly_paid',
+        };
     }
 
     public function isDraft(): bool

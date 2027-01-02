@@ -110,6 +110,13 @@ class InvoicePaymentService
         $withheld = Decimal::money(Decimal::add(...$rows->pluck('withheld_amount')->all()), $invoice->currency);
         $balance = Decimal::money(Decimal::sub(Decimal::sub($invoice->total, $paid), $withheld), $invoice->currency);
 
+        // Money given back for a cancelled invoice doesn't make it owed again.
+        if ($invoice->status === 'cancelled') {
+            $invoice->update(['amount_paid' => $paid, 'amount_withheld' => $withheld]);
+
+            return;
+        }
+
         $invoice->update([
             'amount_paid' => $paid,
             'amount_withheld' => $withheld,

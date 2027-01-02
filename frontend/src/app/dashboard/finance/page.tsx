@@ -138,7 +138,7 @@ function RecentInvoices({ onChanged }: { onChanged: () => void }) {
                 <span className="min-w-32 font-medium">{invoice.number ?? t("finance.invoices.noNumber")}</span>
                 <span className="min-w-0 flex-1 truncate">{nameOf(lang, invoice.customer)}</span>
                 <span className="text-muted-foreground tabular-nums">{shortDate(invoice.issue_date)}</span>
-                <InvoiceStatusBadge status={invoice.status} overdue={invoice.is_overdue} />
+                <InvoiceStatusBadge invoice={invoice} />
                 <span className="min-w-24 text-right font-medium tabular-nums">{money(invoice.total, invoice.currency)}</span>
               </button>
             </li>

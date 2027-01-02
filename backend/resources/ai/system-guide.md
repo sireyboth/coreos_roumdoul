@@ -281,7 +281,7 @@ Invoices to your company's own customers. Needs the finance module and Finance r
 2. Save "Customers" and regular items with prices in "Products & Services" (optional).
 3. "Invoices" → "New invoice": type (VAT or commercial), customer, dates, USD or KHR, items, discounts. "Save draft", or "Save and issue".
 
-A **draft** has no number and can be edited or deleted. **Issuing** gives the next number and locks the invoice for good. A mistake on an issued invoice: cancel it with a reason and make a new one; its number is never used again. An invoice with payments can't be cancelled until they are reversed.
+A **draft** has no number and can be edited or deleted. **Issuing** gives the next number and locks the invoice for good. A mistake on an issued invoice: cancel it with a reason and make a new one; its number is never used again. Paid ones too ("Paid" + "Cancelled"); if refunded, also reverse the payment.
 
 **Payments**: open the invoice → "Record payment": amount, USD or KHR, method, date, and any tax the customer withheld. Part payments are fine; more than the balance is refused. Payments can't be edited: "Reverse" with a reason, then record it again. Past the due date shows "Overdue".
 

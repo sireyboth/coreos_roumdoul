@@ -31,7 +31,7 @@ export default function InvoicePage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-semibold tracking-tight">{invoice.number ?? t("finance.invoices.noNumber")}</h1>
-                <InvoiceStatusBadge status={invoice.status} overdue={invoice.is_overdue} />
+                <InvoiceStatusBadge invoice={invoice} />
               </div>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 <InvoiceSubtitle invoice={invoice} />

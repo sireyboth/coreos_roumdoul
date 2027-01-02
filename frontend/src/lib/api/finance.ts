@@ -112,6 +112,8 @@ export type InvoiceRow = {
   issue_date: string;
   due_date: string;
   is_overdue: boolean;
+  /** Only on a cancelled invoice whose money was not given back: shown beside "Cancelled". */
+  paid_before_cancelling: "paid" | "partly_paid" | null;
   branch_id: number | null;
   branch: string | null;
   customer: TwoNames & { id: number };

@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { api, type InvoiceStatus } from "@/lib/api";
+import { api, type InvoiceRow } from "@/lib/api";
 import { useT } from "@/lib/i18n";
 import { notifyError } from "@/lib/notify";
 import { printHtmlDocument } from "@/lib/pdf/print";
@@ -27,10 +27,11 @@ export const SELECT_CLASS =
 
 const STATUS_VARIANT = { draft: "secondary", issued: "info", partly_paid: "warning", paid: "success", cancelled: "outline" } as const;
 
-export function InvoiceStatusBadge({ status, overdue }: { status: InvoiceStatus; overdue?: boolean }) {
+export function InvoiceStatusBadge({ invoice: { status, is_overdue: overdue, paid_before_cancelling: paid } }: { invoice: Pick<InvoiceRow, "status" | "is_overdue" | "paid_before_cancelling"> }) {
   const t = useT();
   return (
     <span className="inline-flex flex-wrap gap-1">
+      {paid && <Badge variant={STATUS_VARIANT[paid]}>{t(`finance.status.${paid}`)}</Badge>}
       <Badge variant={STATUS_VARIANT[status]}>{t(`finance.status.${status}`)}</Badge>
       {overdue && <Badge variant="destructive">{t("finance.status.overdue")}</Badge>}
     </span>

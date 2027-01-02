@@ -153,6 +153,7 @@ class InvoiceController extends Controller
             'issue_date' => $invoice->issue_date->toDateString(),
             'due_date' => $invoice->due_date->toDateString(),
             'is_overdue' => $invoice->isOverdue($today),
+            'paid_before_cancelling' => $invoice->paidBeforeCancelling(),
             // An issued invoice shows the name it was issued to, even if the customer was renamed.
             'customer' => ['id' => $invoice->customer_id, ...collect($invoice->snapshot['customer'] ?? $invoice->customer->toArray())->only(['name_en', 'name_km'])],
             'branch' => $invoice->branch?->name,
