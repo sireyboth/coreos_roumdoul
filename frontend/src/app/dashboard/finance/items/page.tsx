@@ -6,11 +6,13 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { ExcelActions } from "@/components/dashboard/excel/excel-actions";
 import { ItemDialog } from "@/components/dashboard/finance/item-dialog";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { useMe } from "@/contexts/me-context";
 import { useApi } from "@/hooks/use-api";
 import { api, type FinanceItem } from "@/lib/api";
+import { exportFinanceItems, financeItemImport } from "@/lib/excel/specs/finance";
 import { bothNames, money, nameOf } from "@/lib/finance/format";
 import { useLang, useT } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
@@ -67,12 +69,15 @@ export default function FinanceItemsPage() {
           title={t("finance.items.title")}
           description={t("finance.items.description")}
           action={
-            canManage && (
-              <Button onClick={() => setEditing("new")}>
-                <Plus className="size-4" />
-                {t("finance.items.add")}
-              </Button>
-            )
+            <div className="flex flex-wrap gap-2">
+              <ExcelActions onExport={exportFinanceItems} importSpec={canManage ? financeItemImport : undefined} onImported={reload} />
+              {canManage && (
+                <Button onClick={() => setEditing("new")}>
+                  <Plus className="size-4" />
+                  {t("finance.items.add")}
+                </Button>
+              )}
+            </div>
           }
         />
         {error && <Alert variant="destructive">{error}</Alert>}

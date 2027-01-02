@@ -52,6 +52,17 @@ class InvoiceNumberer
         $counter->update(['next_number' => $next]);
     }
 
+    /** An old invoice brought its own number. If it follows the company's pattern, new ones carry on after it. */
+    public function claim(FinanceSetting $settings, int $year, string $number): void
+    {
+        $value = preg_match('/(\d{1,9})$/', $number, $match) ? (int) $match[1] : 0;
+
+        if ($value > 0 && $this->format($settings, $year, $value) === $number) {
+            $counter = $this->lock($settings, $year);
+            $counter->update(['next_number' => max($counter->next_number, $value + 1)]);
+        }
+    }
+
     private function lock(FinanceSetting $settings, int $year): InvoiceCounter
     {
         $key = ['company_id' => $settings->company_id, 'year' => $this->key($settings, $year)];

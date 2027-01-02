@@ -104,10 +104,13 @@ class InvoiceService
         });
     }
 
-    /** Recalculates, takes the next number and freezes the invoice, all or nothing. */
-    public function issue(User $user, Invoice $invoice): Invoice
+    /**
+     * Recalculates, takes the next number and freezes the invoice, all or nothing.
+     * $number: only for an old invoice that already has one (InvoiceImporter).
+     */
+    public function issue(User $user, Invoice $invoice, ?string $number = null, ?string $reason = null): Invoice
     {
-        return DB::transaction(function () use ($user, $invoice) {
+        return DB::transaction(function () use ($user, $invoice, $number, $reason) {
             $invoice = $this->lock($invoice);
             $this->assertDraft($invoice);
             $invoice->load(['items', 'customer']);
@@ -119,10 +122,14 @@ class InvoiceService
 
             $settings = $this->settings->for($this->settings->company($user));
             $template = $this->settings->template($settings);
+            $year = (int) $invoice->issue_date->format('Y');
+            if ($number !== null) {
+                $this->numbers->claim($settings, $year, $number);
+            }
             $invoice->fill([
                 ...Arr::except($money, ['items']),
                 'balance' => $money['total'],
-                'number' => $this->numbers->take($settings, (int) $invoice->issue_date->format('Y')),
+                'number' => $number ?? $this->numbers->take($settings, $year),
                 'link_token' => Str::random(32),
                 'template_code' => $template->code,
                 'template_version' => $template->version,
@@ -132,7 +139,7 @@ class InvoiceService
             ]);
             $invoice->snapshot = $this->document->data($invoice, $settings);
             $invoice->save();
-            $this->log('invoice.issued', $invoice);
+            $this->log('invoice.issued', $invoice, $reason);
 
             return $invoice;
         });

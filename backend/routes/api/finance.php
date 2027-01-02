@@ -44,6 +44,7 @@ Route::middleware('module:finance')->prefix('finance')->group(function () {
         Route::put('/invoices/{invoice}', [InvoiceController::class, 'update'])->whereNumber('invoice');
         Route::delete('/invoices/{invoice}', [InvoiceController::class, 'destroy'])->whereNumber('invoice');
     });
+    Route::post('/invoices/import', [InvoiceController::class, 'import'])->middleware(['company_permission:invoices.manage', 'company_permission:invoices.issue']);
     Route::post('/invoices/{invoice}/issue', [InvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('company_permission:invoices.issue');
     Route::post('/invoices/{invoice}/cancel', [InvoiceController::class, 'cancel'])->whereNumber('invoice')->middleware('company_permission:invoices.cancel');
 

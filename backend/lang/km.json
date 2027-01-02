@@ -223,6 +223,8 @@
     "This invoice is already issued, so it can't be changed or deleted.": "វិក្កយបត្រនេះបានចេញរួចហើយ ដូច្នេះមិនអាចកែប្រែ ឬលុបបានទេ។",
     "A product or service on this invoice no longer exists.": "ទំនិញ ឬសេវាមួយក្នុងវិក្កយបត្រនេះលែងមានហើយ។",
     "Payments can only be added to an issued invoice that is not fully paid.": "អាចបន្ថែមការទូទាត់បានតែលើវិក្កយបត្រដែលបានចេញ និងមិនទាន់បង់គ្រប់។",
+    "The products, discount and VAT come to :total, but the file says :expected.": "ផលិតផល ការបញ្ចុះតម្លៃ និងអាករ បូកសរុបបាន :total ប៉ុន្តែឯកសារសរសេរថា :expected។",
+    "You can't record payments, so leave the paid columns empty.": "លោកអ្នកមិនមានសិទ្ធិកត់ត្រាការទូទាត់ទេ ដូច្នេះសូមទុកជួរឈរអំពីការទូទាត់ឱ្យនៅទទេ។",
     "That is more than the balance of :balance.": "ចំនួននេះលើសពីប្រាក់នៅសល់ :balance។",
     "Enter an amount.": "សូមបញ្ចូលចំនួនប្រាក់។",
     "This payment is already reversed.": "ការទូទាត់នេះត្រូវបានត្រឡប់រួចហើយ។",

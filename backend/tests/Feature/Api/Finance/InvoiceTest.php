@@ -185,5 +185,9 @@ class InvoiceTest extends FinanceTestCase
         $this->getJson('/api/finance/invoices?search=sokha')->assertJsonPath('total', 3);
         $this->getJson('/api/finance/invoices?search=0002')->assertJsonPath('total', 1);
         $this->getJson('/api/v1/finance/invoices')->assertOk()->assertJsonPath('total', 3);
+
+        // The Excel export reads the list a page at a time and needs the VAT of each.
+        $this->getJson('/api/finance/invoices?status=issued&per_page=100&page=2')->assertOk()->assertJsonPath('last_page', 1)->assertJsonCount(0, 'data');
+        $this->getJson('/api/finance/invoices')->assertJsonPath('data.0.vat_amount', '10.00');
     }
 }

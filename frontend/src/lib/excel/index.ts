@@ -268,10 +268,17 @@ const TEMPLATE_ROWS = 1000;
  * read back), then Instructions, then a hidden sheet holding dropdown lists —
  * a list written inline is capped at 255 characters, a sheet range is not.
  */
-export async function downloadTemplate(filename: string, title: string, columns: TemplateColumn[], notes: string[] = []) {
+export async function downloadTemplate(filename: string, title: string, columns: TemplateColumn[], notes: string[] = [], examples: (string | number)[][] = []) {
   const workbook = await newWorkbook();
   const data = workbook.addWorksheet(sheetName(title));
   const help = workbook.addWorksheet("Instructions");
+  if (examples.length > 0) {
+    const example = workbook.addWorksheet("Example");
+    example.addRow(columns.map((c) => c.header));
+    examples.forEach((row) => example.addRow(row));
+    columns.forEach((c, i) => (example.getColumn(i + 1).width = Math.max(c.header.length + 4, 14)));
+    styleHeader(example, new Set(columns.flatMap((c, i) => (c.required ? [i + 1] : []))));
+  }
   const lists = workbook.addWorksheet("Lists", { state: "veryHidden" });
 
   data.addRow(columns.map((c) => c.header));

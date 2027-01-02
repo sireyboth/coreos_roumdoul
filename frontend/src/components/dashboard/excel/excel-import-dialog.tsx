@@ -16,6 +16,7 @@ import {
 import { downloadSheet, downloadTemplate, headerKey, readFirstSheet, today, WorkbookError } from "@/lib/excel";
 import {
   errorText,
+  groupRows,
   isFatal,
   mapColumns,
   parseRows,
@@ -34,7 +35,7 @@ type Failure = { rowNumber: number; cells: Record<string, string>; error: string
 
 type Stage =
   | { step: "upload" }
-  | { step: "review"; fileName: string; rows: ParsedRow[]; ignored: string[] }
+  | { step: "review"; fileName: string; groups: ParsedRow[][]; ignored: string[] }
   | { step: "running"; total: number; done: number }
   | {
       step: "done";
@@ -42,6 +43,8 @@ type Stage =
       updated: number;
       skipped: number;
       failures: Failure[];
+      /** Records, where failures counts rows. */
+      failed: number;
       // Set when the run stopped early (plan limit, lost connection…).
       stoppedBecause: string | null;
       notRun: number;
@@ -101,6 +104,7 @@ export function ExcelImportDialog<Ctx>({
         capitalise(many),
         templateColumns(spec.fields, spec.choices?.(ctx)),
         [translate("en", spec.matching, spec.matchingVars), ...(typeof spec.notes === "function" ? spec.notes(ctx) : (spec.notes ?? []))],
+        spec.examples?.map((row) => spec.fields.map((f) => row[f.key] ?? "")),
       );
     } catch (err) {
       notifyError(err);
@@ -132,7 +136,7 @@ export function ExcelImportDialog<Ctx>({
       const used = new Set(Object.values(columns));
       const ignored = headers.filter((h) => headerKey(h) && !used.has(headerKey(h)));
 
-      setStage({ step: "review", fileName: file.name, rows: parseRows(spec.fields, columns, rows), ignored });
+      setStage({ step: "review", fileName: file.name, groups: groupRows(spec.fields, spec.groupBy, parseRows(spec.fields, columns, rows)), ignored });
     } catch (err) {
       if (err instanceof WorkbookError) setError(err.code ? t(`app.excelImport.file.${err.code}`) : err.message);
       else setError(t("app.excelImport.file.unreadable"));
@@ -145,11 +149,13 @@ export function ExcelImportDialog<Ctx>({
   async function handleImport() {
     if (stage.step !== "review") return;
 
-    const ready = stage.rows.filter((r) => r.problems.length === 0);
-    const failures: Failure[] = stage.rows
+    const ready = stage.groups.filter((g) => g.every((r) => r.problems.length === 0));
+    const failures: Failure[] = stage.groups
+      .flat()
       .filter((r) => r.problems.length > 0)
       .map((r) => ({ rowNumber: r.rowNumber, cells: r.cells, error: r.problems.join(" ") }));
     const counts = { created: 0, updated: 0, skipped: 0 };
+    let failed = stage.groups.length - ready.length;
     let stoppedBecause: string | null = null;
     let notRun = 0;
 
@@ -169,18 +175,25 @@ export function ExcelImportDialog<Ctx>({
     for (let i = 0; i < ready.length; i++) {
       if (stopRequested.current) {
         stoppedBecause = t("app.excelImport.running.stopped");
-        notRun = ready.length - i;
+        notRun = ready.slice(i).flat().length;
         break;
       }
 
-      const row = ready[i];
+      const group = ready[i];
       try {
-        counts[await spec.save(row.row, ctx, settings)]++;
+        counts[await spec.save(group[0].row, ctx, settings, group.map((r) => r.row))]++;
       } catch (err) {
-        failures.push({ rowNumber: row.rowNumber, cells: row.cells, error: errorText(err) });
+        failed++;
+        group.forEach((r, n) =>
+          failures.push({
+            rowNumber: r.rowNumber,
+            cells: r.cells,
+            error: n === 0 ? errorText(err) : t("app.excelImport.check.sameRecord", { n: group[0].rowNumber }),
+          }),
+        );
         if (isFatal(err)) {
           stoppedBecause = errorText(err);
-          notRun = ready.length - i - 1;
+          notRun = ready.slice(i + 1).flat().length;
           break;
         }
       }
@@ -188,7 +201,7 @@ export function ExcelImportDialog<Ctx>({
     }
 
     failures.sort((a, b) => a.rowNumber - b.rowNumber);
-    setStage({ step: "done", ...counts, failures, stoppedBecause, notRun });
+    setStage({ step: "done", ...counts, failures, failed, stoppedBecause, notRun });
 
     const saved = counts.created + counts.updated;
     if (saved > 0) {
@@ -335,7 +348,7 @@ export function ExcelImportDialog<Ctx>({
               <Stat label={t("app.excelImport.done.added")} value={stage.created} tone="success" />
               <Stat label={t("app.excelImport.done.updated")} value={stage.updated} tone="info" />
               <Stat label={t("app.excelImport.done.unchanged")} value={stage.skipped} tone="muted" />
-              <Stat label={t("app.excelImport.done.failed")} value={stage.failures.length} tone={stage.failures.length ? "destructive" : "muted"} />
+              <Stat label={t("app.excelImport.done.failed")} value={stage.failed} tone={stage.failed ? "destructive" : "muted"} />
             </div>
 
             {stage.stoppedBecause && (
@@ -355,7 +368,7 @@ export function ExcelImportDialog<Ctx>({
               </>
             ) : (
               !stage.stoppedBecause && (
-                <Alert variant="success">{t("app.excelImport.done.allImported")}</Alert>
+                <Alert variant="success">{t(stage.skipped > 0 ? "app.excelImport.done.someUnchanged" : "app.excelImport.done.allImported")}</Alert>
               )
             )}
 
@@ -391,8 +404,10 @@ function ReviewStep<Ctx>({
   onCancel: () => void;
 }) {
   const t = useT();
-  const ready = stage.rows.filter((r) => r.problems.length === 0);
-  const invalid = stage.rows.filter((r) => r.problems.length > 0);
+  const rows = stage.groups.flat();
+  const ready = rows.filter((r) => r.problems.length === 0);
+  const invalid = rows.filter((r) => r.problems.length > 0);
+  const records = stage.groups.filter((g) => g[0].problems.length === 0).length;
   // The first few columns are enough to recognise a row.
   const previewFields = spec.fields.slice(0, 4);
   const { one, many } = spec.noun;
@@ -409,7 +424,7 @@ function ReviewStep<Ctx>({
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat label={t("app.excelImport.review.rowsFound")} value={stage.rows.length} tone="muted" />
+        <Stat label={t("app.excelImport.review.rowsFound")} value={rows.length} tone="muted" />
         <Stat label={t("app.excelImport.review.ready")} value={ready.length} tone="success" />
         <Stat label={t("app.excelImport.review.needFixing")} value={invalid.length} tone={invalid.length ? "destructive" : "muted"} />
       </div>
@@ -488,7 +503,7 @@ function ReviewStep<Ctx>({
         </Button>
         <Button onClick={onImport} disabled={ready.length === 0}>
           <Upload className="size-4" />
-          {t(ready.length === 1 ? "app.excelImport.review.importOne" : "app.excelImport.review.importOther", { n: ready.length.toLocaleString(), noun: ready.length === 1 ? one : many })}
+          {t(records === 1 ? "app.excelImport.review.importOne" : "app.excelImport.review.importOther", { n: records.toLocaleString(), noun: records === 1 ? one : many })}
         </Button>
       </DialogFooter>
     </div>

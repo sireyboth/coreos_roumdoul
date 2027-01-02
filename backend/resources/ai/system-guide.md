@@ -278,14 +278,16 @@ Employees → "Roster". A roster entry makes someone follow another schedule on 
 Invoices to your company's own customers. Needs the finance module and Finance rights in "Roles" (company-admin has them).
 
 1. **Finance Settings** first: "Company details" (logo, VAT TIN); "Tax and numbering" (VAT and exchange rates, due days, numbers); "Invoice design" (A4 or 80 mm receipt, colour, language, which details print).
-2. Save people or companies in "Customers" and regular items with prices in "Products & Services" (both optional to do first).
-3. "Invoices" → "New invoice": type (VAT or commercial), customer, dates, USD or KHR, items, discounts. Totals are worked out for you. "Save draft", or "Save and issue".
+2. Save "Customers" and regular items with prices in "Products & Services" (optional).
+3. "Invoices" → "New invoice": type (VAT or commercial), customer, dates, USD or KHR, items, discounts. "Save draft", or "Save and issue".
 
 A **draft** has no number and can be edited or deleted. **Issuing** gives the next number and locks the invoice for good. A mistake on an issued invoice: cancel it with a reason and make a new one; its number is never used again. An invoice with payments can't be cancelled until they are reversed.
 
-**Payments**: open the invoice → "Record payment": amount, USD or KHR, method, date, and any tax the customer withheld. Part payments are fine; more than the balance is refused. A payment is never edited or deleted: use "Reverse" with a reason, then record it again. Invoices past their due date show "Overdue".
+**Payments**: open the invoice → "Record payment": amount, USD or KHR, method, date, and any tax the customer withheld. Part payments are fine; more than the balance is refused. Payments can't be edited: "Reverse" with a reason, then record it again. Past the due date shows "Overdue".
 
-"Print or PDF" (also on each list row) prints or saves it. The QR code opens the invoice for signed-in staff who may see it; customers can't open it. "Finance Overview" shows invoiced, received, outstanding and overdue, for USD and KHR separately.
+"Print or PDF" (also on each list row) prints or saves it. The QR code opens the invoice for signed-in staff who may see it; customers can't open it. "Finance Overview" shows USD and KHR separately.
+
+**Excel**: all four lists have "Export" (follows the filters). All but Payments have "Import": adds new, skips existing. Imported invoices keep their old number and are locked.
 
 ### Telegram groups
 

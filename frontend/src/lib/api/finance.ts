@@ -76,6 +76,16 @@ export type InvoiceInput = InvoiceMoneyInput & {
   client_key?: string;
 };
 
+/** An invoice sent before the company used this system. Amounts are in the invoice's currency. */
+export type InvoiceImport = Omit<InvoiceInput, "client_key"> & {
+  number: string;
+  /** Refused if the lines don't add up to it. */
+  expected_total: string | null;
+  paid_amount: string | null;
+  paid_on: string | null;
+  paid_method: PaymentMethod | null;
+};
+
 export type InvoiceTotals = {
   gross: string;
   item_discount: string;
@@ -94,6 +104,7 @@ export type InvoiceRow = {
   type: InvoiceType;
   status: InvoiceStatus;
   currency: Currency;
+  vat_amount: string;
   total: string;
   balance: string;
   amount_paid: string;
@@ -264,6 +275,8 @@ export const financeApi = {
       /** Totals while typing: never blocks the screen. */
       calculate: (data: InvoiceMoneyInput) => request<InvoiceTotals & { items: InvoiceLineTotals[] }>(`${BASE}/invoices/calculate`, { ...send("POST", data), background: true }),
       create: (data: InvoiceInput) => request<Invoice>(`${BASE}/invoices`, send("POST", data)),
+      /** created: false = that number is here already, and nothing changed. */
+      import: (data: InvoiceImport) => request<{ created: boolean; id: number | null }>(`${BASE}/invoices/import`, send("POST", data)),
       update: (id: number, data: InvoiceInput) => request<Invoice>(`${BASE}/invoices/${id}`, send("PUT", data)),
       remove: (id: number) => request<void>(`${BASE}/invoices/${id}`, { method: "DELETE" }),
       issue: (id: number) => request<Invoice>(`${BASE}/invoices/${id}/issue`, send("POST")),

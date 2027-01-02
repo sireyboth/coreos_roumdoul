@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
+import { ExcelActions } from "@/components/dashboard/excel/excel-actions";
 import { InvoiceActions } from "@/components/dashboard/finance/invoice-actions";
 import { InvoiceDialog } from "@/components/dashboard/finance/invoice-dialog";
 import { InvoiceDrawer } from "@/components/dashboard/finance/invoice-drawer";
@@ -15,6 +16,7 @@ import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { useMe } from "@/contexts/me-context";
 import { useApi } from "@/hooks/use-api";
 import { api, type InvoiceRow } from "@/lib/api";
+import { exportInvoices, invoiceImport } from "@/lib/excel/specs/finance";
 import { money, nameOf, shortDate } from "@/lib/finance/format";
 import { useLang, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,8 @@ export function InvoiceList({ adding: startAdding = false }: { adding?: boolean 
   const router = useRouter();
   const { me } = useMe();
   const canWrite = me?.permissions.includes("invoices.manage") ?? false;
+  // Imported invoices arrive issued.
+  const canImport = canWrite && (me?.permissions.includes("invoices.issue") ?? false);
 
   const [tab, setTab] = useState<(typeof TABS)[number]>("all");
   const [filters, setFilters] = useState({ type: "", currency: "", from: "", to: "" });
@@ -37,8 +41,9 @@ export function InvoiceList({ adding: startAdding = false }: { adding?: boolean 
   const [adding, setAdding] = useState(startAdding);
   const search = useSettled(text.trim());
 
+  const showing = { ...filters, search, status: tab === "all" ? "" : tab };
   const { data, error, reload } = useApi(
-    () => api.finance.invoices.list({ ...filters, search, status: tab === "all" ? "" : tab, page }),
+    () => api.finance.invoices.list({ ...showing, page }),
     [tab, filters, search, page],
     { keepPrevious: true },
   );
@@ -78,12 +83,15 @@ export function InvoiceList({ adding: startAdding = false }: { adding?: boolean 
           title={t("finance.invoices.title")}
           description={t("finance.invoices.description")}
           action={
-            canWrite && (
-              <Button onClick={() => setAdding(true)}>
-                <Plus className="size-4" />
-                {t("finance.invoices.add")}
-              </Button>
-            )
+            <div className="flex flex-wrap gap-2">
+              <ExcelActions onExport={() => exportInvoices(showing)} importSpec={canImport ? invoiceImport : undefined} onImported={reload} />
+              {canWrite && (
+                <Button onClick={() => setAdding(true)}>
+                  <Plus className="size-4" />
+                  {t("finance.invoices.add")}
+                </Button>
+              )}
+            </div>
           }
         />
 

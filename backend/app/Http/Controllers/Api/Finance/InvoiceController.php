@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Finance;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Finance\InvoiceImportRequest;
 use App\Http\Requests\Finance\InvoiceRequest;
 use App\Models\Branch;
 use App\Models\Customer;
@@ -12,6 +13,7 @@ use App\Services\Finance\FinanceReport;
 use App\Services\Finance\FinanceSettings;
 use App\Services\Finance\InvoiceCalculator;
 use App\Services\Finance\InvoiceDocument;
+use App\Services\Finance\InvoiceImporter;
 use App\Services\Finance\InvoiceNumberer;
 use App\Services\Finance\InvoiceService;
 use Illuminate\Http\Request;
@@ -97,6 +99,15 @@ class InvoiceController extends Controller
         return response()->json($this->detail($request, $this->invoices->saveDraft($request->user(), $request->validated())), 201);
     }
 
+    /** One old invoice from the Excel import. Its number already here: nothing is changed. */
+    public function import(InvoiceImportRequest $request, InvoiceImporter $importer)
+    {
+        abort_if($request->wasPaid() && ! $request->user()->hasCompanyPermission('invoice_payments.manage'), 403, __('You can\'t record payments, so leave the paid columns empty.'));
+        $invoice = $importer->import($request->user(), $request->validated());
+
+        return response()->json(['created' => $invoice !== null, 'id' => $invoice?->id], $invoice ? 201 : 200);
+    }
+
     public function update(InvoiceRequest $request, Invoice $invoice)
     {
         return $this->detail($request, $this->invoices->saveDraft($request->user(), $request->validated(), $invoice));
@@ -138,7 +149,7 @@ class InvoiceController extends Controller
     private function row(Invoice $invoice, string $today): array
     {
         return [
-            ...$invoice->only(['id', 'number', 'type', 'status', 'currency', 'total', 'balance', 'amount_paid', 'amount_withheld', 'branch_id']),
+            ...$invoice->only(['id', 'number', 'type', 'status', 'currency', 'vat_amount', 'total', 'balance', 'amount_paid', 'amount_withheld', 'branch_id']),
             'issue_date' => $invoice->issue_date->toDateString(),
             'due_date' => $invoice->due_date->toDateString(),
             'is_overdue' => $invoice->isOverdue($today),

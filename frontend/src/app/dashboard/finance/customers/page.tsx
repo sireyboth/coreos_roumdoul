@@ -7,11 +7,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { DataTable, type DataTableColumn } from "@/components/ui/data-table";
+import { ExcelActions } from "@/components/dashboard/excel/excel-actions";
 import { CustomerDialog } from "@/components/dashboard/finance/customer-dialog";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { useMe } from "@/contexts/me-context";
 import { useApi } from "@/hooks/use-api";
 import { api, type Customer } from "@/lib/api";
+import { customerImport, exportCustomers } from "@/lib/excel/specs/finance";
 import { bothNames, nameOf } from "@/lib/finance/format";
 import { useLang, useT } from "@/lib/i18n";
 import { notifyError, notifySuccess } from "@/lib/notify";
@@ -76,12 +78,15 @@ export default function CustomersPage() {
           title={t("finance.customers.title")}
           description={t("finance.customers.description")}
           action={
-            canManage && (
-              <Button onClick={() => setEditing("new")}>
-                <Plus className="size-4" />
-                {t("finance.customers.add")}
-              </Button>
-            )
+            <div className="flex flex-wrap gap-2">
+              <ExcelActions onExport={exportCustomers} importSpec={canManage ? customerImport : undefined} onImported={reload} />
+              {canManage && (
+                <Button onClick={() => setEditing("new")}>
+                  <Plus className="size-4" />
+                  {t("finance.customers.add")}
+                </Button>
+              )}
+            </div>
           }
         />
         {error && <Alert variant="destructive">{error}</Alert>}

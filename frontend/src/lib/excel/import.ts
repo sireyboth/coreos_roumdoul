@@ -27,6 +27,8 @@ export type ImportField = {
   aliases?: string[];
   /** An extra format check, run while reviewing: returns the problem, or null when fine. */
   validate?: (text: string) => string | null;
+  /** With `groupBy`: belongs to the whole record, so one of its rows is enough. Two rows may not disagree. */
+  shared?: boolean;
 };
 
 export type RowValue = string | number | boolean;
@@ -52,6 +54,15 @@ export class Row {
   flag(key: string): boolean | undefined {
     const value = this.values[key];
     return typeof value === "boolean" ? value : undefined;
+  }
+
+  /** This row with the values its record's other rows filled in. */
+  with(shared: Record<string, RowValue>): Row {
+    return new Row({ ...this.values, ...shared });
+  }
+
+  raw(key: string): RowValue | undefined {
+    return this.values[key];
   }
 
   /** Only the keys that were filled in, for a "change just these" update. */
@@ -82,13 +93,18 @@ export type ImportSpec<Ctx> = {
   matchingVars?: Record<string, string | number>;
   /** Extra lines for the template's Instructions sheet. */
   notes?: string[] | ((ctx: Ctx) => string[]);
+  /** Filled-in rows for an Example sheet in the template, when one is clearer than words. By field key. */
+  examples?: Record<string, string | number>[];
+  /** A field key: rows with the same value are one record (an invoice and its products), saved together or not at all. */
+  groupBy?: string;
   /** Tick boxes shown before importing, passed to save(). */
   settings?: ImportSetting[];
   /** Everything save() needs to look names up (branches, shifts…). Loaded fresh for each run. */
   load: () => Promise<Ctx>;
   /** Dropdown values for the template, from the company's own data. */
   choices?: (ctx: Ctx) => Partial<Record<string, string[]>>;
-  save: (row: Row, ctx: Ctx, settings: Record<string, boolean>) => Promise<SaveResult>;
+  /** `rows` is every row of the record: just the one, unless the spec has `groupBy`. */
+  save: (row: Row, ctx: Ctx, settings: Record<string, boolean>, rows: Row[]) => Promise<SaveResult>;
 };
 
 /** A row-level problem the spec found itself (e.g. an unknown branch name). */
@@ -169,7 +185,8 @@ function parseValue(field: ImportField, text: string): { value?: RowValue; probl
       return Number.isInteger(n) ? { value: n } : { problem: translateNow("app.excelImport.check.wholeNumber", { field: field.header }) };
     }
     case "number": {
-      const n = Number(text.replace(/,/g, ""));
+      // 15 digits, as Excel shows it: a formula can hold 49.500000000000007 behind "49.5".
+      const n = Number(Number(text.replace(/,/g, "")).toPrecision(15));
       return Number.isFinite(n) ? { value: n } : { problem: translateNow("app.excelImport.check.number", { field: field.header }) };
     }
     case "date": {
@@ -220,7 +237,7 @@ export function parseRows(fields: ImportField[], columns: Record<string, string 
       const text = column ? (cells[column] ?? "").trim() : "";
 
       if (text === "") {
-        if (field.required) problems.push(translateNow("app.excelImport.check.required", { field: field.header }));
+        if (field.required && !field.shared) problems.push(translateNow("app.excelImport.check.required", { field: field.header }));
         continue;
       }
 
@@ -231,6 +248,37 @@ export function parseRows(fields: ImportField[], columns: Record<string, string 
     }
 
     return { rowNumber, cells, row: new Row(values), problems };
+  });
+}
+
+/**
+ * The records in the file: one per row, or per `groupBy` value. One bad row
+ * holds back its whole record, so half an invoice is never saved.
+ */
+export function groupRows(fields: ImportField[], groupBy: string | undefined, rows: ParsedRow[]): ParsedRow[][] {
+  if (!groupBy) return rows.map((row) => [row]);
+
+  const groups = new Map<string, ParsedRow[]>();
+  for (const row of rows) {
+    const value = row.row.text(groupBy);
+    const key = value === undefined ? `row ${row.rowNumber}` : `= ${norm(value)}`;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+
+  return [...groups.values()].map((group) => {
+    const shared: Record<string, RowValue> = {};
+    const problems: string[] = [];
+    for (const field of fields.filter((f) => f.shared)) {
+      const values = [...new Set(group.map((r) => r.row.raw(field.key)).filter((v) => v !== undefined))];
+      if (values.length > 1) problems.push(translateNow("app.excelImport.check.disagree", { field: field.header, values: values.join(", ") }));
+      else if (values.length === 1) shared[field.key] = values[0];
+      // A cell that is filled in but wrong already has its own message.
+      else if (field.required && group.every((r) => r.problems.length === 0)) problems.push(translateNow("app.excelImport.check.required", { field: field.header }));
+    }
+
+    const merged = group.map((r, i) => ({ ...r, row: r.row.with(shared), problems: i === 0 ? [...r.problems, ...problems] : r.problems }));
+    const bad = merged.find((r) => r.problems.length > 0);
+    return bad ? merged.map((r) => (r.problems.length ? r : { ...r, problems: [translateNow("app.excelImport.check.sameRecord", { n: bad.rowNumber })] })) : merged;
   });
 }
 
