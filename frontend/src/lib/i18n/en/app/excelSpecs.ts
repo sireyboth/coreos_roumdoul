@@ -21,6 +21,7 @@ export const excelSpecs = {
     roster: "A row for an employee and date that is already on the roster changes that day's schedule, location or notes.",
     customers: "Only new customers are added. A row whose VAT TIN or Name (English or Khmer) matches an existing customer is skipped, and that customer stays as it is.",
     invoices: "For invoices you already sent. Each keeps its own number and is locked as issued, so check the file carefully. Rows with the same Invoice number are one invoice. A number already in the system is skipped.",
+    payments: "Each row records one payment for an invoice that is already in the system. Invoices that are fully paid, and payments already recorded, are skipped.",
     financeItems: "Only new products and services are added. A row with the same Name and Unit as an existing one is skipped, and its price stays as it is.",
     daysOff: "A day that is already marked as a day off for that employee is left as it is.",
     attendance:
@@ -43,6 +44,7 @@ export const excelSpecs = {
     salaryNeedsCurrency: "A Base salary needs a Currency (USD or KHR).",
     fillSalary: "Fill in the Base salary too.",
     invoiceRate: "Fill in the Exchange rate, or set a usual rate in Finance Settings.",
+    paymentNeeds: "Fill in Paid on and Payment method.",
     invoiceBranch: "Fill in the Branch.",
     invoiceDiscount: "Discount % can't be more than 100.",
     financeName: "Fill in Name (English) or Name (Khmer).",

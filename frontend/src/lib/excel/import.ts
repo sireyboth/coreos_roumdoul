@@ -317,7 +317,8 @@ export function isFatal(err: unknown): boolean {
   );
 }
 
-const norm = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+// Khmer typed in Word or Google Sheets often has invisible zero-width spaces, so two names that look the same would not match.
+const norm = (value: string) => value.replace(/[\u200b-\u200d\u2060\ufeff]/g, "").trim().replace(/\s+/g, " ").toLowerCase();
 
 /**
  * Finds records by any of their names (e.g. a branch by name or code),

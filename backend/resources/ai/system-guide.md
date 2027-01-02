@@ -287,7 +287,7 @@ A **draft** has no number and can be edited or deleted. **Issuing** gives the ne
 
 "Print or PDF" (also on each list row) prints or saves it. The QR code opens the invoice for signed-in staff who may see it; customers can't open it. "Finance Overview" shows USD and KHR separately.
 
-**Excel**: all four lists have "Export" (follows the filters). All but Payments have "Import": adds new, skips existing. Imported invoices keep their old number and are locked.
+**Excel**: all four lists have "Export" (follows the filters). All have "Import": adds new, skips existing. Imported invoices keep their old number and are locked.
 
 ### Telegram groups
 

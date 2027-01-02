@@ -12,15 +12,19 @@ import { InvoiceDrawer } from "@/components/dashboard/finance/invoice-drawer";
 import { Pager, SELECT_CLASS, useSettled } from "@/components/dashboard/finance/shared";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
 import { EmptyState } from "@/components/dashboard/shared/empty-state";
+import { useMe } from "@/contexts/me-context";
 import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
-import { exportPayments } from "@/lib/excel/specs/finance";
+import { exportPayments, paymentImport } from "@/lib/excel/specs/finance";
 import { money, nameOf, shortDate } from "@/lib/finance/format";
 import { useLang, useT } from "@/lib/i18n";
 
 export default function PaymentsPage() {
   const t = useT();
   const lang = useLang();
+  const { me } = useMe();
+  // The import looks each invoice up by its number.
+  const canImport = ["invoice_payments.manage", "invoices.view"].every((right) => me?.permissions.includes(right));
   const [filters, setFilters] = useState({ method: "", from: "", to: "" });
   const [text, setText] = useState("");
   const [page, setPage] = useState(1);
@@ -36,7 +40,7 @@ export default function PaymentsPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <div className="flex w-full flex-col gap-6">
-        <PageHeader title={t("finance.payments.title")} description={t("finance.payments.description")} action={<ExcelActions onExport={() => exportPayments({ ...filters, search })} />} />
+        <PageHeader title={t("finance.payments.title")} description={t("finance.payments.description")} action={<ExcelActions onExport={() => exportPayments({ ...filters, search })} importSpec={canImport ? paymentImport : undefined} onImported={reload} />} />
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-52 flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />

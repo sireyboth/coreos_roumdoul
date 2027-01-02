@@ -13,12 +13,13 @@ import {
 } from "@/lib/api";
 import { downloadSheet, today } from "@/lib/excel";
 import { Lookup, optionLabel, RowError, yesNo, type ImportSpec } from "@/lib/excel/import";
+import { newClientKey } from "@/lib/finance/format";
 import { translateNow } from "@/lib/i18n";
 
 /*
  * Excel for Finance. An import only adds: what is already here stays as it is.
- * Invoices can be imported once, when a company moves over from Excel or paper;
- * their payments come in with them, so payments alone are export only.
+ * Old invoices can bring what was already paid with them; for invoices that are
+ * here already, the same file on the Payments page records it.
  */
 
 const CUSTOMER_KINDS = [
@@ -387,3 +388,63 @@ export async function exportPayments(filters: Record<string, string>): Promise<s
   });
   return filename;
 }
+
+/** The same money on the same day, the same way: already recorded. */
+const samePayment = (invoiceId: number, paidOn: string, method: string, paid: string) => [invoiceId, paidOn, method, Number(paid)].join("|");
+
+type PaymentCtx = { invoices: Lookup<InvoiceRow>; recorded: Set<string> };
+
+export const paymentImport: ImportSpec<PaymentCtx> = {
+  noun: { one: "payment", many: "payments" },
+  templateFile: "payments",
+  matching: "app.excelSpecs.matching.payments",
+  notes: [
+    "The invoice must already be in the system and issued.",
+    "An invoice paid in parts has one row for each payment.",
+    "The filled-in invoice template works here too: a row with only an invoice number (its second product, say) is left alone.",
+    "A payment can't be edited afterwards, only reversed with a reason.",
+  ],
+  fields: [
+    { key: "number", header: "Invoice number", required: true, hint: "As it is in the system.", example: "INV-2026-0101" },
+    { key: "amount", header: "Amount paid", type: "number", aliases: ["Already paid"], hint: "In the invoice's currency. Blank means everything still owed.", example: "49.50", validate: notNegative("Amount paid") },
+    { key: "paid_on", header: "Paid on", type: "date", hint: "The date the money came in. Not in the future.", example: "2026-11-10" },
+    { key: "method", header: "Payment method", options: METHODS, hint: "Cash, Bank transfer or KHQR.", example: "Cash" },
+    { key: "reference", header: "Reference", hint: "A bank or receipt number, optional.", example: "TRX-88213" },
+  ],
+  load: async () => {
+    const [invoices, payments] = await Promise.all([
+      everyPage((page) => api.finance.invoices.list({ page, per_page: 100 })),
+      everyPage((page) => api.finance.payments.list({ page, per_page: 100 })),
+    ]);
+    return {
+      invoices: new Lookup(invoices, [(i) => i.number], "invoice"),
+      // Only what was here before this run: the same row twice in one file is two payments.
+      recorded: new Set(payments.filter((p) => !p.is_reversed && !p.reverses_id).map((p) => samePayment(p.invoice_id, p.paid_on, p.method, p.applied_amount))),
+    };
+  },
+  save: async (row, ctx) => {
+    if (!["amount", "paid_on", "method"].some((key) => row.has(key))) return "skipped";
+    const invoice = ctx.invoices.require(row.text("number")!);
+    const paidOn = row.text("paid_on");
+    const method = row.text("method") as PaymentMethod | undefined;
+    if (!paidOn || !method) throw new RowError(translateNow("app.excelSpecs.row.paymentNeeds"));
+
+    const paid = row.text("amount");
+    if (invoice.status === "paid" || (paid && ctx.recorded.has(samePayment(invoice.id, paidOn, method, paid)))) return "skipped";
+
+    await api.finance.invoices.pay(invoice.id, {
+      paid_on: paidOn,
+      method,
+      currency: invoice.currency,
+      // Asked again, because an earlier row may have paid part of it.
+      amount: paid ?? (await api.finance.invoices.get(invoice.id)).balance,
+      exchange_rate: null,
+      withheld_amount: "0",
+      reference: row.text("reference") ?? null,
+      received_by: null,
+      notes: "Imported from Excel",
+      client_key: newClientKey(),
+    });
+    return "created";
+  },
+};
