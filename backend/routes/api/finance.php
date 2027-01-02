@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('module:finance')->prefix('finance')->group(function () {
     Route::get('/dashboard', FinanceDashboardController::class)->middleware('company_permission:finance_reports.view');
+    Route::get('/report', [FinanceDashboardController::class, 'report'])->middleware('company_permission:finance_reports.view');
 
     Route::get('/customers', [CustomerController::class, 'index'])->middleware('company_permission:customers.view');
     Route::get('/customers/{customer}', [CustomerController::class, 'show'])->whereNumber('customer')->middleware('company_permission:customers.view');

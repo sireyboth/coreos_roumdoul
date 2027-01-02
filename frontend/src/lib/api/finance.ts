@@ -227,6 +227,35 @@ export type FinanceOverview = {
   customers: (TwoNames & { id: number })[];
 };
 
+export type ReportInvoice = Pick<InvoiceRow, "id" | "number" | "type" | "status" | "vat_amount" | "total" | "balance" | "issue_date" | "due_date" | "is_overdue" | "paid_before_cancelling"> & {
+  days_late: number;
+  customer: TwoNames;
+};
+export type ReportPayment = {
+  id: number;
+  paid_on: string;
+  number: string | null;
+  customer: TwoNames;
+  method: PaymentMethod;
+  reference: string | null;
+  reverses_id: number | null;
+  /** In the report's currency, whatever the customer paid with. */
+  applied_amount: string;
+  withheld_amount: string;
+};
+
+/** The overview with what is behind it. A list is null when this person may not see it. */
+export type FinanceReport = Omit<FinanceOverview, "customers"> & {
+  today: string;
+  vat: string;
+  aging: Record<"current" | "days_30" | "days_60" | "days_90" | "older", string>;
+  methods: { method: PaymentMethod; received: string }[];
+  by_customer: (TwoNames & { id: number; invoices: number; invoiced: string; received: string; outstanding: string })[];
+  unpaid: ReportInvoice[] | null;
+  invoices: ReportInvoice[] | null;
+  payments: ReportPayment[] | null;
+};
+
 type Filters = Record<string, string | number | undefined>;
 
 function query(filters: Filters): string {
@@ -249,6 +278,7 @@ const BASE = "/api/finance";
 export const financeApi = {
   finance: {
     overview: (filters: Filters) => request<FinanceOverview>(`${BASE}/dashboard${query(filters)}`),
+    report: (filters: Filters) => request<FinanceReport>(`${BASE}/report${query(filters)}`),
     options: () => request<InvoiceOptions>(`${BASE}/options`),
 
     customers: {

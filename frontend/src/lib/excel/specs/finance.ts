@@ -4,14 +4,17 @@ import {
   type Customer,
   type CustomerInput,
   type FinanceItem,
+  type FinanceReport,
   type FinanceItemInput,
   type InvoiceOptions,
   type InvoiceRow,
   type InvoiceType,
   type PaymentMethod,
   type PaymentRow,
+  type ReportInvoice,
+  type ReportPayment,
 } from "@/lib/api";
-import { downloadSheet, today } from "@/lib/excel";
+import { downloadSheet, downloadWorkbook, today, type SheetColumn } from "@/lib/excel";
 import { Lookup, optionLabel, RowError, yesNo, type ImportSpec } from "@/lib/excel/import";
 import { newClientKey } from "@/lib/finance/format";
 import { translateNow } from "@/lib/i18n";
@@ -50,6 +53,10 @@ const METHODS = [
   { value: "bank_transfer", label: "Bank transfer" },
   { value: "khqr", label: "KHQR" },
 ];
+
+/** "Paid + Cancelled" when a cancelled invoice kept its money. */
+const invoiceStatus = (i: Pick<InvoiceRow, "status" | "paid_before_cancelling">) =>
+  [i.paid_before_cancelling, i.status].filter(Boolean).map((status) => optionLabel(INVOICE_STATUSES, status)).join(" + ");
 
 const MONEY = "#,##0.00";
 /** Money arrives as text; Excel needs a number to add it up. */
@@ -224,7 +231,7 @@ export async function exportInvoices(filters: Record<string, string>): Promise<s
     columns: [
       { header: "Invoice number", value: (i) => i.number },
       { header: "Type", value: (i) => optionLabel(INVOICE_TYPES, i.type) },
-      { header: "Status", value: (i) => [i.paid_before_cancelling, i.status].filter(Boolean).map((s) => optionLabel(INVOICE_STATUSES, s)).join(" + ") },
+      { header: "Status", value: invoiceStatus },
       { header: "Overdue", value: (i) => yesNo(i.is_overdue) },
       { header: "Issue date", value: (i) => i.issue_date, type: "date" },
       { header: "Due date", value: (i) => i.due_date, type: "date" },
@@ -448,3 +455,119 @@ export const paymentImport: ImportSpec<PaymentCtx> = {
     return "created";
   },
 };
+
+// ─────────────────────────── The report ─────────────────────────────
+
+const AGING = [
+  ["current", "Not due yet"],
+  ["days_30", "1-30 days late"],
+  ["days_60", "31-60 days late"],
+  ["days_90", "61-90 days late"],
+  ["older", "More than 90 days late"],
+] as const;
+
+/** The finance report as one workbook: the summary first, then a sheet per list. Totals come from the server. */
+export async function exportFinanceReport(report: FinanceReport, scope: string): Promise<string> {
+  const filename = `finance-report-${report.from}-to-${report.to}-${report.currency}.xlsx`;
+  const format = report.currency === "KHR" ? "#,##0" : MONEY;
+  const cash = <T>(header: string, value: (row: T) => string | null): SheetColumn<T> => ({ header: `${header} (${report.currency})`, value, type: "number", format });
+  const name = (of: { name_en: string | null; name_km: string | null }) => of.name_en || of.name_km;
+
+  await downloadWorkbook(filename, (book) => {
+    const summary = book.chartSheet("Summary");
+    summary.block({
+      title: "Finance report",
+      columns: [
+        { header: "About", value: (r) => r[0], width: 30 },
+        { header: "", value: (r) => r[1] },
+      ],
+      rows: [
+        ["Dates", `${report.from} to ${report.to}`],
+        ["Currency", report.currency],
+        ["Covers", scope],
+      ],
+    });
+    const totals = (title: string, rows: (readonly [string, string])[]) =>
+      summary.block({ title, columns: [{ header: "Item", value: (r) => r[0] }, cash("Amount", (r: readonly [string, string]) => r[1])], rows });
+    totals("Totals", [
+      ["Invoiced", report.invoiced],
+      ["VAT billed (part of invoiced)", report.vat],
+      ["Money received", report.received],
+      ["Tax kept back by customers", report.withheld],
+      [`Still owed on ${report.today}`, report.outstanding],
+      [`Overdue on ${report.today}`, report.overdue],
+    ]);
+    totals("How late is the unpaid money", AGING.map(([key, label]) => [label, report.aging[key]]));
+    if (report.methods.length) totals("Money received by method", report.methods.map((m) => [optionLabel(METHODS, m.method) ?? m.method, m.received]));
+    summary.block({
+      title: "Last 6 months",
+      columns: [{ header: "Month", value: (m) => m.month }, cash("Invoiced", (m: FinanceReport["months"][number]) => m.invoiced), cash("Received", (m: FinanceReport["months"][number]) => m.received)],
+      rows: report.months,
+    });
+
+    type CustomerRow = Omit<FinanceReport["by_customer"][number], "id">;
+    book.sheet<CustomerRow>({
+      name: "By customer",
+      columns: [
+        { header: "Customer", value: name },
+        { header: "Customer (Khmer)", value: (c) => c.name_km },
+        { header: "Invoices", value: (c) => c.invoices, type: "number" },
+        cash("Invoiced", (c: CustomerRow) => c.invoiced),
+        cash("Received", (c: CustomerRow) => c.received),
+        cash("Still owed", (c: CustomerRow) => c.outstanding),
+      ],
+      rows: report.by_customer,
+      footer: [{ name_en: "Total", name_km: null, invoices: report.by_customer.reduce((sum, c) => sum + c.invoices, 0), invoiced: report.invoiced, received: report.received, outstanding: report.outstanding }],
+    });
+
+    if (report.unpaid) {
+      book.sheet({
+        name: "Still owed",
+        columns: [
+          { header: "Invoice number", value: (i) => i.number },
+          { header: "Customer", value: (i) => name(i.customer) },
+          { header: "Issue date", value: (i) => i.issue_date, type: "date" },
+          { header: "Due date", value: (i) => i.due_date, type: "date" },
+          { header: "Days late", value: (i) => i.days_late, type: "number" },
+          cash("Total", (i: ReportInvoice) => i.total),
+          cash("Balance", (i: ReportInvoice) => i.balance),
+        ],
+        rows: report.unpaid,
+      });
+    }
+    if (report.invoices) {
+      book.sheet({
+        name: "Invoices",
+        columns: [
+          { header: "Invoice number", value: (i) => i.number },
+          { header: "Customer", value: (i) => name(i.customer) },
+          { header: "Type", value: (i) => optionLabel(INVOICE_TYPES, i.type) },
+          { header: "Issue date", value: (i) => i.issue_date, type: "date" },
+          { header: "Due date", value: (i) => i.due_date, type: "date" },
+          { header: "Status", value: invoiceStatus },
+          cash("VAT", (i: ReportInvoice) => i.vat_amount),
+          cash("Total", (i: ReportInvoice) => i.total),
+          cash("Balance", (i: ReportInvoice) => i.balance),
+        ],
+        rows: report.invoices,
+      });
+    }
+    if (report.payments) {
+      book.sheet({
+        name: "Payments",
+        columns: [
+          { header: "Paid on", value: (p) => p.paid_on, type: "date" },
+          { header: "Invoice number", value: (p) => p.number },
+          { header: "Customer", value: (p) => name(p.customer) },
+          { header: "Payment method", value: (p) => optionLabel(METHODS, p.method) },
+          { header: "Reference", value: (p) => p.reference },
+          { header: "Reversal", value: (p) => yesNo(p.reverses_id !== null) },
+          cash("Received", (p: ReportPayment) => p.applied_amount),
+          cash("Tax kept back", (p: ReportPayment) => p.withheld_amount),
+        ],
+        rows: report.payments,
+      });
+    }
+  });
+  return filename;
+}

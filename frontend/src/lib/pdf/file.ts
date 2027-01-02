@@ -23,12 +23,14 @@ export async function htmlToPdf(html: string, landscape: boolean): Promise<Blob>
   try {
     const doc = frame.contentDocument!;
     const footer = doc.querySelector<HTMLMetaElement>('meta[name="report-footer"]')?.content ?? "";
+    // A report in Khmer brings its own word for "Page".
+    const pageWord = doc.querySelector<HTMLMetaElement>('meta[name="report-page"]')?.content;
     const pages = paginate(doc, landscape);
     if (pages.length > MAX_PAGES) throw new PdfTooLongError(`${pages.length} pages`);
 
     const images: PdfImage[] = [];
     for (const [i, page] of pages.entries()) {
-      const sheet = pageSheet(doc, page, footer, `Page ${i + 1} of ${pages.length}`);
+      const sheet = pageSheet(doc, page, footer, pageWord ? `${pageWord} ${i + 1} / ${pages.length}` : `Page ${i + 1} of ${pages.length}`);
       doc.body.replaceChildren(sheet);
       // Made in the report's own document, which is where its fonts are loaded.
       // html2canvas doesn't size a canvas it is given.

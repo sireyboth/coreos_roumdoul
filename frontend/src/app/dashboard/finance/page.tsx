@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ChartCard } from "@/components/dashboard/charts/chart-card";
 import { TrendChart } from "@/components/dashboard/charts/charts";
 import { StatTile } from "@/components/dashboard/charts/stat-tile";
+import { FinanceReportMenu } from "@/components/dashboard/finance/report-menu";
 import { InvoiceDrawer } from "@/components/dashboard/finance/invoice-drawer";
 import { InvoiceStatusBadge, SELECT_CLASS } from "@/components/dashboard/finance/shared";
 import { PageHeader } from "@/components/dashboard/layout/page-header";
@@ -27,11 +28,12 @@ export default function FinanceOverviewPage() {
   const [filters, setFilters] = useState({ from: "", to: "", currency: "", customer_id: "", type: "", status: "" as InvoiceFilter | "" });
   const set = (changes: Partial<typeof filters>) => setFilters((now) => ({ ...now, ...changes }));
   const { data, error, reload } = useApi(() => api.finance.overview(filters), [filters], { keepPrevious: true });
+  const customer = data?.customers.find((c) => String(c.id) === filters.customer_id);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8">
       <div className="flex w-full flex-col gap-6">
-        <PageHeader title={t("finance.overview.title")} description={t("finance.overview.description")} />
+        <PageHeader title={t("finance.overview.title")} description={t("finance.overview.description")} action={<FinanceReportMenu filters={filters} customer={customer && bothNames(customer)} />} />
 
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label={t("common.field.currency")} className={SELECT_CLASS} value={filters.currency || (data?.currency ?? "USD")} onChange={(e) => set({ currency: e.target.value })}>

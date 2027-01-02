@@ -285,7 +285,7 @@ A **draft** has no number and can be edited or deleted. **Issuing** gives the ne
 
 **Payments**: open the invoice → "Record payment": amount, USD or KHR, method, date, and any tax the customer withheld. Part payments are fine; more than the balance is refused. Payments can't be edited: "Reverse" with a reason, then record it again. Past the due date shows "Overdue".
 
-"Print or PDF" (also on each list row) prints or saves it. The QR code opens the invoice for signed-in staff who may see it; customers can't open it. "Finance Overview" shows USD and KHR separately.
+"Print or PDF" (also on each list row) prints or saves it. The QR code opens it for signed-in staff only. "Finance Overview" shows USD and KHR separately; "Export report" there makes a PDF or Excel report.
 
 **Excel**: all four lists have "Export" (follows the filters). All have "Import": adds new, skips existing. Imported invoices keep their old number and are locked.
 
